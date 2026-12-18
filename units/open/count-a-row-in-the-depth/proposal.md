@@ -7,6 +7,7 @@
 ## What Changes
 
 - The reader counts a level for each part of a row: the left side of an operator, and the value before a call, before a field and before a function over it. A row whose parts stand more than 256 levels deep in the tree is a fault of its file, as nesting between signs already is: a row of 257 `+`, and not a row of 150 `+` between products.
+- The reader counts a level for a block after `else`, which it passed over: `if b { 1 } else ` written 256 times before a last block is refused, and is read 255 times.
 - No tree that the reader gives is deeper than 256 levels, so each later step may walk a tree by descending.
 - `pleand check` ends with 1 and that one fault for a row of any length.
 - `docs/language.md` says that a row counts in the limit.

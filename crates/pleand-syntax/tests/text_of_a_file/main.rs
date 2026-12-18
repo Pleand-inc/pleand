@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+mod depths;
 mod helpers;
 mod shapes;
 

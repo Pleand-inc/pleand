@@ -111,11 +111,16 @@ impl Parser {
     }
 
     fn binary(&mut self, loosest: u8) -> Result<Expr, Fault> {
+        self.row(|parser| parser.operators(loosest))
+    }
+
+    fn operators(&mut self, loosest: u8) -> Result<Expr, Fault> {
         let mut left = self.unary()?;
         while let Some(operator) = self
             .binary_operator()
             .filter(|operator| level(*operator) >= loosest)
         {
+            self.next_part_of_the_row()?;
             self.advance();
             let right = self.nested(|parser| parser.binary(level(operator) + 1))?;
             if is_comparison(operator) && self.binary_operator().is_some_and(is_comparison) {
@@ -153,35 +158,40 @@ impl Parser {
 
     fn postfix(&mut self) -> Result<Expr, Fault> {
         let mut value = self.primary()?;
-        loop {
-            let start = value.span.start;
-            let kind = if self.eat(Sign::OpenParen) {
-                ExprKind::Call {
-                    callee: Box::new(value),
+        while self.is_sign(Sign::OpenParen) || self.is_sign(Sign::Point) {
+            self.next_part_of_the_row()?;
+            value = self.part_after(value)?;
+        }
+        Ok(value)
+    }
+
+    fn part_after(&mut self, value: Expr) -> Result<Expr, Fault> {
+        let start = value.span.start;
+        let kind = if self.eat(Sign::OpenParen) {
+            ExprKind::Call {
+                callee: Box::new(value),
+                arguments: self.entries(Sign::CloseParen, Self::expression)?,
+            }
+        } else {
+            self.advance();
+            let name = self.lower_name(Expected::NameAfterPoint)?;
+            if self.eat(Sign::OpenParen) {
+                ExprKind::Method {
+                    receiver: Box::new(value),
+                    name,
                     arguments: self.entries(Sign::CloseParen, Self::expression)?,
                 }
-            } else if self.eat(Sign::Point) {
-                let name = self.lower_name(Expected::NameAfterPoint)?;
-                if self.eat(Sign::OpenParen) {
-                    ExprKind::Method {
-                        receiver: Box::new(value),
-                        name,
-                        arguments: self.entries(Sign::CloseParen, Self::expression)?,
-                    }
-                } else {
-                    ExprKind::Field {
-                        value: Box::new(value),
-                        name,
-                    }
-                }
             } else {
-                return Ok(value);
-            };
-            value = Expr {
-                kind,
-                span: self.span_from(start),
-            };
-        }
+                ExprKind::Field {
+                    value: Box::new(value),
+                    name,
+                }
+            }
+        };
+        Ok(Expr {
+            kind,
+            span: self.span_from(start),
+        })
     }
 
     fn literal(&mut self, kind: ExprKind) -> Expr {
@@ -363,7 +373,7 @@ impl Parser {
         let otherwise = if self.is(&Kind::Keyword(Keyword::If)) {
             self.nested(Self::if_expression)?
         } else if self.is_sign(Sign::OpenBrace) {
-            block_expression(self.block()?)
+            self.nested(|parser| parser.block().map(block_expression))?
         } else {
             return Err(self.expected(Expected::BlockOrIf));
         };

@@ -15,6 +15,7 @@ pub(crate) struct Parser {
     position: usize,
     end_of_previous: usize,
     depth: usize,
+    deepest: usize,
     records: bool,
 }
 
@@ -42,6 +43,7 @@ impl Parser {
             position: 0,
             end_of_previous: 0,
             depth: 0,
+            deepest: 0,
             records: true,
         }
     }
@@ -149,9 +151,25 @@ impl Parser {
             return Err(self.fault(Problem::TooDeep));
         }
         self.depth += 1;
+        self.deepest = self.deepest.max(self.depth);
         let result = parse(self);
         self.depth -= 1;
         result
+    }
+
+    fn row<T>(&mut self, parse: impl FnOnce(&mut Self) -> Result<T, Fault>) -> Result<T, Fault> {
+        let beside = mem::replace(&mut self.deepest, self.depth);
+        let result = parse(self);
+        self.deepest = self.deepest.max(beside);
+        result
+    }
+
+    fn next_part_of_the_row(&mut self) -> Result<(), Fault> {
+        if self.deepest > DEEPEST_LEVEL {
+            return Err(self.fault(Problem::TooDeep));
+        }
+        self.deepest += 1;
+        Ok(())
     }
 
     fn with_records<T>(

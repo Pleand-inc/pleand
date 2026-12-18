@@ -68,13 +68,25 @@ The unit decides at the level of code. It has no screen.
 - `b * b + b * b + …` with 150 `+` is read: its first `b` stands 151 levels deep.
 - Reason: what the limit promises to the later steps is the depth of the tree, and a count of parts would refuse a tree that is no deeper than another that is read.
 
+### The levels are counted from the value and from the type that an item holds
+
+- The pattern of a case stands one level below its `match`, as the reader counted it before this change. A pattern of 255 `[` is read in a `match` that is the value of a `let`, and one of 256 is refused.
+- A block after `else` is a level, and its value another. The reader counted no level for that block, so `if b { 1 } else { … }` nested 256 times gave a tree 512 expressions deep.
+- Parentheses count a level and leave no node in the tree, as before this change.
+- Reason: the promise to the later steps is a bound on the whole tree of an item, by each step from an expression, a pattern or a type to one that it holds. A count that starts again at a pattern, or that passes over a block, bounds no tree.
+- Rejected: a count of its own for each kind, so that a pattern holds 256 levels wherever it stands. A tree would then be as deep as the three counts together.
+- Cost: `if b { 1 } else ` written 256 times before a last block was read and is refused, and is read 255 times.
+- Not counted as a step: a struct of the tree that is no expression, pattern or type and stands between two of them, such as a case or a field of a record. By a reading of `crates/pleand-syntax/src/tree.rs`, each such struct holds expressions that the reader counts one level below the expression around it.
+
 ### The fault stands at the part that is one too many
 
+- The fault stands at the first sign of that part: `+`, `.` or `(`.
 - Reason: the text before it is what the reader accepts, and the place tells the person where to cut the row.
 
 ### The test of 200,000 parts runs through the program
 
 - Reason: the overflow came when the program dropped the tree, outside the reader, and a test of the reader alone would pass with a reader that gives a deep tree.
+- Each file of that test holds a second line `let b = 1`. Without a `b` in reach, the program before this change did not come to the overflow: it printed a fault of names for each `b`, each with the whole line, and a row of 20,000 parts had not ended after 60 s.
 
 ## Answers to the questions of the levels
 
@@ -113,4 +125,4 @@ Dropped:
 
 - The clause that a side of an operator is a level, for the right side: the right side of an operator is deeper than the operator only through a tighter operator, of which the language has five kinds, or between signs, which "257 levels of an expression, of a pattern and of a type" shows.
 
-Not searched: every scenario and sentence that the rows above and the list under Asked added.
+Not searched: every scenario and sentence that the rows above and the list under Asked added, and what the build added after the search: the sentence on where the levels are counted from, the scenarios "256 levels of a type", "A pattern stands one level below its `match`", "A block after `else` is a level, and its value another" and "A row over a value that is nested in another way", and the line `let b = 1` of "A row and a nesting of 200,000 parts". The scenario "256 levels of a pattern and of a type", which the review added, named a text that the reader refuses, and was split into the first two of those.

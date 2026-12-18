@@ -4,7 +4,7 @@
 
 ### Requirement: An expression is nested 256 levels deep at most
 
-Each expression, pattern and type that stands inside another is one level deeper, in whichever way it is written: between signs, after `!` or `-`, after `else`, after the pipes of a function, after `->` in a type, as a side of an operator, or as the value before a call, before a field or before a function over it. Beyond 256 levels the reader gives a fault, so that no tree that it gives is deeper than 256 levels. A row is counted by how deep its parts stand in the tree, and not by how many they are.
+Each expression, pattern and type that stands inside another is one level deeper, in whichever way it is written: between signs, after `!` or `-`, after `else`, after the pipes of a function, after `->` in a type, as a side of an operator, or as the value before a call, before a field or before a function over it. The levels are counted from the value and from the type that an item holds: the pattern of a case stands one level below its `match`, and a block after `else` one level below its `if`. Beyond 256 levels the reader gives a fault, so that no tree that it gives is deeper than 256 levels. A row is counted by how deep its parts stand in the tree, and not by how many they are.
 
 #### Scenario: 256 levels
 
@@ -16,10 +16,15 @@ Each expression, pattern and type that stands inside another is one level deeper
 - **WHEN** a file holds one of: `let a =`, 257 times `(`, `1`, and 257 times `)`; a case whose pattern is 257 times `[`, `_`, and 257 times `]`; and `let a:`, 257 times `List<`, `Int`, 257 times `>`, and `= b`
 - **THEN** the reader gives a fault that says that the text is nested too deep
 
-#### Scenario: 256 levels of a pattern and of a type
+#### Scenario: 256 levels of a type
 
-- **WHEN** a file holds a case whose pattern is 256 times `[`, `_`, and 256 times `]`, and `let a:`, 256 times `List<`, `Int`, 256 times `>`, and `= b`
-- **THEN** the reader gives the tree of the file, in which `_` and `Int` stand 256 levels deep
+- **WHEN** a file holds `let a:`, 256 times `List<`, `Int`, 256 times `>`, and `= b`
+- **THEN** the reader gives the tree of the file, in which `Int` stands 256 levels deep
+
+#### Scenario: A pattern stands one level below its `match`
+
+- **WHEN** a file holds `let a = match b {`, a case whose pattern is 255 times or 256 times `[`, `_`, and as many `]`, and `}`
+- **THEN** the reader gives the tree of the file for 255 times, in which `_` stands 255 levels below the pattern and 256 below the `match`, and for 256 times a fault that says that the text is nested too deep
 
 #### Scenario: 256 and 257 levels in each other way
 
@@ -30,6 +35,11 @@ Each expression, pattern and type that stands inside another is one level deeper
 
 - **WHEN** a file holds `let a =`, then 100 times or 257 times `if b { 1 } else `, and `{ 1 }`
 - **THEN** the reader gives the tree of the file for 100 times, and for 257 times a fault that says that the text is nested too deep
+
+#### Scenario: A block after `else` is a level, and its value another
+
+- **WHEN** a file holds `let a =`, then 128 times or 129 times `if b { 1 } else { `, then `c`, and as many ` }`
+- **THEN** the reader gives the tree of the file for 128 times, in which `c` stands 256 levels deep, and for 129 times a fault that says that the text is nested too deep
 
 #### Scenario: A row of 256 parts
 
@@ -45,6 +55,11 @@ Each expression, pattern and type that stands inside another is one level deeper
 
 - **WHEN** a file holds `let a =`, 200 times `(`, `b`, 57 times ` + b`, and 200 times `)`
 - **THEN** the reader gives a fault at the 57th ` + b` that says that the text is nested too deep
+
+#### Scenario: A row over a value that is nested in another way
+
+- **WHEN** a file holds `let a = (`, 200 times `!`, `b)`, and 55 times or 56 times `.x`
+- **THEN** the reader gives the tree of the file for 55 times, and for 56 times a fault at the 56th `.x` that says that the text is nested too deep: the parentheses, the 200 `!` and the parts of the row are counted together
 
 #### Scenario: A row of two kinds of operators
 
