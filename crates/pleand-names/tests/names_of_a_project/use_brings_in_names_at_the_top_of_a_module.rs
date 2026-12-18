@@ -95,6 +95,10 @@ fn a_module_or_a_variant_in_the_place_of_a_name() {
             "the project holds no module `catalog`: `catalog::tees` is a module, and a `use` brings in names of a module",
         )],
     );
+}
+
+#[test]
+fn a_variant_in_the_place_of_a_name() {
     let variant = "use catalog::tees::Size::S";
     let fault = read(variant.as_bytes()).unwrap_err();
     assert_eq!(fault.span(), Some(first(variant, "Size")));

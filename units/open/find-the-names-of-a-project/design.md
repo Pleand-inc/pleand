@@ -98,6 +98,18 @@ The unit decides at the level of code and of architecture. It has no screen, and
 - Reason: the reader counts such a row as one level, so a row is as long as its file, and a walk that descends for each part would use the stack for each.
 - Cost: the tree of such a row is still dropped part by part. With 200,000 operators in one row, `pleand check` of a build without optimization ended with an overflow of the stack of its main thread, by a run of 2026-12-18. The limit that takes this away is a change of the spec `text-of-a-file`, and is no part of this unit.
 
+### The names are checked on a thread of their own
+
+- The program checks the names on a thread with a stack of 16 MB, as it reads each file. When that thread cannot be started, the program says that the names could not be checked, prints no line of result and ends with 1.
+- Reason: the walk descends as deep as the reader did.
+- Cost: no test starts the program where a thread cannot be started, and the test of a file that is nested 256 levels deep also passes on the main thread of a test run, which has 8 MB.
+
+### Two orders of paths that differ only for a path with a fault
+
+- The faults of the text come in the order in which the command reads the files, which compares paths part by part, and the faults of names in the order of the paths as texts.
+- Reason: the two orders differ only where a part of a path holds `-` or `.`, and such a part is a fault of its file.
+- Cost: with such a file in a project, the files of its faults of names are not in the order of the faults of the text.
+
 ### No model and no proof for this unit
 
 - Reason: finding a name has no state between calls and no order of steps that a model of Quint describes. Whether cargo-anneal reads the code that walks a tree was not tried.

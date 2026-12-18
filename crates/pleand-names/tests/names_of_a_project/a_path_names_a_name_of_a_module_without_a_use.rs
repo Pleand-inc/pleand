@@ -105,6 +105,43 @@ fn a_path_to_a_name_that_the_module_brings_in() {
 }
 
 #[test]
+fn a_path_in_the_wrong_place() {
+    for (line, path, says) in [
+        (
+            "let a = catalog::tees::Price",
+            "catalog::tees::Price",
+            "`catalog::tees::Price` is a type, and a value was expected",
+        ),
+        (
+            "let a: catalog::tees::tee = b",
+            "catalog::tees::tee",
+            "no type `catalog::tees::tee` is in reach",
+        ),
+        (
+            "let a: catalog::tees::Size::S = b",
+            "catalog::tees::Size::S",
+            "no type `catalog::tees::Size::S` is in reach",
+        ),
+        (
+            "let a = match b { catalog::tees::tee => 1, _ => 2 }",
+            "catalog::tees::tee",
+            "a pattern names a variant, and `catalog::tees::tee` is none",
+        ),
+        (
+            "let a = match b { catalog::tees::Price => 1, _ => 2 }",
+            "catalog::tees::Price",
+            "a pattern names a variant, and `catalog::tees::Price` is none",
+        ),
+    ] {
+        let text = format!("let b = 1\n{line}");
+        assert_faults(
+            &[("catalog/tees.pleand", TEES), ("main.pleand", &text)],
+            &[("main.pleand", Some(part(&text, path)), says)],
+        );
+    }
+}
+
+#[test]
 fn a_path_of_another_form() {
     for path in ["catalog::Size::s", "Catalog::Tees::Size::S", "Size::s"] {
         let text = format!("let a = {path}");

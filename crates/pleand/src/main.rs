@@ -3,13 +3,15 @@ mod command_line;
 mod fault;
 mod placement;
 mod project;
+mod providers;
 
 use std::env;
 use std::ffi::OsString;
 use std::process::ExitCode;
 
-use crate::check::{outcome_of, Outcome};
+use crate::check::{outcome_of, Failure, Outcome};
 use crate::command_line::folder_to_check;
+use crate::providers::providers;
 
 const STATUS_OF_A_FAULT: u8 = 1;
 
@@ -17,7 +19,9 @@ const STATUS_OF_A_COMMAND_LINE_THAT_CHECKS_NOTHING: u8 = 2;
 
 fn result_line(files: usize) -> String {
     let noun = if files == 1 { "file" } else { "files" };
-    format!("checked the text of {files} {noun}; their types and their references were not checked")
+    format!(
+        "checked the text and the names of {files} {noun}; their types, their recursion and their references were not checked"
+    )
 }
 
 fn status_of(outcome: &Outcome) -> ExitCode {
@@ -31,6 +35,13 @@ fn status_of(outcome: &Outcome) -> ExitCode {
     ExitCode::from(STATUS_OF_A_FAULT)
 }
 
+fn status_of_a_failure(failure: &Failure) -> u8 {
+    match failure {
+        Failure::Project(_) => STATUS_OF_A_COMMAND_LINE_THAT_CHECKS_NOTHING,
+        Failure::NamesNotChecked(_) => STATUS_OF_A_FAULT,
+    }
+}
+
 fn main() -> ExitCode {
     let arguments: Vec<OsString> = env::args_os().skip(1).collect();
     let folder = match folder_to_check(&arguments) {
@@ -40,11 +51,11 @@ fn main() -> ExitCode {
             return ExitCode::from(STATUS_OF_A_COMMAND_LINE_THAT_CHECKS_NOTHING);
         }
     };
-    match outcome_of(&folder) {
+    match outcome_of(&folder, &providers()) {
         Ok(outcome) => status_of(&outcome),
         Err(failure) => {
             eprintln!("{failure}");
-            ExitCode::from(STATUS_OF_A_COMMAND_LINE_THAT_CHECKS_NOTHING)
+            ExitCode::from(status_of_a_failure(&failure))
         }
     }
 }
