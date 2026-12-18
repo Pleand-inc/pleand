@@ -6,6 +6,7 @@ mod types;
 use std::mem;
 
 use crate::fault::{Expected, Fault, Problem, DEEPEST_LEVEL};
+use crate::lexer::is_one_name;
 use crate::token::{Keyword, Kind, Sign, Token};
 use crate::tree::{File, Name, Path, Span};
 
@@ -21,6 +22,11 @@ pub(crate) struct Parser {
 
 fn is_lower(text: &str) -> bool {
     text.starts_with(|character: char| character.is_ascii_lowercase() || character == '_')
+}
+
+#[must_use]
+pub fn is_the_name_of_a_value(text: &str) -> bool {
+    is_lower(text) && is_one_name(text)
 }
 
 fn lower(name: Name) -> Result<Name, Fault> {

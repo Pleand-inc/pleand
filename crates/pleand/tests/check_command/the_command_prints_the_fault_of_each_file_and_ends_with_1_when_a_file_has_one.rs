@@ -309,3 +309,82 @@ fn a_fault_of_another_check_keeps_the_recursion_from_being_checked() {
         );
     }
 }
+
+#[test]
+fn faults_of_the_values_in_two_files() {
+    let folder = folder_of_the_test("faults_of_the_values_in_two_files");
+    write(
+        &folder,
+        &[
+            ("project.pleand", PROJECT),
+            ("catalog/tees.pleand", "let a = div(1, 0)\n"),
+            (
+                "main.pleand",
+                "let b = 9223372036854775807 + 1\nmanage shop { ..[(\"Tee\", cafe24::Category { name: \"A\" })] }\n",
+            ),
+        ],
+    );
+    assert_eq!(
+        run(&folder, &["check"]),
+        faults(&lines(&[
+            "error: `div(1, 0)` divides by zero",
+            " --> catalog/tees.pleand:1:9",
+            "let a = div(1, 0)",
+            "        ^^^^^^^^^",
+            "error: the result of `9223372036854775807 + 1` leaves the 64 bits of an `Int`",
+            " --> main.pleand:1:9",
+            "let b = 9223372036854775807 + 1",
+            "        ^^^^^^^^^^^^^^^^^^^^^^^",
+            "error: an entry cannot have the name \"Tee\": it starts with a lower-case letter or `_`, goes on with letters of ASCII, digits and `_`, and is no word of the language",
+            " --> main.pleand:2:17",
+            "manage shop { ..[(\"Tee\", cafe24::Category { name: \"A\" })] }",
+            "                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+        ]))
+    );
+}
+
+#[test]
+fn a_fault_in_a_function_that_stands_after_another_fault() {
+    let folder = folder_of_the_test("a_fault_in_a_function_that_stands_after_another_fault");
+    write(
+        &folder,
+        &[
+            ("project.pleand", PROJECT),
+            (
+                "main.pleand",
+                "let a = f(1)\nlet b = div(2, 0)\nfn f(n: Int) -> Int { div(n, 0) }\n",
+            ),
+        ],
+    );
+    assert_eq!(
+        run(&folder, &["check"]),
+        faults(&lines(&[
+            "error: `div(2, 0)` divides by zero",
+            " --> main.pleand:2:9",
+            "let b = div(2, 0)",
+            "        ^^^^^^^^^",
+            "error: `div(1, 0)` divides by zero, in the value of `a` in main.pleand",
+            " --> main.pleand:3:23",
+            "fn f(n: Int) -> Int { div(n, 0) }",
+            "                      ^^^^^^^^^",
+        ]))
+    );
+}
+
+#[test]
+fn a_fault_of_the_recursion_keeps_the_project_from_being_evaluated() {
+    let folder =
+        folder_of_the_test("a_fault_of_the_recursion_keeps_the_project_from_being_evaluated");
+    write(
+        &folder,
+        &[
+            ("project.pleand", PROJECT),
+            ("catalog/tees.pleand", "fn f(n: Int) -> Int { f(n) }\n"),
+            ("main.pleand", "let a = div(1, 0)\n"),
+        ],
+    );
+    let run = run(&folder, &["check"]);
+    assert_eq!(run.status, Some(1), "{run:?}");
+    assert_eq!(run.err.matches(" --> ").count(), 1, "{run:?}");
+    assert!(run.err.contains(" --> catalog/tees.pleand:1:23"), "{run:?}");
+}

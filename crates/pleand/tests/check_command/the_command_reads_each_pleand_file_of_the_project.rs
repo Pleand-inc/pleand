@@ -47,7 +47,10 @@ fn a_file_in_migrations_in_a_hidden_folder_and_behind_a_link() {
         folder.join("shop/linked.pleand"),
     )
     .unwrap();
-    assert_eq!(run(&folder, &["check", "shop"]), checked("1 file"));
+    assert_eq!(
+        run(&folder, &["check", "shop"]),
+        checked("1 file, which manages 0 things")
+    );
 }
 
 #[test]
@@ -63,10 +66,10 @@ fn a_project_that_is_given_by_a_path_with_a_point() {
     );
     assert_eq!(
         run(&folder.join("shop"), &["check", "."]),
-        checked("2 files")
+        checked("2 files, which manage 0 things")
     );
     assert_eq!(
         run(&folder.join("beside"), &["check", "../shop"]),
-        checked("2 files")
+        checked("2 files, which manage 0 things")
     );
 }

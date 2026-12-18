@@ -42,6 +42,7 @@ pub enum Problem {
     OutsideAscii,
     IntTooLarge(ParseIntError),
     NoDigitsAfterPoint,
+    DecimalTooLong,
     TextNotClosed,
     UnknownEscape,
     TextInExpressionOfText,
@@ -72,6 +73,9 @@ impl fmt::Display for Problem {
                 "an `Int` holds 64 bits with a sign, and this number does not fit: {cause}"
             ),
             Self::NoDigitsAfterPoint => formatter.write_str("digits were expected after the point"),
+            Self::DecimalTooLong => {
+                formatter.write_str("a `Decimal` holds 38 digits at most, and this number has more")
+            }
             Self::TextNotClosed => formatter.write_str("the text is not closed on its line"),
             Self::UnknownEscape => formatter
                 .write_str("an escape is one of `\\{`, `\\}`, `\\\"`, `\\\\` and `\\n`"),

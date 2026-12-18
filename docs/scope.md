@@ -37,4 +37,3 @@ This is the state on 2026-12-18.
 - The table of the operations that fold into one, operation by operation.
 - The tables of the records.
 - The width at which the formatter breaks a line.
-- The most digits that a `Decimal` holds.

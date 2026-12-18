@@ -71,7 +71,7 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 | --- | --- |
 | `Text` | `"기본 셔츠"` |
 | `Int` | `12000`, a whole number of 64 bits with a sign |
-| `Decimal` | `9.90`, a decimal number that is kept exactly |
+| `Decimal` | `9.90`, a decimal number of 38 digits at most that is kept exactly |
 | `Bool` | `true`, `false` |
 | `List<T>` | `[S, M, L]` |
 | `Option<T>` | `Some(9000)`, `None` |
@@ -108,7 +108,8 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 
 - From the tightest to the loosest: `!` and `-` before one value; `*`; `+` and `-`; `==`, `!=`, `<`, `<=`, `>` and `>=`; `&&`; `||`. `*`, `+`, `-`, `&&` and `||` group from the left, and two comparisons do not stand in a row without parentheses. A call and a field bind tighter than `!` and `-` before the value: `!sizes.contains(S)` negates the result of `contains`.
 - `+`, `-` and `*` take two `Int` or two `Decimal`. `div(a, b)` and `rem(a, b)` take two `Int`: `div` rounds toward zero, and `rem` has the sign of `a`. `round(d, places)` gives a `Decimal` with that many places, and rounds a half away from zero. The language has no other division.
-- A result that leaves the 64 bits of an `Int`, and a division by zero, end the evaluation with an error.
+- A result that leaves the 64 bits of an `Int` is a fault, and so are a division by zero, a `Decimal` of more than 38 digits and `round` with fewer than 0 places. The digits of a `Decimal` are counted before and after its point together, without the zeros before its first digit on the left of the point and without the zeros at its end on the right of it. No result is rounded but by `round`.
+- An `if` evaluates one of its sides, a `match` the value of one case, and `&&` and `||` their right side only when the left one does not settle the result. Everything else that is written is evaluated, each `let` line among it, whether something uses it or not.
 - Two `Decimal` are equal when they are the same number: `9.90 == 9.9`. In a text a `Decimal` is written without zeros at its end.
 - `==` and `!=` compare two values of one type that holds no function, no `Secret`, no `Records` and no `Later`. `<`, `<=`, `>` and `>=` compare two `Int`, two `Decimal` or two `Text`. `&&`, `||` and `!` take `Bool`.
 - `{expression}` inside a text takes a `Text`, an `Int`, a `Decimal`, or a value of an enum none of whose variants holds a value, which gives the name of its variant.
@@ -130,6 +131,7 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 - A block is `let` lines, each ended by `;`, and one last expression, which is its value: `{ let base = 9000; base + fee(shipping) }`. A block stands wherever an expression stands.
 - Parentheses around two expressions or more are a tuple. Parentheses around one expression group it and hold no comma.
 - `.` followed by a name and `(` calls a function over a list: `map`, `filter`, `flat_map`, `fold`, `zip`, `contains` and `len`, as in `prices.len()`. `.` followed by a name alone reads a field. `range(1, 4)` is `[1, 2, 3]`.
+- `zip` takes two lists of one length. Two lists of different lengths are a fault, so that no value is dropped without a word.
 
 ## Functions
 
@@ -165,7 +167,7 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 
 - A function uses its own name in such a call and in no other way: it does not hand itself to another function. `children.map(count)` inside `count` is refused, and `children.map(|child| count(child))` is not.
 - Apart from such a call, the names at the top of the files of a project form no circle: no `let` and no `fn` uses a name that uses it back, through however many names.
-- So the evaluation of a project that the check accepts ends. The check does not say how long it takes: `range(1, 9000000000000000000)` passes it.
+- So the evaluation of a project that the check accepts ends, and the check does not say after how long. An evaluation takes 1,000,000,000 steps and holds 10,000,000 values at most, and a project that needs more, such as one with `range(1, 9000000000000000000)`, is a fault. Both are counted from the files alone, so a project passes on each computer or on none. A step is about one expression that is evaluated or one value that is compared. A value that is held counts until the evaluation ends, also when nothing needs it any more.
 - Nothing in the language reads a clock, a random number, the network, a variable of the environment or a file. `use` is the one way in which a file takes in another.
 
 ## Modules
@@ -200,7 +202,7 @@ manage shop {
 ```
 
 - `manage <target> { … }` stands in `main.pleand`, once for each target.
-- An entry is a name with a value. `tops` alone stands for `tops: tops`. `..tees` puts in each pair of a `List<(Text, T)>`, and the text of each pair has the form of a name of a value. A block holds such entries at any place, and as many as it needs.
+- An entry is a name with a value. `tops` alone stands for `tops: tops`. `..tees` puts in each pair of a `List<(Text, T)>`, and the text of each pair has the form of a name of a value and is no word of the language. A block holds such entries at any place, and as many as it needs.
 - The name of an entry is the address of the thing: `shop.shirt`. No two entries of one block have one name.
 - The value of an entry is a thing of the provider of the target.
 - A field that holds another thing, such as `category: tops`, is a reference. The tool finds the entry of the same block that is equal to it: the same type, with equal written fields, where two `Later` are equal when they read the same field of equal things. When no entry is equal, the check fails and names both things. So that one entry is found, no two entries of one block are equal.
@@ -284,7 +286,7 @@ Here `0003_price` changes the price of `shop.shirt` once more, and the two chang
 
 | Command | What it does | Calls a service |
 | --- | --- | --- |
-| `pleand check` | Checks the text of the files, the types, the recursion, the references and the environments, that each migration fits `sum`, and that `generate` has nothing to write | No |
+| `pleand check` | Checks the text of the files, the types, the recursion, the values, the references and the environments, that each migration fits `sum`, and that `generate` has nothing to write | No |
 | `pleand fmt` | Writes each file in the one form of the formatter. `--check` changes nothing and fails on a file that is not in it | No |
 | `pleand generate` | Writes the next migration | No |
 | `pleand plan --env <name>` | Prints what `migrate` would carry out, and sends no write | Reads |
@@ -307,4 +309,4 @@ error: this place takes `Category`, and the value is `Product`
 
 A part that goes on after its line is marked up to the end of that line. A type is written down to its fourth level, a tuple and the parameters of a function up to the eighth, and `…` stands for the rest.
 
-`pleand check` gives one fault of the text a file at most, and reads the other files after a fault. When no file has a fault of its text, it gives each fault of a name, when no name has one, each fault of a type, and when no type has one, each fault of the recursion. One mistake gives one fault: what follows from a value with a fault is not told.
+`pleand check` gives one fault of the text a file at most, and reads the other files after a fault. When no file has a fault of its text, it gives each fault of a name, when no name has one, each fault of a type, when no type has one, each fault of the recursion, and when the recursion has none, the faults of the values. One mistake gives one fault: what follows from a value with a fault is not told. The value of a `let` at the top and of an entry ends at its first fault, and a fault that stands in a function names the `let` or the entry that called it.

@@ -48,6 +48,6 @@ The number of a sentence is not changed. Other documents and checks point to a s
 ## Checks that keep the principles
 
 - B-2: `pleand check` gives each fault of a type, as the specs `types-of-a-project` and `cases-of-a-match` say.
-- B-4: `pleand check` gives each recursion that may not end, as the spec `recursion-of-a-project` says. No run has shown yet that the evaluation of what it accepts ends, because there is no evaluation.
+- B-4: `pleand check` gives each recursion that may not end, as the spec `recursion-of-a-project` says. A test makes projects at random and evaluates them: each one that the check accepts ends far below the limits of an evaluation.
 
 Without a check yet: A-1, A-2, A-3, A-4, B-1, B-3, B-5, B-6, C-1, C-2, C-3, C-4, C-5, D-1 and D-2.

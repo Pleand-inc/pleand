@@ -14,5 +14,8 @@ fn a_file_nested_256_levels_deep() {
         &folder,
         &[("project.pleand", PROJECT), ("main.pleand", &nested)],
     );
-    assert_eq!(run(&folder, &["check"]), checked("2 files"));
+    assert_eq!(
+        run(&folder, &["check"]),
+        checked("2 files, which manage 0 things")
+    );
 }

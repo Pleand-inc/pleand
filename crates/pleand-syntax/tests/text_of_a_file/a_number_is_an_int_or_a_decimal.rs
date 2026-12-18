@@ -25,6 +25,35 @@ fn a_whole_number_beyond_64_bits() {
 }
 
 #[test]
+fn a_decimal_number_of_38_and_of_39_digits() {
+    let ones = |count: usize| "1".repeat(count);
+    let nines = |count: usize| "9".repeat(count);
+    for number in [
+        format!("1.{}", ones(37)),
+        format!("0.{}", ones(38)),
+        format!("{}.0", nines(38)),
+        format!("001.{}00", ones(37)),
+    ] {
+        assert_eq!(
+            value_tree(&format!("let long = {number}"), "long").kind,
+            ExprKind::Decimal(number)
+        );
+    }
+    for number in [
+        format!("1.{}", ones(38)),
+        format!("0.{}", ones(39)),
+        format!("{}.0", nines(39)),
+        format!("1{}.0", "0".repeat(38)),
+        format!("0.{}1", "0".repeat(38)),
+    ] {
+        let text = format!("let long = {number}");
+        let place = first(&text, &number);
+        assert_fault_at(&text, place);
+        assert_fault(&text, place, "a `Decimal` holds 38 digits at most");
+    }
+}
+
+#[test]
 fn a_point_without_digits_after_it() {
     let text = "let rate = 9.";
     assert_fault(text, end_of(text), "digits were expected after the point");

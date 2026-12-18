@@ -51,7 +51,7 @@ The command reads every file whose name ends with `.pleand` in the folder of the
 
 ### Requirement: The command prints the fault of each file and ends with 1 when a file has one
 
-For each file whose text has a fault, the command prints that fault on the error output, in the form that the spec `text-of-a-file` gives, with the path of the file from the folder of the project as its file. A file or a folder that cannot be read is a fault of its own, with the reason that the system gives. A fault of one file does not keep the others from being read. When no file has a fault of those kinds or of the place of an item, the command checks the names of the project as the spec `names-of-a-project` says, and prints each fault of a name in the same form: the files in the order of their paths, and in one file a fault without a place first and the others in the order of their places. When no name has a fault either, the command checks the types of the project as the specs `types-of-a-project` and `cases-of-a-match` say, and prints each fault of them in that form and that order. When no type has a fault either, the command checks the recursion of the project as the spec `recursion-of-a-project` says, and prints each fault of it in that form and that order. When a file has a fault the command prints no line of result and ends with 1.
+For each file whose text has a fault, the command prints that fault on the error output, in the form that the spec `text-of-a-file` gives, with the path of the file from the folder of the project as its file. A file or a folder that cannot be read is a fault of its own, with the reason that the system gives. A fault of one file does not keep the others from being read. When no file has a fault of those kinds or of the place of an item, the command checks the names of the project as the spec `names-of-a-project` says, and prints each fault of a name in the same form: the files in the order of their paths, and in one file a fault without a place first and the others in the order of their places. When no name has a fault either, the command checks the types of the project as the specs `types-of-a-project` and `cases-of-a-match` say, and prints each fault of them in that form and that order. When no type has a fault either, the command checks the recursion of the project as the spec `recursion-of-a-project` says, and prints each fault of it in that form and that order. When the recursion has no fault either, the command evaluates the project as the spec `values-of-a-project` says, and prints each fault of it in that form and that order. When a file has a fault the command prints no line of result and ends with 1.
 
 #### Scenario: Two files with a fault each
 
@@ -98,6 +98,21 @@ For each file whose text has a fault, the command prints that fault on the error
 - **WHEN** `main.pleand` holds `fn f(n: Int) -> Int { f(n) }`, and `catalog/tees.pleand` holds one of `let a: Int = "1"`, `let a = match true { true => 1 }`, `let a = missing` and `let a = @`
 - **THEN** the command prints the one fault of `catalog/tees.pleand`, and none for `f(n)`
 
+#### Scenario: Faults of the values in two files
+
+- **WHEN** `catalog/tees.pleand` holds `let a = div(1, 0)`, `main.pleand` holds `let b = 9223372036854775807 + 1` on its first line and `manage shop { ..[("Tee", cafe24::Category { name: "A" })] }` on its second, and no file has a fault of its text, of a name, of a type or of the recursion
+- **THEN** the command prints three faults of four lines each, with ` --> catalog/tees.pleand:1:9`, ` --> main.pleand:1:9` and ` --> main.pleand:2:17`, in that order, prints nothing on the standard output, and ends with 1
+
+#### Scenario: A fault in a function that stands after another fault
+
+- **WHEN** `main.pleand` holds `let a = f(1)` on its first line, `let b = div(2, 0)` on its second and `fn f(n: Int) -> Int { div(n, 0) }` on its third
+- **THEN** the command prints two faults of four lines each, with ` --> main.pleand:2:9` and ` --> main.pleand:3:23`, in that order
+
+#### Scenario: A fault of the recursion keeps the project from being evaluated
+
+- **WHEN** `catalog/tees.pleand` holds `fn f(n: Int) -> Int { f(n) }`, and `main.pleand` holds `let a = div(1, 0)`
+- **THEN** the command prints the one fault of `catalog/tees.pleand`, and none for `div(1, 0)`
+
 ### Requirement: A `manage` block stands in `main.pleand`, and an `environment` block in `project.pleand`
 
 In a file whose text has no fault, the command gives one fault, at the first item that stands in the wrong file: a `manage` block in a file other than `main.pleand` at the top of the project, an `environment` block in a file other than `project.pleand` at the top of the project, or an item of that `project.pleand` that is no `environment` block. The fault stands at the first word of the item. A `manage` block in that `project.pleand` gets the fault of an item that is no `environment` block.
@@ -134,12 +149,17 @@ In a file whose text has no fault, the command gives one fault, at the first ite
 
 ### Requirement: Without a fault the command says what it checked and ends with 0
 
-When no file has a fault, the command prints one line on the standard output with the count of the files that it read and the words that their text, their names, their types and their recursion were checked, and that their references and their environments were not. It ends with 0.
+When no file has a fault, the command prints one line on the standard output with the count of the files that it read, the words that their text, their names, their types, their recursion and their values were checked, the count of the things that their `manage` blocks hold together, and that their references and their environments were not checked. It ends with 0.
 
 #### Scenario: The example project
 
 - **WHEN** `pleand check examples/shop` runs in the repository
-- **THEN** the command prints `checked the text, the names, the types and the recursion of 2 files; their references and their environments were not checked`, prints nothing on the error output, and ends with 0
+- **THEN** the command prints `checked the text, the names, the types, the recursion and the values of 2 files, which manage 5 things; their references and their environments were not checked`, prints nothing on the error output, and ends with 0
+
+#### Scenario: One file and one thing, and two blocks
+
+- **WHEN** `pleand check` runs in a project that holds `project.pleand` alone, in one whose `main.pleand` manages one thing, and in one whose `main.pleand` holds two `manage` blocks of one thing each
+- **THEN** the line of result holds `of 1 file, which manages 0 things`, `of 2 files, which manage 1 thing` and `of 2 files, which manage 2 things`
 
 ### Requirement: Another command line prints the usage and ends with 2
 
@@ -196,4 +216,18 @@ No row of items and no size of a type makes the command end by a signal of the s
 #### Scenario: 10,000 types that each hold the next
 
 - **WHEN** `main.pleand` holds 10,000 lines such as `struct A0 { next: A1 }`, `struct A10000 { last: Int }` after them, and `fn same(one: A0, other: A0) -> Bool { one == other }`
+- **THEN** the command prints its line of result and ends with 0
+
+### Requirement: The command ends with a status of its own, however much a project computes
+
+No value, however deep it is or however large it would be, and no recursion makes the command end by a signal of the system.
+
+#### Scenario: A project that asks for too much
+
+- **WHEN** `main.pleand` holds `let a = range(1, 9000000000000000000)`
+- **THEN** the command prints one fault, of four lines, with ` --> main.pleand:1:9`, and ends with 1
+
+#### Scenario: A value of 1,000,000 levels, and a recursion of 1,000,000 calls
+
+- **WHEN** `main.pleand` holds `struct Link { next: Option<Link> }`, `let chain = range(0, 1000000).fold(Link { }, |link, n| Link { next: Some(link) })`, and one of two: `let other = range(0, 1000000).fold(Link { }, |link, n| Link { next: Some(link) })` and `let same = chain == other`; or `fn depth(link: Link) -> Int { match link.next { None => 0, Some(next) => 1 + depth(next) } }` and `let deep = depth(chain)`
 - **THEN** the command prints its line of result and ends with 0
