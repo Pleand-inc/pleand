@@ -307,4 +307,4 @@ error: this place takes `Category`, and the value is `Product`
 
 A part that goes on after its line is marked up to the end of that line. A type is written down to its fourth level, a tuple and the parameters of a function up to the eighth, and `…` stands for the rest.
 
-`pleand check` gives one fault of the text a file at most, and reads the other files after a fault. When no file has a fault of its text, it gives each fault of a name, and when no name has one, each fault of a type. One mistake gives one fault: what follows from a value with a fault is not told.
+`pleand check` gives one fault of the text a file at most, and reads the other files after a fault. When no file has a fault of its text, it gives each fault of a name, when no name has one, each fault of a type, and when no type has one, each fault of the recursion. One mistake gives one fault: what follows from a value with a fault is not told.
