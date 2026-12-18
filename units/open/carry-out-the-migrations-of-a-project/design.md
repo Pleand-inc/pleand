@@ -121,6 +121,7 @@ The unit decides at the levels of code and of architecture. It has no screen.
 
 - [A thing that the service made and nobody can find] → The look needs a way to find a thing that was made. Each provider has to give one, and a type without one cannot be made safely. The provider of cafe24 settles it for categories, which have no code.
 - [A service that takes longer than the time that a request is given on its way] → A second thing could be made. The time is set by the provider, from what was measured at the service.
+- [The clock of the service and the one of the database differ] → The time that a look gets is the one of the database. The provider allows for the difference when it looks for things that were made since then.
 - [A person who changes the number of a thing in the records by hand] → Its next change goes to another thing. The engine does not find it. The next unit reads a thing before it is written over.
 - [Records that are put back to an older copy] → What was made after that copy is made again, because nothing in the records says that they are old. A branch of a database that is reset does this. `docs/language.md` says it.
 - [An equal thing that a person makes while a making is lost] → When the making never reached the service, the one thing that fits is the one of the person, and the records take it. Its fields are those of the making, and the next unit reads it.
