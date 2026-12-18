@@ -179,9 +179,7 @@ impl Compiler {
             self.give_a_name(line.name.span.start, slot);
         }
         self.expression(&block.value);
-        if !block.lines.is_empty() {
-            self.emit(Instruction::DropBelow(block.lines.len()), block.value.span);
-        }
+        self.emit(Instruction::DropBelow(block.lines.len()), block.value.span);
     }
 
     pub(crate) fn value_of_an_item(&mut self, value: &Expr) -> usize {

@@ -29,4 +29,5 @@ mod projects_at_random;
 mod range_gives_each_number_from_the_first_to_the_one_before_the_second;
 mod round_gives_a_decimal_with_as_many_places_as_it_is_asked_for;
 mod the_body_of_a_function_is_evaluated_when_the_function_is_called;
+mod the_counts_of_an_evaluation;
 mod zip_takes_two_lists_of_one_length;
