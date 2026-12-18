@@ -18,5 +18,6 @@ fn a_target_of_another_provider_in_one_environment() {
 
 #[test]
 fn a_block_without_an_entry() {
-    assert_eq!(found("manage shop { }", TWO_ENVIRONMENTS).unwrap(), []);
+    let project = found("manage shop { }", TWO_ENVIRONMENTS).unwrap();
+    assert_eq!(project.things, []);
 }

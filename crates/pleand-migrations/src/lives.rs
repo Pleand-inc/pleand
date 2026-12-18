@@ -9,7 +9,9 @@ use crate::timeline::Timeline;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Value {
-    OfItsOwn(FieldOfAThing),
+    Text(String),
+    Int(i64),
+    Secret(String),
     Thing(usize),
 }
 
@@ -26,6 +28,20 @@ pub(crate) struct Lives {
     list: Vec<Life>,
     places: HashMap<Address, Timeline<usize>>,
     named: Vec<Vec<usize>>,
+}
+
+impl Value {
+    pub(crate) fn given(
+        &self,
+        address_of: impl Fn(usize) -> Option<Address>,
+    ) -> Option<FieldOfAThing> {
+        Some(match self {
+            Self::Text(text) => FieldOfAThing::Text(text.clone()),
+            Self::Int(number) => FieldOfAThing::Int(*number),
+            Self::Secret(name) => FieldOfAThing::Secret(name.clone()),
+            Self::Thing(id) => FieldOfAThing::Reference(address_of(*id)?),
+        })
+    }
 }
 
 impl Life {
@@ -67,6 +83,24 @@ impl Lives {
 
     pub(crate) fn id_at(&self, address: &Address, moment: usize) -> Option<usize> {
         self.places.get(address)?.at(moment).copied()
+    }
+
+    pub(crate) fn is_there(&self, id: usize, moment: usize) -> bool {
+        self.life(id)
+            .is_some_and(|life| life.addresses.at(moment).is_some())
+    }
+
+    pub(crate) fn id_made_at(&self, address: &Address, moment: usize) -> Option<usize> {
+        self.id_at(address, moment)
+            .filter(|id| self.moment_of_the_making_of(*id) == Some(moment))
+    }
+
+    pub(crate) fn moment_of_the_making_of(&self, id: usize) -> Option<usize> {
+        self.life(id)?.addresses.first_moment()
+    }
+
+    pub(crate) fn ids_at(&self, moment: usize) -> impl Iterator<Item = usize> + '_ {
+        (0..self.list.len()).filter(move |id| self.is_there(*id, moment))
     }
 
     fn id_now_at(&self, address: &Address) -> Option<usize> {
@@ -120,23 +154,19 @@ impl Lives {
     }
 
     fn held(&self, given: &FieldOfAThing) -> Result<Value, Misfit> {
-        if let FieldOfAThing::Reference(address) = given {
-            return self
-                .id_now_at(address)
-                .map(Value::Thing)
-                .ok_or_else(|| Misfit::ReferenceToNothing(address.clone()));
-        }
-        Ok(Value::OfItsOwn(given.clone()))
+        Ok(match given {
+            FieldOfAThing::Text(text) => Value::Text(text.clone()),
+            FieldOfAThing::Int(number) => Value::Int(*number),
+            FieldOfAThing::Secret(name) => Value::Secret(name.clone()),
+            FieldOfAThing::Reference(address) => Value::Thing(
+                self.id_now_at(address)
+                    .ok_or_else(|| Misfit::ReferenceToNothing(address.clone()))?,
+            ),
+        })
     }
 
     fn given(&self, held: &Value) -> Option<FieldOfAThing> {
-        match held {
-            Value::OfItsOwn(value) => Some(value.clone()),
-            Value::Thing(id) => self
-                .address_now_of(*id)
-                .cloned()
-                .map(FieldOfAThing::Reference),
-        }
+        held.given(|id| self.address_now_of(id).cloned())
     }
 
     fn fields_now_of(&self, id: usize) -> Vec<(String, FieldOfAThing)> {

@@ -233,8 +233,8 @@ impl History {
         self.migrations.len()
     }
 
-    pub(crate) fn names_of_the_migrations(&self) -> impl Iterator<Item = &str> {
-        self.migrations.iter().map(|line| line.name.as_str())
+    pub(crate) fn lines_of_the_migrations(&self) -> &[Line] {
+        &self.migrations
     }
 
     pub(crate) fn things(&self) -> &[Thing] {

@@ -191,6 +191,9 @@ importers:
       '@commitlint/config-conventional':
         specifier: 21.3.0
         version: 21.3.0
+      '@informalsystems/quint':
+        specifier: 0.35.0
+        version: 0.35.0
       code-checks:
         specifier: workspace:*
         version: link:code-checks

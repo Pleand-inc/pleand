@@ -2,7 +2,7 @@
 
 use pleand_evaluation::{Limits, Program};
 use pleand_names::{names_of, ProjectFile};
-use pleand_state::{things_of, Fault, FieldOfAThing, Thing};
+use pleand_state::{project_of, Fault, FieldOfAThing, Project, Thing};
 use pleand_syntax::{read, Span};
 use pleand_types::{Field, Kind, Presence, Provider, TypeOfAField, TypeOfAProvider};
 
@@ -33,11 +33,15 @@ fn thing(name: &str, fields: Vec<Field>) -> TypeOfAProvider {
     }
 }
 
-fn target(name: &str, field: &str) -> TypeOfAProvider {
+fn target(name: &str, field_of_its_account: &str) -> TypeOfAProvider {
     TypeOfAProvider {
         name: name.to_owned(),
         kind: Kind::Target,
-        fields: vec![required(field, TypeOfAField::Text)],
+        fields: vec![
+            required(field_of_its_account, TypeOfAField::Text),
+            field("key", TypeOfAField::Secret, Presence::Optional),
+            field("place", TypeOfAField::Int, Presence::Optional),
+        ],
     }
 }
 
@@ -101,7 +105,7 @@ fn file_of(path: &str, text: &str) -> ProjectFile {
     }
 }
 
-pub fn found(main: &str, project: &str) -> Result<Vec<Thing>, Vec<Fault>> {
+pub fn found(main: &str, project: &str) -> Result<Project, Vec<Fault>> {
     let files = [file_of(MAIN, main), file_of(PROJECT, project)];
     let providers = providers();
     let of_the_names: Vec<_> = providers
@@ -125,7 +129,7 @@ pub fn found(main: &str, project: &str) -> Result<Vec<Thing>, Vec<Fault>> {
     let state = Program::of(&files, names, &providers)
         .evaluated(Limits::OF_A_PROJECT)
         .unwrap();
-    things_of(state, PROJECT)
+    project_of(state, PROJECT)
 }
 
 fn shown(thing: &Thing) -> String {
@@ -151,6 +155,7 @@ fn shown(thing: &Thing) -> String {
 pub fn things_in(main: &str) -> Vec<String> {
     found(main, ENVIRONMENT)
         .unwrap_or_else(|faults| panic!("{main} gave {faults:?}"))
+        .things
         .iter()
         .map(shown)
         .collect()

@@ -7,7 +7,7 @@ use pleand_state::Address;
 use pleand_syntax::is_the_name_of_a_value;
 
 use crate::generate::Generate;
-use crate::plan::PlanAfter;
+use crate::plan::{PlanOf, Start};
 
 const USAGE: &str = "usage: pleand <command>
 
@@ -22,14 +22,16 @@ options of generate:
   --rename <old>=<new>  says that the thing at the address <old> has the address <new> now
   --no-rename           says that no other thing has a new address
 
-options of plan:
-  --after <migration>   the last migration that the environment has, or `nothing`
+options of plan, of which it takes one:
+  --env <name>          the environment, whose records say what it has
+  --after <migration>   the last migration that an environment has, or `nothing`
 ";
 
 const CHECK: &str = "check";
 const GENERATE: &str = "generate";
 const PLAN: &str = "plan";
 const AFTER: &str = "--after";
+const ENVIRONMENT: &str = "--env";
 const NO_MIGRATION: &str = "nothing";
 const NAME: &str = "--name";
 const DELETE: &str = "--delete";
@@ -41,7 +43,7 @@ const FOLDER_WHERE_IT_RUNS: &str = ".";
 pub enum Command {
     Check(PathBuf),
     Generate(Generate),
-    Plan(PlanAfter),
+    Plan(PlanOf),
 }
 
 pub enum Failure {
@@ -49,7 +51,8 @@ pub enum Failure {
     UnknownCommand(OsString),
     ArgumentsOfCheck,
     UnknownOption(&'static str, OsString),
-    NoMigrationNamed,
+    NoStart,
+    TwoStarts,
     NoValue(&'static str),
     Twice(&'static str),
     SecondFolder(&'static str, OsString),
@@ -71,9 +74,13 @@ impl fmt::Display for Failure {
                 "error: `{command}` has no option `{}`",
                 option.to_string_lossy()
             )?,
-            Self::NoMigrationNamed => writeln!(
+            Self::NoStart => writeln!(
                 formatter,
-                "error: `{PLAN}` needs `{AFTER} <migration>`, or `{AFTER} {NO_MIGRATION}` for a new environment"
+                "error: `{PLAN}` needs `{ENVIRONMENT} <name>` or `{AFTER} <migration>`"
+            )?,
+            Self::TwoStarts => writeln!(
+                formatter,
+                "error: `{PLAN}` takes one of `{ENVIRONMENT}` and `{AFTER}`"
             )?,
             Self::NoValue(option) => writeln!(formatter, "error: `{option}` needs a value")?,
             Self::Twice(option) => writeln!(formatter, "error: `{option}` is given twice")?,
@@ -165,17 +172,36 @@ fn generate_of(arguments: &[OsString]) -> Result<Generate, Failure> {
     })
 }
 
-fn plan_of(arguments: &[OsString]) -> Result<PlanAfter, Failure> {
+fn give_once<T>(given: &mut Option<T>, (option, value): (&'static str, T)) -> Result<(), Failure> {
+    match given.replace(value) {
+        Some(_) => Err(Failure::Twice(option)),
+        None => Ok(()),
+    }
+}
+
+fn start_of(after: Option<&OsString>, environment: Option<&OsString>) -> Result<Start, Failure> {
+    match (after, environment) {
+        (Some(after), None) => Ok(Start::AfterAMigration(
+            (after != NO_MIGRATION).then(|| after.to_string_lossy().into_owned()),
+        )),
+        (None, Some(name)) => Ok(Start::OfAnEnvironment(name.to_string_lossy().into_owned())),
+        (Some(_), Some(_)) => Err(Failure::TwoStarts),
+        (None, None) => Err(Failure::NoStart),
+    }
+}
+
+fn plan_of(arguments: &[OsString]) -> Result<PlanOf, Failure> {
     let mut folder = None;
     let mut after = None;
+    let mut environment = None;
     let mut rest = arguments.iter();
     while let Some(argument) = rest.next() {
         if argument == AFTER {
             let value = rest.next().ok_or(Failure::NoValue(AFTER))?;
-            if after.is_some() {
-                return Err(Failure::Twice(AFTER));
-            }
-            after = Some(value);
+            give_once(&mut after, (AFTER, value))?;
+        } else if argument == ENVIRONMENT {
+            let value = rest.next().ok_or(Failure::NoValue(ENVIRONMENT))?;
+            give_once(&mut environment, (ENVIRONMENT, value))?;
         } else if is_an_option(argument) {
             return Err(Failure::UnknownOption(PLAN, argument.clone()));
         } else if folder.is_some() {
@@ -184,10 +210,9 @@ fn plan_of(arguments: &[OsString]) -> Result<PlanAfter, Failure> {
             folder = Some(PathBuf::from(argument));
         }
     }
-    let after = after.ok_or(Failure::NoMigrationNamed)?;
-    Ok(PlanAfter {
+    Ok(PlanOf {
         folder: folder.unwrap_or_else(|| PathBuf::from(FOLDER_WHERE_IT_RUNS)),
-        migration: (after != NO_MIGRATION).then(|| after.to_string_lossy().into_owned()),
+        start: start_of(after, environment)?,
     })
 }
 

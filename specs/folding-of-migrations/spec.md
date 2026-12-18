@@ -66,7 +66,7 @@ A thing that was there and has another address at the end is renamed once, from 
 
 ### Requirement: The operations of a step stand in the order of one migration
 
-After the renames comes what is made, then what is changed and then what is deleted. A thing is made after each thing that it refers to, changed after each changed thing that it refers to, directly or through others, and deleted after each thing that referred to it was deleted or changed. What none of this puts in an order stands in the order in which the migrations of the step first name it. A step of one migration has the operations of that migration as they stand in its file.
+After the renames comes what is made, then what is changed and then what is deleted. A thing is made after each thing that it refers to, changed after each changed thing that it refers to, directly or through others, and deleted after each thing that referred to it was deleted or changed. What none of this puts in an order stands in the order in which the migrations of the step first name it. A step of one migration that `pleand generate` wrote has the operations of its file, in their order.
 
 #### Scenario: A product that gets a later category
 
@@ -88,6 +88,11 @@ After the renames comes what is made, then what is changed and then what is dele
 - **WHEN** one migration makes the product `shop.z`, and the next one makes the product `shop.a`
 - **THEN** the step makes `shop.z` and then `shop.a`
 
+#### Scenario: Each migration of the short histories by itself
+
+- **WHEN** each migration of the histories of "Every short history of small states" is a step by itself
+- **THEN** the step has the operations of its file, in their order
+
 ### Requirement: Migrations are divided into steps where folding would give another state
 
 Two things divide. One is a thing that was there at the start of a step and is deleted in it, when another thing has at the end the address that it had at the start. The other is a field that is not managed at the end, of a thing that is there at the end, when the last value that the field had in the step is another one than at the start. A step takes one migration at least, and goes up to the last one after which neither is the case. The next step begins after it.
@@ -100,7 +105,7 @@ Two things divide. One is a thing that was there at the start of a step and is d
 #### Scenario: An address that gets another thing in one migration that a person wrote
 
 - **WHEN** a person wrote a migration with a `sum` that fits, which deletes the product `shop.sale` and makes another one at that address, and the next migration changes the `price` of the second one
-- **THEN** the plan has two steps, the deletion with the making and the change
+- **THEN** the plan has two steps, the first with the making and the deletion and the second with the change
 
 #### Scenario: An address that gets another thing and is left again
 
@@ -164,3 +169,27 @@ No count of migrations, no count of things and no depth of references ends the p
 
 - **WHEN** one migration makes 100,000 categories of which each is the `parent` of the next, the next one changes the `name` of each, and a third one deletes them all
 - **THEN** the first two give one step with 100,000 makings, the last two one step with 100,000 deletions, and all three one step without an operation
+
+### Requirement: A step starts from what each thing has
+
+A run that was cut leaves things that have the state of the end of its step while the others do not. Planned from there, a thing that is ahead gets what leads from its own state to the end of the step, and nothing when it is there already. A thing that was deleted is not made again, and one that was made is not made twice. No step ends before a thing that is ahead.
+
+#### Scenario: A step of which a part was carried out
+
+- **WHEN** a step makes three products and deletes a fourth one, the first product was made and the fourth one was deleted before the cut, and no migration was added
+- **THEN** what is left is the making of the second and of the third product
+
+#### Scenario: A migration that was added after the cut
+
+- **WHEN** a step changes the `price` of two products from `1` to `2`, the first was changed before the cut, and a further migration changes both from `2` to `3`
+- **THEN** there is one step, that changes the first from `2` to `3` and the second from `1` to `3`
+
+#### Scenario: A thing that is ahead of where folding divides
+
+- **WHEN** folding divides after the second migration, and the records hold a product that the third one makes, as made
+- **THEN** the step goes up to the third migration, and does not make the product again
+
+#### Scenario: Every short history of small states with cuts
+
+- **WHEN** each history of the scenario "Every short history of small states" is carried out with a cut after each number of operations up to three and with each number of its migrations in the folder, the histories of two migrations with a second cut of the same kind, and then to its end
+- **THEN** the service and the managed things are as after the migrations one by one, and no step ends before a thing that is ahead

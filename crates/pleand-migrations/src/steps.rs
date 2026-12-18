@@ -1,6 +1,8 @@
 use std::collections::HashSet;
 
+use crate::folding::Folding;
 use crate::lives::{Life, Lives};
+use crate::starts::Starts;
 use crate::timeline::Step;
 
 impl Life {
@@ -14,48 +16,27 @@ impl Life {
     }
 }
 
-impl Lives {
-    pub(crate) fn steps_after(&self, moment: usize) -> Vec<Step> {
-        let mut steps = Vec::new();
-        let mut start = moment;
-        while start < self.moment() {
-            let step = self.step_from(start);
-            start = step.end;
-            steps.push(step);
-        }
-        steps
-    }
-
-    fn step_from(&self, start: usize) -> Step {
-        let mut dividing = HashSet::new();
-        let mut longest = Step {
-            start,
-            end: start + 1,
+impl Folding {
+    fn divides(&self, lives: &Lives, id: usize) -> bool {
+        let Some(life) = lives.life(id) else {
+            return false;
         };
-        for end in start + 1..=self.moment() {
-            let step = Step { start, end };
-            for id in self.whose_division_may_change_at_the_end_of(step) {
-                if self.divides(step, id) {
-                    dividing.insert(id);
-                } else {
-                    dividing.remove(&id);
-                }
-            }
-            if dividing.is_empty() {
-                longest = step;
-            }
+        let step = self.step_of(id);
+        match (life.addresses.at(step.start), life.addresses.at(step.end)) {
+            (_, Some(_)) => life.keeps_a_value_that_the_step_gave(step),
+            (Some(address), None) => lives.id_at(address, step.end).is_some(),
+            (None, None) => false,
         }
-        longest
     }
 
-    fn whose_division_may_change_at_the_end_of(&self, step: Step) -> Vec<usize> {
-        let named = self.named_by_the_migration_before(step.end);
+    fn whose_division_may_change_at_the_end(&self, lives: &Lives) -> Vec<usize> {
+        let named = lives.named_by_the_migration_before(self.end);
         let at_the_addresses_of_the_named = named
             .iter()
-            .filter_map(|id| self.life(*id))
-            .flat_map(|life| [step.end - 1, step.end].map(|moment| life.addresses.at(moment)))
+            .filter_map(|id| lives.life(*id))
+            .flat_map(|life| [self.end - 1, self.end].map(|moment| life.addresses.at(moment)))
             .flatten()
-            .filter_map(|address| self.id_at(address, step.start));
+            .flat_map(|address| self.starts.ids_at(lives, address));
         named
             .iter()
             .copied()
@@ -63,14 +44,41 @@ impl Lives {
             .collect()
     }
 
-    fn divides(&self, step: Step, id: usize) -> bool {
-        let Some(life) = self.life(id) else {
-            return false;
+    fn longest_from(starts: Starts, lives: &Lives) -> Self {
+        let shortest = starts.furthest().max(starts.common() + 1);
+        let mut longest = shortest;
+        let mut dividing = HashSet::new();
+        let mut folding = Self {
+            end: starts.common(),
+            starts,
         };
-        match (life.addresses.at(step.start), life.addresses.at(step.end)) {
-            (_, Some(_)) => life.keeps_a_value_that_the_step_gave(step),
-            (Some(address), None) => self.id_at(address, step.end).is_some(),
-            (None, None) => false,
+        while folding.end < lives.moment() {
+            folding.end += 1;
+            for id in folding.whose_division_may_change_at_the_end(lives) {
+                if folding.divides(lives, id) {
+                    dividing.insert(id);
+                } else {
+                    dividing.remove(&id);
+                }
+            }
+            if dividing.is_empty() && folding.end > shortest {
+                longest = folding.end;
+            }
         }
+        folding.end = longest;
+        folding
+    }
+}
+
+impl Lives {
+    pub(crate) fn foldings_from(&self, starts: &Starts) -> Vec<Folding> {
+        let mut foldings = Vec::new();
+        let mut starts = starts.clone();
+        while starts.common() < self.moment() {
+            let folding = Folding::longest_from(starts, self);
+            starts = Starts::at(folding.end);
+            foldings.push(folding);
+        }
+        foldings
     }
 }

@@ -1,14 +1,83 @@
-use pleand_evaluation::{Block, State};
+use pleand_evaluation::{Block, NamedValue, State, Value, Values};
 
 use crate::fault::{Fault, Problem};
+use crate::held::{thing_of, Held};
 use crate::references::other_provider;
-use crate::thing::provider_of;
+use crate::thing::{provider_and_type, provider_of, FieldOfAThing};
 
 const RECORDS: &str = "records";
 const ON_DRIFT: &str = "on_drift";
+const NO_RECORDS: &str = "an environment has no records";
+const THING_IN_A_TARGET: &str = "a target holds a thing";
 
-fn is_a_target(block: &Block) -> bool {
-    block.name != RECORDS && block.name != ON_DRIFT
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Target {
+    pub name: String,
+    pub provider: String,
+    pub ty: String,
+    pub fields: Vec<(String, FieldOfAThing)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Environment {
+    pub name: String,
+    pub variable_of_the_records: String,
+    pub targets: Vec<Target>,
+}
+
+fn names_a_target(name: &str) -> bool {
+    name != RECORDS && name != ON_DRIFT
+}
+
+impl Target {
+    fn of(values: &Values, entry: &NamedValue) -> Result<Self, &'static str> {
+        let stored = thing_of(entry.value)?;
+        let (provider, ty) = provider_and_type(stored.type_in(values))?;
+        let fields = stored.fields_in(values)?.into_iter().map(|(name, held)| {
+            let field = match held {
+                Held::Text(text) => FieldOfAThing::Text(values.text(text).to_owned()),
+                Held::Int(number) => FieldOfAThing::Int(number),
+                Held::Secret(secret) => FieldOfAThing::Secret(values.text(secret).to_owned()),
+                Held::Thing(_) => return Err(THING_IN_A_TARGET),
+            };
+            Ok((name.to_owned(), field))
+        });
+        Ok(Self {
+            name: entry.name.clone(),
+            provider: provider.to_owned(),
+            ty: ty.to_owned(),
+            fields: fields.collect::<Result<_, _>>()?,
+        })
+    }
+}
+
+impl Environment {
+    fn of(values: &Values, block: &Block) -> Result<Self, &'static str> {
+        let records = block.entries.iter().find_map(|entry| {
+            if let Value::Records(variable) = entry.value {
+                Some(values.text(variable).to_owned())
+            } else {
+                None
+            }
+        });
+        Ok(Self {
+            name: block.name.clone(),
+            variable_of_the_records: records.ok_or(NO_RECORDS)?,
+            targets: block
+                .entries
+                .iter()
+                .filter(|entry| names_a_target(&entry.name))
+                .map(|entry| Target::of(values, entry))
+                .collect::<Result<_, _>>()?,
+        })
+    }
+}
+
+pub(crate) fn environments_of(state: &State) -> Result<Vec<Environment>, &'static str> {
+    let blocks = state.environments.iter();
+    blocks
+        .map(|block| Environment::of(&state.values, block))
+        .collect()
 }
 
 fn incomplete(environment: &Block, targets: &[&Block]) -> Option<Fault> {
@@ -57,8 +126,10 @@ fn of_another_provider(
 }
 
 pub(crate) fn faults_of(state: &State, project_file: &str) -> Result<Vec<Fault>, &'static str> {
-    let (targets, others): (Vec<&Block>, Vec<&Block>) =
-        state.blocks.iter().partition(|block| is_a_target(block));
+    let (targets, others): (Vec<&Block>, Vec<&Block>) = state
+        .blocks
+        .iter()
+        .partition(|block| names_a_target(&block.name));
     let mut faults: Vec<Fault> = others
         .into_iter()
         .map(|block| Fault {

@@ -2,7 +2,7 @@
 
 use pleand_migrations::{
     Answers, Difference, Folder, History, Migration, MigrationFile, Operation, Past, Plan, Rename,
-    SNAPSHOT,
+    StepOfAPlan, SNAPSHOT,
 };
 use pleand_state::Thing;
 
@@ -43,11 +43,30 @@ pub fn folder_of(migrations: &[Vec<String>], things: &[String]) -> Folder {
     }
 }
 
-pub fn plan_of(folder: &Folder, after: Option<&str>) -> Plan {
+pub fn past_of(folder: &Folder) -> Past {
     match Past::of(folder, &History::of(folder).unwrap()) {
-        Ok(past) => past.plan_after(after).unwrap(),
+        Ok(past) => past,
         Err(fault) => panic!("{folder:?} gave {fault}"),
     }
+}
+
+pub fn plan_of(folder: &Folder, after: Option<&str>) -> Plan {
+    let past = past_of(folder);
+    past.plan_from(&past.standing_after(after).unwrap())
+}
+
+pub fn lines_of(step: &StepOfAPlan) -> Vec<String> {
+    step.operations
+        .iter()
+        .map(|planned| planned.operation.to_string())
+        .collect()
+}
+
+pub fn operations_of(step: &StepOfAPlan) -> Vec<Operation> {
+    step.operations
+        .iter()
+        .map(|planned| planned.operation.clone())
+        .collect()
 }
 
 pub struct Next {
@@ -120,12 +139,13 @@ impl Written {
         }
     }
 
+    pub fn past(&self) -> Past {
+        past_of(&self.folder)
+    }
+
     pub fn steps(&self) -> Vec<Vec<String>> {
         let steps = plan_after_the_first(&self.folder).steps;
-        steps
-            .iter()
-            .map(|step| step.iter().map(ToString::to_string).collect())
-            .collect()
+        steps.iter().map(lines_of).collect()
     }
 
     pub fn only_step(&self) -> Vec<String> {

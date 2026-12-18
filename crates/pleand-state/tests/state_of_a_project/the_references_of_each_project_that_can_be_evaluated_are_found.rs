@@ -7,6 +7,7 @@ const MANY: usize = 100_000;
 fn names_referred_to(main: &str) -> Vec<String> {
     found(main, ENVIRONMENT)
         .unwrap()
+        .things
         .iter()
         .flat_map(|thing| &thing.fields)
         .filter_map(|(_, value)| match value {

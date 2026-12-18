@@ -1,5 +1,7 @@
 #![cfg(test)]
 
+#[path = "../helpers/fields.rs"]
+mod fields;
 mod folders;
 #[path = "../helpers/mod.rs"]
 mod helpers;

@@ -1,5 +1,6 @@
 use pleand_migrations::{Difference, Folder, Migration, Operation};
 
+use crate::fields::with_the_fields_in_order;
 use crate::folders::{folder_after, folder_with, history_of, plan_of};
 use crate::helpers::{agreed, providers, rename, things};
 
@@ -53,7 +54,10 @@ fn each_kind_of_operation_is_read_back() {
     let plan = plan_of(&folder, Some("0001_first"));
     assert_eq!(plan.migrations, ["0002_each_kind"]);
     assert_eq!(plan.operations_one_by_one, 6);
-    assert_eq!(plan.steps, [operations]);
+    assert_eq!(plan.steps.len(), 1);
+    let planned: Vec<Operation> = plan.operations().map(with_the_fields_in_order).collect();
+    let written: Vec<Operation> = operations.iter().map(with_the_fields_in_order).collect();
+    assert_eq!(planned, written);
 }
 
 #[test]

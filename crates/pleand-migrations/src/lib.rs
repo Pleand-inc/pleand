@@ -8,9 +8,12 @@ mod misfit;
 mod operation;
 mod order;
 mod past;
+mod plan;
 mod reading;
 mod renames;
 mod snapshot;
+mod standing;
+mod starts;
 mod steps;
 mod sum;
 mod timeline;
@@ -20,6 +23,10 @@ pub use difference::{Difference, FaultOfTheState};
 pub use folder::{FaultOfTheFolder, Folder, History, MigrationFile, NewFile, Problem};
 pub use misfit::{Misfit, OtherValue};
 pub use operation::{Change, Migration, Operation, ThingOfAMigration};
-pub use past::{Past, Plan};
+pub use past::Past;
+pub use plan::{FieldOfAPlan, OperationOfAPlan, Origin, Plan, StepOfAPlan};
 pub use snapshot::SNAPSHOT;
+pub use standing::{
+    MigrationOfTheRecords, RecordsDoNotFit, RecordsOfAnEnvironment, Standing, ThingOfTheRecords,
+};
 pub use sum::SUM;
