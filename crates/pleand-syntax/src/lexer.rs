@@ -2,6 +2,8 @@ use crate::fault::Problem;
 use crate::token::{Keyword, Kind, Sign, Token};
 use crate::tree::Span;
 
+const MOST_DIGITS_OF_A_DECIMAL: usize = 38;
+
 struct Lexer {
     chars: Vec<(usize, char)>,
     position: usize,
@@ -32,6 +34,14 @@ pub(crate) fn tokens_of(text: &str) -> Vec<Token> {
 
 fn is_name_character(character: char) -> bool {
     character.is_ascii_alphanumeric() || character == '_'
+}
+
+pub(crate) fn is_one_name(text: &str) -> bool {
+    text.chars().all(is_name_character) && Keyword::of(text).is_none()
+}
+
+fn digits_that_count(whole: &str, fraction: &str) -> usize {
+    whole.trim_start_matches('0').len() + fraction.trim_end_matches('0').len()
 }
 
 impl Lexer {
@@ -180,6 +190,9 @@ impl Lexer {
         let fraction = self.digits();
         if fraction.is_empty() {
             return Err(self.fault(Problem::NoDigitsAfterPoint, self.offset()));
+        }
+        if digits_that_count(&digits, &fraction) > MOST_DIGITS_OF_A_DECIMAL {
+            return Err(self.fault(Problem::DecimalTooLong, start));
         }
         digits.push('.');
         digits.push_str(&fraction);

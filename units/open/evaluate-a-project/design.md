@@ -28,7 +28,7 @@ The unit decides at the levels of code and of architecture. It has no screen.
 
 ### A crate of its own evaluates, after the recursion
 
-- `pleand-evaluation` depends on `pleand-syntax`, `pleand-names` and `pleand-recursion`, the last one for its tests alone. It is given which fields of a thing are optional and which are assigned.
+- `pleand-evaluation` depends on `pleand-syntax`, `pleand-names` and `pleand-types`. From the last one it takes the description of a provider alone, which says which fields of a thing are optional and which are assigned. Its tests depend on `pleand-recursion` too.
 - Reason: the next units need the values and not the checks, and the evaluation changes when the meaning of an expression does.
 - Reason for the order: a recursion without end has to be refused before anything runs.
 

@@ -70,5 +70,8 @@ fn a_file_that_is_long_and_not_deep() {
         &folder,
         &[("project.pleand", PROJECT), ("main.pleand", &list)],
     );
-    assert_eq!(run(&folder, &["check"]), checked("2 files"));
+    assert_eq!(
+        run(&folder, &["check"]),
+        checked("2 files, which manage 0 things")
+    );
 }

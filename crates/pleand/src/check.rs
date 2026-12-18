@@ -6,8 +6,9 @@ use std::panic;
 use std::path::Path;
 use std::thread;
 
+use pleand_evaluation::{Limits, Program};
 use pleand_names::{names_of, ProjectFile};
-use pleand_syntax::{printed, read, File};
+use pleand_syntax::{printed, read, File, Placed};
 use pleand_types::Provider;
 
 use crate::fault::Fault;
@@ -29,16 +30,16 @@ impl fmt::Display for Failure {
             Self::MeaningNotChecked(cause) => {
                 write!(
                     formatter,
-                    "error: the names, the types and the recursion could not be checked: {cause}"
+                    "error: the names, the types, the recursion and the values could not be checked: {cause}"
                 )
             }
         }
     }
 }
 
-pub struct Outcome {
-    pub files: usize,
-    pub faults: Vec<String>,
+pub enum Outcome {
+    Checked { files: usize, things: usize },
+    Faulty(Vec<String>),
 }
 
 struct Text {
@@ -85,39 +86,53 @@ fn text_of(folder: &Path, entry: Entry) -> Result<Text, String> {
     }
 }
 
-fn faults_of_what_the_files_mean(
+fn each_printed<F: Placed>(
+    faults: &[F],
+    file_of: impl Fn(&F) -> &str,
+    texts: &HashMap<String, Vec<u8>>,
+) -> Vec<String> {
+    faults
+        .iter()
+        .map(|fault| {
+            let file = file_of(fault);
+            let bytes = texts.get(file).map_or(&[][..], Vec::as_slice);
+            printed(fault, file, bytes)
+        })
+        .collect()
+}
+
+fn things_of(
+    files: &[ProjectFile],
+    providers: &[Provider],
+    texts: &HashMap<String, Vec<u8>>,
+) -> Result<usize, Vec<String>> {
+    let names = names_of(files, &names_of_the_types(providers))
+        .map_err(|faults| each_printed(&faults, |fault| &fault.file, texts))?;
+    let of_the_types = pleand_types::faults_of(files, names.clone(), providers);
+    if !of_the_types.is_empty() {
+        return Err(each_printed(&of_the_types, |fault| &fault.file, texts));
+    }
+    let of_the_recursion = pleand_recursion::faults_of(files, names.clone());
+    if !of_the_recursion.is_empty() {
+        return Err(each_printed(&of_the_recursion, |fault| &fault.file, texts));
+    }
+    let state = Program::of(files, names, providers)
+        .evaluated(Limits::OF_A_PROJECT)
+        .map_err(|faults| each_printed(&faults, |fault| &fault.file, texts))?;
+    Ok(state.blocks.iter().map(|block| block.entries.len()).sum())
+}
+
+fn things_of_the_texts(
     texts: Vec<Text>,
     providers: &[Provider],
-) -> io::Result<Vec<String>> {
+) -> io::Result<Result<usize, Vec<String>>> {
     let mut files = Vec::new();
     let mut bytes = HashMap::new();
     for text in texts {
         bytes.insert(text.file.path.clone(), text.bytes);
         files.push(text.file);
     }
-    let text_of = |file: &str| bytes.get(file).map_or(&[][..], Vec::as_slice);
-    on_the_stack_of_a_check(|| {
-        let names = match names_of(&files, &names_of_the_types(providers)) {
-            Ok(names) => names,
-            Err(faults) => {
-                return faults
-                    .iter()
-                    .map(|fault| printed(fault, &fault.file, text_of(&fault.file)))
-                    .collect();
-            }
-        };
-        let faults = pleand_types::faults_of(&files, names.clone(), providers);
-        if !faults.is_empty() {
-            return faults
-                .iter()
-                .map(|fault| printed(fault, &fault.file, text_of(&fault.file)))
-                .collect();
-        }
-        pleand_recursion::faults_of(&files, names)
-            .iter()
-            .map(|fault| printed(fault, &fault.file, text_of(&fault.file)))
-            .collect()
-    })
+    on_the_stack_of_a_check(|| things_of(&files, providers, &bytes))
 }
 
 pub fn outcome_of(folder: &Path, providers: &[Provider]) -> Result<Outcome, Failure> {
@@ -134,9 +149,12 @@ pub fn outcome_of(folder: &Path, providers: &[Provider]) -> Result<Outcome, Fail
             Err(fault) => faults.push(fault),
         }
     }
-    if faults.is_empty() {
-        faults =
-            faults_of_what_the_files_mean(texts, providers).map_err(Failure::MeaningNotChecked)?;
+    if !faults.is_empty() {
+        return Ok(Outcome::Faulty(faults));
     }
-    Ok(Outcome { files, faults })
+    let things = things_of_the_texts(texts, providers).map_err(Failure::MeaningNotChecked)?;
+    Ok(match things {
+        Ok(things) => Outcome::Checked { files, things },
+        Err(faults) => Outcome::Faulty(faults),
+    })
 }

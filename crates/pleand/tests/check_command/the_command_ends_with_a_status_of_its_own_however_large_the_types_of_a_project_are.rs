@@ -37,7 +37,7 @@ fn a_type_that_doubles_with_each_line() {
     let main = format!("{}let same = a100 == a100\n", doubling_types());
     assert_eq!(
         run_on("a_type_that_doubles_with_each_line", &main),
-        checked("2 files")
+        checked("2 files, which manage 0 things")
     );
 }
 
@@ -67,7 +67,7 @@ fn ten_thousand_items_that_each_name_the_next() {
     );
     assert_eq!(
         run_on("ten_thousand_items_that_each_name_the_next", &main),
-        checked("2 files")
+        checked("2 files, which manage 0 things")
     );
 }
 
@@ -82,6 +82,6 @@ fn ten_thousand_types_that_each_hold_the_next() {
     );
     assert_eq!(
         run_on("ten_thousand_types_that_each_hold_the_next", &main),
-        checked("2 files")
+        checked("2 files, which manage 0 things")
     );
 }

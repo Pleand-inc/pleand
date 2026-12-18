@@ -6,6 +6,7 @@ mod token;
 mod tree;
 
 pub use fault::{Expected, Fault, Problem};
+pub use parser::is_the_name_of_a_value;
 pub use printed::{printed, Placed};
 pub use token::{Keyword, Sign};
 pub use tree::{

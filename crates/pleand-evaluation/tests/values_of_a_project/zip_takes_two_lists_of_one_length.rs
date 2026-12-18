@@ -1,0 +1,12 @@
+use crate::helpers::{assert_one_fault, following};
+
+#[test]
+fn a_second_list_that_is_shorter_and_one_that_is_longer() {
+    for (call, lengths) in [
+        (r#"[1, 2, 3].zip(["a"])"#, "3 and 1"),
+        (r#"[1].zip(["a", "b", "c"])"#, "1 and 3"),
+    ] {
+        let text = format!("let a = {call}");
+        assert_one_fault(&text, following(&text, "let a = ", call), &[lengths]);
+    }
+}

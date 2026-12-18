@@ -82,6 +82,28 @@ A sentence of those documents without an entry here was written without a decisi
 
 ## The language
 
+### Expressions: a `Decimal` holds 38 digits, and a result that needs more is a fault
+
+- Reason: 38 digits are the most that each whole number of 128 bits with a sign holds, and no digit is dropped without a word.
+- Rejected: digits without an end. Each product adds up the places of both factors.
+
+### Expressions: `zip` refuses two lists of different lengths
+
+- Reason: the values that are left over would be dropped without a word, and a list of products that loses its last one gives a migration that deletes that product.
+- Cost: who wants the shorter length writes it.
+
+### Functions: an evaluation has a limit on its steps and one on the values that it holds
+
+- Reason: that a recursion ends says nothing of when. A count from the files alone gives the same answer on each computer, as B-3 asks.
+- Rejected: a limit on time. A project would pass on one computer and fail on another.
+- Rejected: no limit. The system ends the program when the memory is full, and nothing says which line asked for it.
+- Rejected: one limit. One on steps that keeps the memory small refuses a search of 3,000 values in 3,000.
+- Cost: a project that is right and passes a limit is refused.
+
+### Functions: a `let` at the top is evaluated, also when nothing uses it
+
+- Reason: a person sees a mistake in the line where it was made, and not in the week in which something uses it.
+
 ### Environments: the things are written only to a target that the environment names
 
 - Reason: a tool that knows no account cannot hold a list of the accounts that it must not touch. The one who uses it names the targets, and the tool refuses the rest before a call.

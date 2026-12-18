@@ -17,22 +17,31 @@ const STATUS_OF_A_FAULT: u8 = 1;
 
 const STATUS_OF_A_COMMAND_LINE_THAT_CHECKS_NOTHING: u8 = 2;
 
-fn result_line(files: usize) -> String {
-    let noun = if files == 1 { "file" } else { "files" };
+fn result_line(files: usize, things: usize) -> String {
+    let of_files = if files == 1 {
+        "file, which manages"
+    } else {
+        "files, which manage"
+    };
+    let of_things = if things == 1 { "thing" } else { "things" };
     format!(
-        "checked the text, the names, the types and the recursion of {files} {noun}; their references and their environments were not checked"
+        "checked the text, the names, the types, the recursion and the values of {files} {of_files} {things} {of_things}; their references and their environments were not checked"
     )
 }
 
 fn status_of(outcome: &Outcome) -> ExitCode {
-    if outcome.faults.is_empty() {
-        println!("{}", result_line(outcome.files));
-        return ExitCode::SUCCESS;
+    match outcome {
+        Outcome::Checked { files, things } => {
+            println!("{}", result_line(*files, *things));
+            ExitCode::SUCCESS
+        }
+        Outcome::Faulty(faults) => {
+            for fault in faults {
+                eprint!("{fault}");
+            }
+            ExitCode::from(STATUS_OF_A_FAULT)
+        }
     }
-    for fault in &outcome.faults {
-        eprint!("{fault}");
-    }
-    ExitCode::from(STATUS_OF_A_FAULT)
 }
 
 fn status_of_a_failure(failure: &Failure) -> u8 {

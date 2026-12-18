@@ -13,7 +13,10 @@ fn a_folder_that_is_given() {
             ("shop/main.pleand", MODULE),
         ],
     );
-    assert_eq!(run(&folder, &["check", "shop"]), checked("2 files"));
+    assert_eq!(
+        run(&folder, &["check", "shop"]),
+        checked("2 files, which manage 0 things")
+    );
 }
 
 #[test]
@@ -23,7 +26,10 @@ fn no_folder_is_given() {
         &folder,
         &[("project.pleand", PROJECT), ("main.pleand", MODULE)],
     );
-    assert_eq!(run(&folder, &["check"]), checked("2 files"));
+    assert_eq!(
+        run(&folder, &["check"]),
+        checked("2 files, which manage 0 things")
+    );
 }
 
 #[test]
