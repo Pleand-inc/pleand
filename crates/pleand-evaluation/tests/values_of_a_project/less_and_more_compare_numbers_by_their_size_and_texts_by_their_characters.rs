@@ -26,3 +26,11 @@ let b = ["a" <= "a", "b" <= "a", "b" > "a", "a" > "a", "a" >= "a", "a" >= "b"]"#
         ],
     );
 }
+
+#[test]
+fn a_number_of_fewer_places_that_is_less() {
+    assert_values(
+        "let a = [0.5 < 0.75, 0.75 < 0.5, 0.75 > 0.5, -0.5 > -0.75]",
+        &[("a", "[true, false, true, true]")],
+    );
+}
