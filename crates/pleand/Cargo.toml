@@ -2,11 +2,12 @@
 name = "pleand"
 version = "0.1.0"
 edition = "2021"
-description = "Checks the text, the names and the types of the pleand files of a project"
+description = "Checks the text, the names, the types and the recursion of the pleand files of a project"
 license = "MIT OR Apache-2.0"
 publish = false
 
 [dependencies]
 pleand-names = { path = "../pleand-names" }
+pleand-recursion = { path = "../pleand-recursion" }
 pleand-syntax = { path = "../pleand-syntax" }
 pleand-types = { path = "../pleand-types" }

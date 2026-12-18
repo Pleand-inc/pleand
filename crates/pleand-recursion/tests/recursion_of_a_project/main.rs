@@ -1,0 +1,9 @@
+#![cfg(test)]
+
+mod helpers;
+
+mod a_function_calls_itself_on_a_part_of_what_a_parameter_holds;
+mod a_function_uses_its_own_name_only_to_call_itself;
+mod a_part_is_taken_out_of_a_value_by_a_pattern_a_field_or_a_function_over_a_list;
+mod a_type_holds_itself_in_no_parameter_of_a_function;
+mod the_calls_of_a_function_to_itself_take_parts_of_one_parameter;

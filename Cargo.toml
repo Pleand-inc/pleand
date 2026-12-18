@@ -2,6 +2,7 @@
 members = [
   "crates/pleand",
   "crates/pleand-names",
+  "crates/pleand-recursion",
   "crates/pleand-syntax",
   "crates/pleand-types",
 ]

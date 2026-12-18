@@ -238,3 +238,74 @@ fn a_fault_of_a_name_keeps_the_types_from_being_checked() {
         ))
     );
 }
+
+#[test]
+fn faults_of_the_recursion_in_two_files() {
+    let folder = folder_of_the_test("faults_of_the_recursion_in_two_files");
+    write(
+        &folder,
+        &[
+            ("project.pleand", PROJECT),
+            ("catalog/tees.pleand", "struct Loop { next: fn(Loop) -> Int }\n"),
+            (
+                "main.pleand",
+                "fn f(n: Int) -> Int { f(n) }\nstruct Loop { next: fn(Loop) -> Int }\nfn g(n: Int) -> Int { let again = g; 1 }\n",
+            ),
+        ],
+    );
+    assert_eq!(
+        run(&folder, &["check"]),
+        faults(&lines(&[
+            "error: a type does not hold itself in a parameter of a function, and `Loop` does here",
+            " --> catalog/tees.pleand:1:24",
+            "struct Loop { next: fn(Loop) -> Int }",
+            "                       ^^^^",
+            "error: `f` calls itself, and this call gives no parameter a part of what it holds, such as the rest of a list",
+            " --> main.pleand:1:23",
+            "fn f(n: Int) -> Int { f(n) }",
+            "                      ^^^^",
+            "error: a type does not hold itself in a parameter of a function, and `Loop` does here",
+            " --> main.pleand:2:24",
+            "struct Loop { next: fn(Loop) -> Int }",
+            "                       ^^^^",
+            "error: `g` uses its own name without calling it",
+            " --> main.pleand:3:35",
+            "fn g(n: Int) -> Int { let again = g; 1 }",
+            "                                  ^",
+        ]))
+    );
+}
+
+#[test]
+fn a_fault_of_another_check_keeps_the_recursion_from_being_checked() {
+    let folder =
+        folder_of_the_test("a_fault_of_another_check_keeps_the_recursion_from_being_checked");
+    for text in [
+        "let a: Int = \"1\"\n",
+        "let a = match true { true => 1 }\n",
+        "let a = missing\n",
+        "let a = @\n",
+    ] {
+        write(
+            &folder,
+            &[
+                ("project.pleand", PROJECT),
+                ("catalog/tees.pleand", text),
+                ("main.pleand", "fn f(n: Int) -> Int { f(n) }\n"),
+            ],
+        );
+        let run = run(&folder, &["check"]);
+        assert_eq!(run.status, Some(1), "{text:?} gave {run:?}");
+        assert_eq!(
+            run.err.matches(" --> ").count(),
+            1,
+            "{text:?} gave {:?}",
+            run.err
+        );
+        assert!(
+            run.err.contains(" --> catalog/tees.pleand:1:"),
+            "{text:?} gave {:?}",
+            run.err
+        );
+    }
+}

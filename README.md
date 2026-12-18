@@ -4,7 +4,7 @@ A language for the state of external services.
 
 A person writes the state that a service is to have, such as the products of a shop. The tool compares that state with the one it wrote last, writes the difference as a migration file, and carries the file out as calls of the API of the service, with as few calls as give the same result.
 
-Built so far: `pleand check <folder>` reads each `.pleand` file of a project and prints the first fault of the text of each. When the text has none, it prints each name that means nothing, that is given twice or that stands in a circle, and when the names have none, each value whose type does not fit its place and each `match` that misses a value. It checks no recursion, no reference and no environment yet, and no command calls a service.
+Built so far: `pleand check <folder>` reads each `.pleand` file of a project and prints the first fault of the text of each. When the text has none, it prints each name that means nothing, that is given twice or that stands in a circle. When the names have none, it prints each value whose type does not fit its place and each `match` that misses a value, and when the types have none, each recursion that may not end. It checks no reference and no environment yet, and no command calls a service.
 
 ```sh
 cargo run --package pleand -- check examples/shop

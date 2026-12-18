@@ -100,6 +100,7 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 - The parameters and the result of a `fn` carry their types. The type of a `let` and of the parameters between pipes is found from the item that holds them, and `let price: Int = 9000` writes it. A type that the item leaves open is to be written: `let sizes = []` is refused, and `let sizes: List<Size> = []` is not. A function between pipes has one type: one that was called with an `Int` takes no `Text` after it.
 - The type of a value is known before a field of it is read. `let amount = |price| price.amount` is refused, and `let amount: fn(Price) -> Int = |price| price.amount` is not.
 - A value of each `struct` and `enum` can be written: `struct Link { next: Option<Link> }` is allowed, and `struct Loop { next: Loop }`, each value of which needs another one, is refused.
+- A `struct` and an `enum` do not hold themselves in a parameter of a function, directly or through another type: `enum Loop { Again(fn(Loop) -> Int) }` is refused, because a function that takes a `Loop` could go on without end and never name itself. `enum Step { Done, More(fn() -> Step) }` is allowed.
 - The type of a value is nested 256 levels deep at most. A `struct` and an `enum` count as one level, whatever they hold.
 - Each expression is checked against its type before anything is evaluated. A value of one type never stands for another: an `Int` is not a `Decimal`, and a `Product` is not a `Category`.
 
@@ -135,7 +136,7 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 - A function is its parameters and one expression. It changes nothing, and it reads only what is in reach: its parameters, the `let` lines of its blocks that stand before the place, the names that the pattern of a case gives, the names at the top of its file, wherever they stand, the names that its file brings in with `use`, and the built-in names.
 - The built-in names are the types of the table in [Types](#types) and `OnDrift`, their variants, and the functions `div`, `rem`, `round`, `range`, `secret` and `postgres`.
 - A name is not given again where it is in reach: a parameter, a `let` line and a name of a pattern take no name of the top of the file, no built-in name and no name of a block or of a function around them. A file gives each name at its top once.
-- A function may call itself only on a part of one of its parameters that a pattern of a `match` took out of that parameter: the rest of a list, or a value inside a variant.
+- A function may call itself only on a part of what one of its parameters holds, given to that same parameter, and it is one parameter for all of its calls. A part is smaller than what holds it, so such a function ends.
 
   ```text
   fn total(prices: List<Int>) -> Int {
@@ -150,10 +151,21 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
   fn forever(n: Int) -> Int { forever(n + 1) }
   ```
 
-  The check accepts `total` and refuses `forever`.
+  The check accepts `total` and refuses `forever`. What counts down a number is written with `range` and `fold`.
 
-- A function uses its own name in such a call and in no other way: it does not hand itself to another function.
+- A part is taken out of a value in one of three ways: by the pattern of a `match`, as a value inside a variant, a tuple or a list, or as the rest of a list after one value or more; by reading a field; and by `map`, `filter`, `flat_map` or `fold`, which give each value of a list to the function between pipes that is written there. A part of a part is a part, and a `let` line gives it another name. What a call, an operator, an `if`, a `match` or a block gives is no part.
+
+  ```text
+  struct Branch { name: Text, children: List<Branch> }
+
+  fn count(branch: Branch) -> Int {
+    branch.children.fold(1, |sum, child| sum + count(child))
+  }
+  ```
+
+- A function uses its own name in such a call and in no other way: it does not hand itself to another function. `children.map(count)` inside `count` is refused, and `children.map(|child| count(child))` is not.
 - Apart from such a call, the names at the top of the files of a project form no circle: no `let` and no `fn` uses a name that uses it back, through however many names.
+- So the evaluation of a project that the check accepts ends. The check does not say how long it takes: `range(1, 9000000000000000000)` passes it.
 - Nothing in the language reads a clock, a random number, the network, a variable of the environment or a file. `use` is the one way in which a file takes in another.
 
 ## Modules
