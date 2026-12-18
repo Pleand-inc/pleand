@@ -2,6 +2,7 @@ mod built_in;
 mod checker;
 mod circles;
 mod fault;
+mod graph;
 mod meaning;
 mod paths;
 mod project;
@@ -10,6 +11,7 @@ mod walk;
 
 pub use built_in::{BuiltIn, BuiltInFunction, BuiltInType, BuiltInVariant};
 pub use fault::{Fault, Problem};
+pub use graph::groups_with_those_they_use_first;
 pub use meaning::{Meaning, Names};
 pub use project::{ProjectFile, Provider};
 
