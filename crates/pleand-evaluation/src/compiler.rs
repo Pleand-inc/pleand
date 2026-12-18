@@ -126,23 +126,22 @@ impl Compiler {
     }
 
     pub(crate) fn local(&mut self, at: usize) -> Instruction {
-        let is_captured = self.scopes.len() > 1;
-        let Some(scope) = self.scopes.last_mut() else {
-            return Instruction::Impossible("a name stands outside of an item");
-        };
-        if !is_captured {
-            return scope
+        match self.scopes.as_mut_slice() {
+            [] => Instruction::Impossible("a name stands outside of an item"),
+            [item] => item
                 .names
                 .get(&at)
                 .copied()
-                .unwrap_or(Instruction::Impossible("a name was given nowhere"));
+                .unwrap_or(Instruction::Impossible("a name was given nowhere")),
+            [.., function] => {
+                let next = Instruction::Captured(function.captured.len());
+                let found = *function.names.entry(at).or_insert(next);
+                if found == next {
+                    function.captured.push(at);
+                }
+                found
+            }
         }
-        let next = Instruction::Captured(scope.captured.len());
-        let found = *scope.names.entry(at).or_insert(next);
-        if found == next {
-            scope.captured.push(at);
-        }
-        found
     }
 
     fn finished(&mut self) -> (usize, Vec<usize>) {
