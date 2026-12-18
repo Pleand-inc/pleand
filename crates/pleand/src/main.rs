@@ -20,7 +20,7 @@ const STATUS_OF_A_COMMAND_LINE_THAT_CHECKS_NOTHING: u8 = 2;
 fn result_line(files: usize) -> String {
     let noun = if files == 1 { "file" } else { "files" };
     format!(
-        "checked the text, the names and the types of {files} {noun}; their recursion, their references and their environments were not checked"
+        "checked the text, the names, the types and the recursion of {files} {noun}; their references and their environments were not checked"
     )
 }
 
@@ -38,7 +38,7 @@ fn status_of(outcome: &Outcome) -> ExitCode {
 fn status_of_a_failure(failure: &Failure) -> u8 {
     match failure {
         Failure::Project(_) => STATUS_OF_A_COMMAND_LINE_THAT_CHECKS_NOTHING,
-        Failure::NamesAndTypesNotChecked(_) => STATUS_OF_A_FAULT,
+        Failure::MeaningNotChecked(_) => STATUS_OF_A_FAULT,
     }
 }
 

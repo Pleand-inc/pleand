@@ -8,7 +8,7 @@ use std::thread;
 
 use pleand_names::{names_of, ProjectFile};
 use pleand_syntax::{printed, read, File};
-use pleand_types::{faults_of, Provider};
+use pleand_types::Provider;
 
 use crate::fault::Fault;
 use crate::placement::{first_misplaced, Place};
@@ -19,17 +19,17 @@ const STACK_OF_A_CHECK: usize = 16 * 1024 * 1024;
 
 pub enum Failure {
     Project(project::Failure),
-    NamesAndTypesNotChecked(io::Error),
+    MeaningNotChecked(io::Error),
 }
 
 impl fmt::Display for Failure {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Project(failure) => write!(formatter, "{failure}"),
-            Self::NamesAndTypesNotChecked(cause) => {
+            Self::MeaningNotChecked(cause) => {
                 write!(
                     formatter,
-                    "error: the names and the types could not be checked: {cause}"
+                    "error: the names, the types and the recursion could not be checked: {cause}"
                 )
             }
         }
@@ -85,7 +85,7 @@ fn text_of(folder: &Path, entry: Entry) -> Result<Text, String> {
     }
 }
 
-fn faults_of_the_names_and_the_types(
+fn faults_of_what_the_files_mean(
     texts: Vec<Text>,
     providers: &[Provider],
 ) -> io::Result<Vec<String>> {
@@ -96,15 +96,27 @@ fn faults_of_the_names_and_the_types(
         files.push(text.file);
     }
     let text_of = |file: &str| bytes.get(file).map_or(&[][..], Vec::as_slice);
-    on_the_stack_of_a_check(|| match names_of(&files, &names_of_the_types(providers)) {
-        Err(faults) => faults
+    on_the_stack_of_a_check(|| {
+        let names = match names_of(&files, &names_of_the_types(providers)) {
+            Ok(names) => names,
+            Err(faults) => {
+                return faults
+                    .iter()
+                    .map(|fault| printed(fault, &fault.file, text_of(&fault.file)))
+                    .collect();
+            }
+        };
+        let faults = pleand_types::faults_of(&files, names.clone(), providers);
+        if !faults.is_empty() {
+            return faults
+                .iter()
+                .map(|fault| printed(fault, &fault.file, text_of(&fault.file)))
+                .collect();
+        }
+        pleand_recursion::faults_of(&files, names)
             .iter()
             .map(|fault| printed(fault, &fault.file, text_of(&fault.file)))
-            .collect(),
-        Ok(names) => faults_of(&files, names, providers)
-            .iter()
-            .map(|fault| printed(fault, &fault.file, text_of(&fault.file)))
-            .collect(),
+            .collect()
     })
 }
 
@@ -123,8 +135,8 @@ pub fn outcome_of(folder: &Path, providers: &[Provider]) -> Result<Outcome, Fail
         }
     }
     if faults.is_empty() {
-        faults = faults_of_the_names_and_the_types(texts, providers)
-            .map_err(Failure::NamesAndTypesNotChecked)?;
+        faults =
+            faults_of_what_the_files_mean(texts, providers).map_err(Failure::MeaningNotChecked)?;
     }
     Ok(Outcome { files, faults })
 }
