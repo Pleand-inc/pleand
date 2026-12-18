@@ -25,21 +25,22 @@ impl<T> Timeline<T> {
         self.entries.last().and_then(|(_, value)| value.as_ref())
     }
 
-    fn entries_until(&self, moment: usize) -> &[(usize, Option<T>)] {
-        let count = self.entries.partition_point(|(since, _)| *since <= moment);
-        self.entries.get(..count).unwrap_or_default()
+    fn count_until(&self, moment: usize) -> usize {
+        self.entries.partition_point(|(since, _)| *since <= moment)
     }
 
     pub(crate) fn at(&self, moment: usize) -> Option<&T> {
-        let (_, value) = self.entries_until(moment).last()?;
+        let last = self.count_until(moment).checked_sub(1)?;
+        let (_, value) = self.entries.get(last)?;
         value.as_ref()
     }
 
     pub(crate) fn last_value_given_in(&self, step: Step) -> Option<&T> {
-        self.entries_until(step.end)
+        let entries = self.count_until(step.start)..self.count_until(step.end);
+        self.entries
+            .get(entries)?
             .iter()
             .rev()
-            .take_while(|(since, _)| *since > step.start)
             .find_map(|(_, value)| value.as_ref())
     }
 }

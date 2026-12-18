@@ -16,7 +16,7 @@ Reading a migration that the tool wrote gives its name, the migration before it 
 
 ### Requirement: A file that is no migration is a fault
 
-A file of the folder that fits `sum` and whose words are not those of a migration gives one fault with its line and its column. Spaces, ends of line and comments between the words are read as in a file of the state. So does one whose first line names another file, and one whose second line names another migration than the one before it in the folder.
+A file of the folder that fits `sum` and whose words are not those of a migration gives one fault with its line and its column. So does one whose first line names another file, and one whose second line names another migration than the one before it in the folder. Spaces, ends of line and comments between the words are read as in a file of the state.
 
 #### Scenario: A migration that the tool did not write
 
