@@ -53,8 +53,10 @@ fn a_snapshot_that_the_migrations_do_not_give() {
         ),
     ];
     for (snapshot, named) in cases {
-        let fault = fault_of_going_through(&example_with_the_snapshot(snapshot));
+        let folder = example_with_the_snapshot(snapshot.clone());
+        let fault = fault_of_going_through(&folder);
         assert_eq!(fault.file, SNAPSHOT);
+        assert_eq!(folder.bytes_of(&fault.file), snapshot);
         assert_eq!(fault.span(), None);
         assert_eq!(
             fault.problem,

@@ -49,7 +49,7 @@ The number of a sentence is not changed. Other documents and checks point to a s
 
 - A-2: `pleand check` refuses a state that no migration holds, as the spec `check-command` says. A test carries out the operations between each two of 121 small states, and each time gets the second one.
 - A-3: `pleand check`, `pleand generate` and `pleand plan` refuse a migration that no longer fits `sum`, as the spec `files-of-migrations` says.
-- A-4, the same result: a test folds each of 248,620 short histories of small states and carries the operations out, and each time gets the state that the migrations give one by one, with no more operations.
+- A-4, the same result: a test folds each of 279,345 short histories of small states and carries the operations out, and each time gets the state that the migrations give one by one, with no more operations.
 - B-2: `pleand check` gives each fault of a type, as the specs `types-of-a-project` and `cases-of-a-match` say.
 - B-4: `pleand check` gives each recursion that may not end, as the spec `recursion-of-a-project` says. A test makes projects at random and evaluates them: each one that the check accepts ends far below the limits of an evaluation.
 

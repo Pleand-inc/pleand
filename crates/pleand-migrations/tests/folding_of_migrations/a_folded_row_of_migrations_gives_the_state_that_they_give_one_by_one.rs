@@ -31,6 +31,18 @@ fn a_number_or_none_and_a_parent_or_none(place: &str) -> Vec<Fields> {
         .collect()
 }
 
+fn a_parent_or_none(place: &str) -> Vec<Fields> {
+    let others = ["shop.a", "shop.b", "shop.c"].into_iter();
+    others
+        .filter(|other| *other != place)
+        .map(|other| {
+            let parent = FieldOfAThing::Reference(address(other));
+            vec![("parent".to_owned(), parent)]
+        })
+        .chain([Vec::new()])
+        .collect()
+}
+
 #[test]
 fn every_short_history_of_small_states() {
     let families = [
@@ -41,6 +53,14 @@ fn every_short_history_of_small_states() {
                 length: 2,
             },
             40_582,
+        ),
+        (
+            Family {
+                addresses: &["shop.a", "shop.b", "shop.c"],
+                contents: a_parent_or_none,
+                length: 2,
+            },
+            30_725,
         ),
         (
             Family {

@@ -76,6 +76,11 @@ After the renames comes what is made, then what is changed and then what is dele
 - **WHEN** the category `shop.old` with the category `shop.part` in it and two products of `shop.part` were there, one migration changes the `price` of the second product, the next one makes `shop.new` and moves both products there, and a third one deletes `shop.part` and `shop.old`
 - **THEN** the step makes `shop.new`, changes the second product, changes the first one, deletes `shop.part` and deletes `shop.old`
 
+#### Scenario: A category that moves below one that was below it, through one that stays
+
+- **WHEN** `shop.low` is in `shop.top` and `shop.middle` is in `shop.low`, one migration changes the name of `shop.top`, and the next one takes `shop.low` out of `shop.top` and puts `shop.top` into `shop.middle`
+- **THEN** the step changes `shop.low` first and `shop.top` after it, and has no operation for `shop.middle`
+
 #### Scenario: Things that are free of each other
 
 - **WHEN** one migration makes the product `shop.z`, and the next one makes the product `shop.a`
@@ -131,7 +136,7 @@ The things, their fields and the values that a service keeps of fields that are 
 
 #### Scenario: Every short history of small states
 
-- **WHEN** each history of two migrations over two addresses whose things have a number or none and one another as parent or not, each of three migrations over two addresses whose things have a number or none, and each of four migrations over three addresses whose things have no field, with every choice of renames, is carried out one by one and folded
+- **WHEN** each history of two migrations over two addresses whose things have a number or none and one another as parent or not, each of two migrations over three addresses whose things have one of the others as parent or none, each of three migrations over two addresses whose things have a number or none, and each of four migrations over three addresses whose things have no field, with every choice of renames, is carried out one by one and folded
 - **THEN** both give the same state of the service and of the managed things, each state between is one in which every reference names a thing that is there and no thing refers to itself through others, and the folded one has no more operations, and no more of those that are sent
 
 ### Requirement: Migrations are folded whatever their count

@@ -63,8 +63,10 @@ fn a_migration_that_the_tool_did_not_write() {
         ),
     ];
     for (text, part, message) in cases {
-        let fault = fault_of_going_through(&example_with_the_second_migration(&text));
+        let folder = example_with_the_second_migration(&text);
+        let fault = fault_of_going_through(&folder);
         assert_eq!(fault.file, "0002_tees.migration");
+        assert_eq!(folder.bytes_of(&fault.file), text.as_bytes());
         assert_eq!(fault.to_string(), message, "{text}");
         let span = fault.span().unwrap();
         assert_eq!(text.get(span.start..span.end), Some(part), "{text}");

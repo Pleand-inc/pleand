@@ -49,26 +49,24 @@ fn a_category_that_is_replaced_over_three_migrations() {
 
 #[test]
 fn a_category_that_moves_below_one_that_was_below_it_through_one_that_stays() {
-    let written = Written::with(&[
-        category("top", ""),
-        category("middle", "parent: shop.top"),
-        category("low", "name: \"L\""),
-    ])
-    .then(&[
-        category("top", ""),
-        category("middle", "parent: shop.top"),
-        category("low", "name: \"M\""),
-    ])
-    .then(&[
-        category("top", "parent: shop.low"),
-        category("middle", "parent: shop.top"),
-        category("low", "name: \"M\""),
+    let middle = category("middle", "parent: shop.low");
+    let before = |name: &str| {
+        [
+            category("top", &format!("name: \"{name}\"")),
+            category("low", "parent: shop.top"),
+            middle.clone(),
+        ]
+    };
+    let written = Written::with(&before("T")).then(&before("U")).then(&[
+        category("top", "name: \"U\", parent: shop.middle"),
+        category("low", ""),
+        middle.clone(),
     ]);
     assert_eq!(
         written.only_step(),
         [
-            "update shop.low { name: \"L\" => \"M\" }",
-            "update shop.top { parent: unmanaged => shop.low }"
+            "update shop.low { parent: shop.top => unmanaged }",
+            "update shop.top { name: \"T\" => \"U\", parent: unmanaged => shop.middle }"
         ]
     );
 }

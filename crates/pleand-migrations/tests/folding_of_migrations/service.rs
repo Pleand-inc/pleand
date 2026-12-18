@@ -77,10 +77,14 @@ impl Service {
                 Operation::Create(_) | Operation::Update { .. } | Operation::Delete(_) => None,
             })
             .collect();
+        let (renaming, others) = step.split_at(renames.len());
+        assert!(!renaming.iter().any(Operation::is_sent));
         self.rename(&renames);
         self.assert_that_it_is_sound();
-        for operation in &step[renames.len()..] {
+        for operation in others {
+            let before = self.kept.clone();
             self.carry_out_one(operation);
+            assert!(operation.is_sent() || self.kept == before, "{operation}");
             self.assert_that_it_is_sound();
         }
     }
