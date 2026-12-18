@@ -3,5 +3,12 @@
 version = 4
 
 [[package]]
+name = "pleand"
+version = "0.1.0"
+dependencies = [
+ "pleand-syntax",
+]
+
+[[package]]
 name = "pleand-syntax"
 version = "0.1.0"

@@ -528,7 +528,12 @@ The reader stops at the first place where the text is not what this spec allows,
 
 ### Requirement: A printed fault shows its line and its column
 
-Printed, a fault with offsets is four lines: `error: <message>`; ` --> <file>:<line>:<column>`; the line of the text; and a line that holds, for each character before the faulty part, a space, or a tab where the text holds a tab, and then one `^` for each character of the part. The line and the column count from 1, and the column counts characters, not bytes. A fault without offsets is the two lines `error: <message>` and ` --> <file>`.
+Printed, a fault with offsets is four lines: `error: <message>`; ` --> <file>:<line>:<column>`; the line of the text; and a line that holds, for each character before the faulty part, a space, or a tab where the text holds a tab, and then one `^` for each character of the part, or one `^` when the part holds no character. The line and the column count from 1, and the column counts characters, not bytes. A fault without offsets is the two lines `error: <message>` and ` --> <file>`.
+
+#### Scenario: A fault at the end of a line
+
+- **WHEN** the file `main.pleand` holds the one line `let a =`
+- **THEN** the second line of the printed fault is ` --> main.pleand:1:8`, and its last line is 7 spaces and one `^`
 
 #### Scenario: A fault after characters outside ASCII
 

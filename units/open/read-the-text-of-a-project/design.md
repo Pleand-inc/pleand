@@ -60,6 +60,21 @@ The unit decides at the level of code and of architecture. It has no screen, and
 
 - Reason: a parser of recursive descent uses the stack of the program for each level, and a file that nests without end would end the program without a fault.
 
+### The program reads each file on a thread whose stack it sets to 16 MB
+
+- Reason: at 256 levels a build without optimization used about 3 MB of stack, by a measurement of the run that built the reader, and the main thread of a program has 1 MB on Windows and a thread of Rust 2 MB.
+
+### A level of depth is a place where the reader descends
+
+- A chain that is read from the left, such as `a + b + c` or `a.b.c`, adds no level, though each part stands inside the next in the tree.
+- Reason: the limit guards the stack, and the reader reads such a chain in a loop.
+
+### `>` and `=` without a space between them are one word
+
+- `let a: Option<Int>= b` is a fault at `>=`.
+- Reason: the words of a file are read before their places are known. The formatter writes the space.
+- Cost: the fault names `>=` and not the missing space.
+
 ### A variant that holds a value is read as a call
 
 - `Fixed(3000)` and `tee(S)` have one form. The reader gives both as a call of a name, and the unit of the types tells them apart.
@@ -68,6 +83,23 @@ The unit decides at the level of code and of architecture. It has no screen, and
 ### `check` reads the folder that it is given, and does not look in the folders above
 
 - Reason: a command that finds a project above the folder where it runs can check another project than the one that was meant.
+
+### The reader prints the faults of the program too
+
+- The reader has a trait `Placed`, a message with a place or without one, and prints whatever has it. The fault of the reader and the fault of the program each have it.
+- Reason: a fault of a file that could not be read and a fault of an item in the wrong file are printed in the lines of the spec `text-of-a-file`, and those lines are written once.
+- Rejected: the program builds a fault of the reader. The messages of the program would stand among the kinds of fault of the grammar.
+
+### A `manage` block in `project.pleand` gets the fault of that file
+
+- It breaks two sentences, and gets the one that says that `project.pleand` holds `environment` blocks alone.
+- Reason: that message tells the person what the file may hold, and the other one only where the block goes.
+
+### Three tests run on Unix alone
+
+- The tests of a symbolic link, of a file that may not be read and of a folder that may not be listed are compiled on Unix alone, and with the first of them the parts of its scenario on `migrations` and on a hidden folder.
+- Reason: the standard library makes a link and takes a permission away in a form of Unix, and the workflow runs on Linux.
+- Cost: on Windows no test shows those behaviors.
 
 ### No model and no proof for this unit
 
@@ -111,4 +143,4 @@ Dropped:
 
 - none
 
-Not searched: every scenario and sentence that the rows above and the list under Asked added.
+Not searched: every scenario and sentence that the rows above and the list under Asked added, and the two sentences with their scenarios that the building added after the search: one `^` for a part without a character, and the fault of a `manage` block in `project.pleand`.

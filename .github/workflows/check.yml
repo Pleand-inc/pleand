@@ -21,7 +21,7 @@ jobs:
           submodules: true
       - name: Put Rust on the runner
         run: |
-          rustup toolchain install "$RUST_RELEASE" --profile minimal
+          rustup toolchain install "$RUST_RELEASE" --profile minimal --component rustfmt --component clippy
           rustup default "$RUST_RELEASE"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -36,3 +36,11 @@ jobs:
         run: pnpm run workflows:check
       - name: Fail when the specs or an open unit hold a fault
         run: pnpm run specs:check
+      - name: Fail when a Rust file is not in the format of cargo fmt
+        run: pnpm run format:check
+      - name: Fail when the lock file does not fit the manifests
+        run: pnpm run lock:check
+      - name: Fail when the lint reports a finding
+        run: pnpm run lint:check
+      - name: Fail when a test fails
+        run: pnpm run tests:check

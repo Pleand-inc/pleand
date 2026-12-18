@@ -9,6 +9,14 @@ fn printed_lines(text: &[u8]) -> Vec<String> {
 }
 
 #[test]
+fn a_fault_at_the_end_of_a_line() {
+    let lines = printed_lines(b"let a =");
+    assert_eq!(lines.len(), 4);
+    assert_eq!(lines[1], " --> main.pleand:1:8");
+    assert_eq!(lines[3], format!("{}^", " ".repeat(7)));
+}
+
+#[test]
 fn a_fault_after_characters_outside_ascii() {
     let lines = printed_lines("let a = 1\nlet name = \"상의\" @\nlet b = 2".as_bytes());
     assert_eq!(

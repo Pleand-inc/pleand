@@ -65,7 +65,7 @@ For each file whose text has a fault, the command prints that fault on the error
 
 ### Requirement: A `manage` block stands in `main.pleand`, and an `environment` block in `project.pleand`
 
-In a file whose text has no fault, the command gives one fault, at the first item that stands in the wrong file: a `manage` block in a file other than `main.pleand` at the top of the project, an `environment` block in a file other than `project.pleand` at the top of the project, or an item of that `project.pleand` that is no `environment` block. The fault stands at the first word of the item.
+In a file whose text has no fault, the command gives one fault, at the first item that stands in the wrong file: a `manage` block in a file other than `main.pleand` at the top of the project, an `environment` block in a file other than `project.pleand` at the top of the project, or an item of that `project.pleand` that is no `environment` block. The fault stands at the first word of the item. A `manage` block in that `project.pleand` gets the fault of an item that is no `environment` block.
 
 #### Scenario: A `manage` block in a module
 
@@ -81,6 +81,11 @@ In a file whose text has no fault, the command gives one fault, at the first ite
 
 - **WHEN** `project.pleand` holds `let mall = "test-mall"` before its `environment` block
 - **THEN** the command prints a fault at that `let` that says that `project.pleand` holds `environment` blocks alone, and ends with 1
+
+#### Scenario: A `manage` block in `project.pleand`
+
+- **WHEN** `project.pleand` holds `manage shop { }` after its `environment` block
+- **THEN** the command prints a fault at that `manage` that says that `project.pleand` holds `environment` blocks alone, and ends with 1
 
 #### Scenario: Two blocks in the wrong file
 

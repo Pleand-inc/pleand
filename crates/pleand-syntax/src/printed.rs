@@ -1,4 +1,8 @@
+use std::fmt;
+use std::iter;
+
 use crate::fault::Fault;
+use crate::tree::Span;
 
 fn before(bytes: &[u8], offset: usize) -> &[u8] {
     bytes.get(..offset).unwrap_or(bytes)
@@ -28,8 +32,18 @@ fn text_between(bytes: &[u8], start: usize, end: usize) -> String {
     String::from_utf8_lossy(bytes.get(start..end).unwrap_or_default()).into_owned()
 }
 
+pub trait Placed: fmt::Display {
+    fn span(&self) -> Option<Span>;
+}
+
+impl Placed for Fault {
+    fn span(&self) -> Option<Span> {
+        Fault::span(self)
+    }
+}
+
 #[must_use]
-pub fn printed(fault: &Fault, file: &str, bytes: &[u8]) -> String {
+pub fn printed(fault: &impl Placed, file: &str, bytes: &[u8]) -> String {
     let Some(span) = fault.span() else {
         return format!("error: {fault}\n --> {file}\n");
     };
@@ -41,7 +55,7 @@ pub fn printed(fault: &Fault, file: &str, bytes: &[u8]) -> String {
     let marks: String = lead
         .chars()
         .map(|character| if character == '\t' { '\t' } else { ' ' })
-        .chain(part.chars().map(|_| '^'))
+        .chain(iter::repeat_n('^', part.chars().count().max(1)))
         .collect();
     format!(
         "error: {fault}\n --> {file}:{}:{}\n{}\n{marks}\n",

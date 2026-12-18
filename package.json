@@ -5,7 +5,11 @@
   "scripts": {
     "prepare": "husky",
     "comments:check": "node code-checks/scripts/find-comments.ts",
+    "format:check": "cargo fmt --all --check",
+    "lint:check": "node code-checks/scripts/lint-rust.ts --manifest-path Cargo.toml",
+    "lock:check": "cargo fetch --locked",
     "specs:check": "cargo run --quiet --release --locked --manifest-path spec-units/Cargo.toml -- check",
+    "tests:check": "cargo test --workspace --locked",
     "workflows:check": "node code-checks/scripts/check-workflows.ts --runner ubuntu-24.04"
   },
   "devDependencies": {

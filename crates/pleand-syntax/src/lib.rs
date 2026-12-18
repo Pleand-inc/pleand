@@ -6,7 +6,7 @@ mod token;
 mod tree;
 
 pub use fault::{Expected, Fault, Problem};
-pub use printed::printed;
+pub use printed::{printed, Placed};
 pub use token::{Keyword, Sign};
 pub use tree::{
     BinaryOperator, Block, Case, Entry, EntryKind, Enum, Environment, Expr, ExprKind, Field, File,
