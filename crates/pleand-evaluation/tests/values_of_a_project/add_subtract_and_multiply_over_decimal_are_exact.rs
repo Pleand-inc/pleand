@@ -59,3 +59,39 @@ fn a_sum_and_a_difference_of_39_digits_and_zeros_that_are_not_counted() {
         ],
     );
 }
+
+#[test]
+fn a_product_of_38_digits_whose_zeros_would_take_it_beyond_them() {
+    let ten_times = format!("9{}.0", "0".repeat(37));
+    let even = format!("{}8.0", "9".repeat(37));
+    let of_ten = format!("63{}", "0".repeat(36));
+    let of_even = format!("4{}", "9".repeat(37));
+    for (product, result) in [
+        (format!("{ten_times} * 0.7"), &of_ten),
+        (format!("0.7 * {ten_times}"), &of_ten),
+        (format!("{even} * 0.5"), &of_even),
+        (format!("0.5 * {even}"), &of_even),
+    ] {
+        assert_values(&format!("let a = {product}"), &[("a", result)]);
+    }
+}
+
+#[test]
+fn a_result_without_the_zeros_at_its_end() {
+    assert_values(
+        "let a = [0.25 + 0.75, 1.75 - 0.75, 0.5 - 0.5, 0.3 - 0.5, 0.5 - 0.3, -0.3 + 0.5]
+let b = [0.25 + 0.75 == 1.0, 0.5 - 0.5 == -0.0, 0.4 * 0.5 == 0.2]",
+        &[
+            ("a", "[1, 1, 0, -0.2, 0.2, 0.2]"),
+            ("b", "[true, true, true]"),
+        ],
+    );
+}
+
+#[test]
+fn a_product_of_numbers_without_places_keeps_its_zeros() {
+    assert_values(
+        "let a = [2.0 * 5.0, 5.0 * 4.0, 10.0 * 1.0, 0.0 * 10.0]",
+        &[("a", "[10, 20, 10, 0]")],
+    );
+}
