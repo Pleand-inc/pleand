@@ -42,3 +42,23 @@ manage empty { }"#,
         ])
     );
 }
+
+#[test]
+fn two_names_that_stand_alone_in_another_order_than_their_values() {
+    let state = state_of(&[(
+        MAIN,
+        r#"let first = cafe24::Category { name: "A" }
+let second = cafe24::Category { name: "B" }
+manage shop { second, first }"#,
+    )]);
+    assert_eq!(
+        entries_of(&state, &state.blocks),
+        written(&[(
+            "shop",
+            &[
+                ("second", r#"cafe24::Category { name: "B" }"#),
+                ("first", A)
+            ]
+        )])
+    );
+}
