@@ -4,7 +4,7 @@ use crate::migrations::{Migrations, TOPS};
 use crate::setting::{message_of_the_refusal, Setting};
 
 #[test]
-fn a_text_with_the_character_u0000() {
+fn a_text_with_the_character_u_0000() {
     let in_a_field = TOPS.replace("상의", "상\0의");
     let in_a_secret = TOPS.replace(" }", ", key: secret(\"K\0EY\") }");
     let mut setting = Setting::new("null_character");

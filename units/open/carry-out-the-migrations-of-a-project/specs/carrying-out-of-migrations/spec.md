@@ -8,7 +8,7 @@ In which order the requests to a service and the writes of the records stand, so
 
 ### Requirement: A run carries out each step that the environment lacks
 
-It sends one request for each operation that the service sees, in the order in which `folding-of-migrations` gives them, and each after the answer of the one before it. A rename, and a change in which fields are only no longer managed, change the records and send nothing. After the last operation of a step, and at once in a step without one, its migrations stand in the records as carried out. A run ends well when no step is left.
+It sends one request for each operation that the service sees, in the order in which `folding-of-migrations` gives them, and each after the answer of the one before it. A rename, and a change in which fields are only no longer managed, change the records when their turn comes and send nothing. A thing that is renamed and gets another operation in the same step gets its new address with that operation. After the last operation of a step, and at once in a step without one, its migrations stand in the records as carried out. A run ends well when no step is left.
 
 #### Scenario: The example project in a new environment
 
@@ -121,7 +121,7 @@ It first waits until the request can no longer be on its way. Then it looks at t
 
 ### Requirement: A run that was cut is gone on with from any place
 
-Wherever runs stop, also when the folder gets further migrations between them, the run that ends well leaves the service and the records in the state that the migrations give, with no thing made twice. No request after a cut repeats one whose result was written.
+Wherever runs stop, also when the folder gets further migrations between them, the run that ends well leaves the service and the records in the state that the migrations give, with no thing made twice. No request after a cut repeats one whose result was written. Requests that are free of each other may go out in another order than without the cut.
 
 #### Scenario: A program that ends at each place
 

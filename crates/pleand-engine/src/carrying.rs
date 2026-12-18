@@ -1,5 +1,4 @@
 use std::collections::{BTreeMap, VecDeque};
-use std::mem;
 use std::time::Duration;
 
 use pleand_migrations::{OperationOfAPlan, Origin, Plan, StepOfAPlan};
@@ -29,7 +28,6 @@ pub(crate) struct Carrying {
     times: Times,
     memory: Memory,
     steps: Option<VecDeque<StepUnderWay>>,
-    targets_to_write: BTreeMap<String, TargetRow>,
 }
 
 impl StepUnderWay {
@@ -54,16 +52,8 @@ impl Carrying {
             store,
             number,
             times,
-            targets_to_write: memory.targets_with_another_secret(),
             memory,
             steps: None,
-        }
-    }
-
-    pub(crate) fn with_the_plan(self, plan: Plan) -> Self {
-        Self {
-            steps: Some(under_way(plan, &self.memory)),
-            ..self
         }
     }
 
@@ -95,10 +85,7 @@ impl Carrying {
         changed: Option<ThingThatChanged>,
         last: Option<LastRequest>,
     ) -> Result<Option<InFlight>, Failure> {
-        let mut write = Write {
-            targets: mem::take(&mut self.targets_to_write),
-            ..Write::default()
-        };
+        let mut write = Write::default();
         if let Some(changed) = changed {
             self.put(changed, &mut write);
         }

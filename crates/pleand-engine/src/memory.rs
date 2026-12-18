@@ -151,16 +151,6 @@ impl Memory {
             })
     }
 
-    pub(crate) fn targets_with_another_secret(&self) -> BTreeMap<String, TargetRow> {
-        self.held_targets
-            .iter()
-            .filter_map(|held| {
-                let named = self.named_targets.get(&held.name)?;
-                (named != held).then(|| (named.name.clone(), named.clone()))
-            })
-            .collect()
-    }
-
     pub(crate) fn targets_of(&self, step: &StepOfAPlan) -> BTreeMap<String, TargetRow> {
         step.operations
             .iter()

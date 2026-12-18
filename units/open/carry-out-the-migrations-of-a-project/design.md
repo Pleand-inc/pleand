@@ -60,7 +60,12 @@ The unit decides at the levels of code and of architecture. It has no screen.
 - Rejected: an advisory lock of a session. A database behind a pooler, such as the pooled address of Neon, does not hold it for one client.
 - Rejected: a lock that a transaction holds. It needs a second connection that idles for the whole run, and Neon ends a transaction that idles for five minutes.
 - Cost: after a run that was cut, the next one waits for up to the time that a request can be on its way.
+- The run measures the time of a request with two clocks, the one of the day and one that nobody can set. The second one stands still on some systems while the computer sleeps, and the first one can be set back. A request goes out only when both say that its time is not over.
 - A request whose time was over before it went out, as when the computer slept, is known not to have gone out. It is written down again with a new time, and the run goes on.
+
+### The catalog of the database is read through the snapshot of the reading
+
+- Reason: the functions of PostgreSQL that look a schema up by its name answer from the newest catalog, while a transaction reads its rows from an older snapshot. Records that were read while another run made them looked like a schema that something else made. A test showed it in three of four runs, and in none of twelve after the change.
 
 ### The result of a request and the request after it are one statement
 
@@ -70,6 +75,7 @@ The unit decides at the levels of code and of architecture. It has no screen.
 
 - The engine plans from the migrations of the folder and from the migration of each thing, and reads no field back. The fields stand in the records for people and for queries, and for a copy of the database, as `jsonb`.
 - A reference stands as what the service gave to the thing that is referred to. An address would go stale with each rename.
+- A text with the character U+0000 is refused before the first request, because PostgreSQL keeps none, and a run would otherwise end in the middle of a step.
 - A deleted thing keeps its row. The plan needs to know that it is gone until the step ends, and the values that are kept before a deletion come to the same row with the next unit.
 
 ### The records hold the account of each target
@@ -89,23 +95,26 @@ The unit decides at the levels of code and of architecture. It has no screen.
 ### A step of one migration is folded like every other one
 
 - The engine gives each thing one request in a step, and a file that a person wrote can hold two operations of one thing. With one way for all steps a special case goes out.
-- In a trial each of 1,182,647 migrations of the short histories was folded by itself. Each gave the operations of its file in their order, and in 14,904 of them the fields of a change stood in another order. Of the files that a person wrote for the tests, one gave another order: it deletes a thing and makes another one at its address.
+- In a trial each of 1,182,647 migrations of the short histories was folded by itself. Each gave the operations of its file in their order, and in 14,904 of them the fields of a change or of a deletion stood in another order. Of the files that a person wrote for the tests, one gave another order: it deletes a thing and makes another one at its address.
 
 ### The driver of PostgreSQL and TLS
 
-- `postgres`, the driver without `async`, with `rustls`, `ring` and the authorities of `webpki-roots`. A trial connected to a container, and over TLS to a database of Neon at its direct and at its pooled address.
+- `postgres`, the driver without `async`, with `rustls`, `aws-lc-rs` and the authorities of `webpki-roots`. A trial with `ring` in place of `aws-lc-rs` connected to a container, and over TLS to a database of Neon at its direct and at its pooled address. With `aws-lc-rs` the tests connect over TLS to a server of their own.
 - The driver does not know `sslmode=verify-full`, which such addresses hold. It is read as `require`, and the certificate and the name are checked in each case.
 - Rejected: `native-tls`. It needs OpenSSL on Linux, and a program that a person downloads then depends on the system.
+- Rejected: `ring`. `rustls` marks it as deprecated since 0.23.48, because it has no algorithm that holds against a quantum computer.
+- Cost: `aws-lc-rs` is built with a compiler of C, in about 10 seconds.
 
 ### The tests use a real PostgreSQL
 
 - The tests take the address from `PLEAND_TEST_DATABASE`, or start a container of `postgres` with Docker when there is none, and each test makes a database of its own. Without either they fail and say what to do.
 - Reason: the rules hang on what one statement does when two connections meet. An imitation of the records would show nothing of it.
 - The container stays for the next run of the tests. `README.md` says how to take it away.
+- The package `postgres-protocol` is built with optimization for the tests too. Without it the hash of a password takes most of the time of a connection, and the tests make thousands of them.
 
 ### The model in Quint
 
-- `models/carrying-out.qnt` holds one step with two things, of which one refers to the other, two runs, migrations that are merged at any time, cuts and late requests. A trial of it had 1,235,000 states, and TLC went through them in 8 seconds.
+- `models/carrying-out.qnt` holds one step with two things, of which one refers to the other, two runs, migrations that are merged at any time, cuts and late requests. It has 3,484,308 states, and TLC goes through them in about half a minute on a computer that does nothing else.
 - The tests run the model with TLC, with each safeguard taken away, and replay its paths against the engine, the database and an imitation of a service.
 
 ## Risks / Trade-offs
@@ -168,4 +177,4 @@ Dropped:
 - "`plan --env` calls no service" was taken out of the requirement: the tool has no request that it could send. `docs/language.md` says it.
 - "A fault of the folder" was taken out of "What can be refused is refused before the first request": the engine is given migrations that were gone through without a fault, and `plan-command` says what the command does with one.
 
-Not searched: each scenario that the table names, the requirements "Records in a form that the tool does not know are refused", "A run that loses its records ends" and "A request goes out only within its time", and the sentences that a requirement got.
+Not searched: each scenario that the table names, the requirements "Records in a form that the tool does not know are refused", "A run that loses its records ends" and "A request goes out only within its time", and the sentences that a requirement got. Nor were these, which were written while the unit was built: the requirements "A text that the records cannot keep is refused" and "Each environment is given with the variable of its records and its targets", and the scenarios "Records that are read while another run makes them", "A row that the tool did not write so", "The time since the last write" and "A run that was cut with nothing to carry out".

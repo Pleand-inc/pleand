@@ -34,6 +34,24 @@ fn the_time_since_the_last_write() {
 }
 
 #[test]
+fn a_run_that_was_cut_with_nothing_to_carry_out() {
+    let project = example("cut_with_nothing_to_carry_out");
+    let mut shop = Shop::new("plan_env_nothing");
+    shop.carry_out(&project);
+    shop.database
+        .execute("update pleand.environment set has_ended = false");
+
+    let out = shop.planned(&project).out;
+
+    assert!(
+        out.starts_with(
+            "develop: nothing to carry out\nthe last run did not write that it ended: "
+        ),
+        "{out}"
+    );
+}
+
+#[test]
 fn a_run_that_was_cut_in_the_second_migration() {
     let project = example("cut_in_the_second_migration");
     let mut shop = Shop::new("plan_env_cut");

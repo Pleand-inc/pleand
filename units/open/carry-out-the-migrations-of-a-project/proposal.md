@@ -12,7 +12,7 @@ A run of `pleand migrate` sends hundreds of requests to a service, and it can be
 - The engine carries out the steps that an environment lacks, one request at a time. It writes a request into the records before it goes out, and its result before the next one goes out.
 - A run that was cut is gone on with by the next one, which plans again from what the records hold. When the last request has no answer, the next run waits until that request can no longer be on its way and finds out what became of it, so that nothing is made twice.
 - One run works on an environment at a time, without a lock of the database: each run takes a number, and a run whose number is no longer the last one writes nothing and sends nothing more.
-- The engine refuses, before its first request, records of another environment, a migration that was changed after it was carried out, a target that is another shop than the one that the records know, and an environment that does not name the target of an operation.
+- The engine refuses, before its first request, records of another environment, a text that PostgreSQL cannot keep, a migration that was changed after it was carried out, a target that is another shop than the one that the records know, and an environment that does not name the target of an operation.
 - `pleand plan --env <name>` reads the records of an environment and prints what it lacks. It writes nothing, and it calls no service.
 - Folding starts from what each thing has, and no longer from one migration for all things. A step of one migration is folded like every other step.
 - A model in Quint, `models/carrying-out.qnt`, holds the order of the writes and the requests. A test goes through all of its states, and another one replays its paths against the code and a database.
@@ -35,7 +35,7 @@ A run of `pleand migrate` sends hundreds of requests to a service, and it can be
 
 ## Impact
 
-- `crates/pleand-engine` is new. `crates/pleand-migrations` plans from the records, `crates/pleand-state` gives the environments of a project with their targets, and `crates/pleand` gets the option.
-- New dependencies of the tool: `postgres`, `tokio-postgres-rustls`, `rustls` with `ring`, `webpki-roots` and `serde_json`. They bring about a hundred crates. New for the tests: the package `@informalsystems/quint`, Java 21, and a PostgreSQL that the tests start with Docker, or whose address a person gives.
+- `crates/pleand-engine` and `models/` are new. `crates/pleand-migrations` plans from the records, `crates/pleand-state` gives the environments of a project with their targets, and `crates/pleand` gets the option.
+- New dependencies of the tool: `postgres`, `tokio-postgres-rustls`, `rustls` with `aws-lc-rs`, `webpki-roots`, `serde` and `serde_json`. They bring about a hundred crates, and a build of the tool needs a compiler of C. New for the tests: `rcgen`, the package `@informalsystems/quint`, Java 21, and a PostgreSQL that the tests start with Docker, or whose address a person gives.
 - `pleand plan --env` is the first command that reads a variable of the environment and opens a connection. `pleand check`, `pleand generate` and `pleand plan --after` do neither, as before.
-- `pleand plan --after` can print the fields of one changed thing in another order than the file of its migration.
+- `pleand plan --after` can print the fields of one thing that is changed or deleted in another order than the file of its migration.

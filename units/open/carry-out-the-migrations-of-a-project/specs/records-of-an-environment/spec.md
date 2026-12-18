@@ -8,12 +8,17 @@ What the database of an environment holds, how the tool gets to it, and which re
 
 ### Requirement: The records stand in the schema `pleand` of the database that `records` names
 
-A database without that schema is the one of a new environment. The first run that carries out makes the schema, and reading the records makes nothing. What else the database holds is neither read nor changed.
+A database without that schema is the one of a new environment. The first run that carries out makes the schema, and reading the records makes nothing. Records that are read while another run makes them are found whole or not at all. What else the database holds is neither read nor changed.
 
 #### Scenario: A new environment beside the tables of an application
 
 - **WHEN** a database holds a table `public.products` with one row and no schema `pleand`, the address is one of a role that may make a schema and may not read that table, the records are read, and then a run carries out the migrations of the example project
 - **THEN** the reading finds a new environment and leaves no schema, the run makes the schema and ends well, and `public.products` holds the same row
+
+#### Scenario: Records that are read while another run makes them
+
+- **WHEN** the records are read again and again while another connection makes the schema `pleand` with its tables
+- **THEN** each reading finds a new environment or the records, and none refuses a schema without records
 
 ### Requirement: Records in a form that the tool does not know are refused
 
@@ -116,7 +121,7 @@ The records hold the name and the hash of each migration from the moment when a 
 
 ### Requirement: A target stays the account that the records know
 
-The records hold each target with the provider, the type and the fields with which it was first used, and for a secret its name. When the environment names another provider or another type for it, another value of a field, a field that the records do not hold, or lacks one that they hold, the records are refused, and the message names the target, what differs and both sides. The name of a secret may change.
+The records hold each target with the provider, the type and the fields with which it was first used, and for a secret its name. When the environment names another provider or another type for it, another value of a field, a field that the records do not hold, or lacks one that they hold, the records are refused, and the message names the target, what differs and both sides. The name of a secret may change, and the records hold the new one from the next step that uses the target.
 
 #### Scenario: Another account under the same name
 
@@ -125,19 +130,33 @@ The records hold each target with the provider, the type and the fields with whi
 
 #### Scenario: A secret with another name
 
-- **WHEN** the environment names `secret("NEW_APP")` where the records hold `APP`
+- **WHEN** the environment names `secret("NEW_APP")` where the records hold `APP`, and a run carries out a migration with things of that target
 - **THEN** the run goes on, and the records hold `NEW_APP`
 
 ### Requirement: Records that the migrations do not give are refused
 
-A row of a thing that no migration makes, a thing that the migrations of the records leave and that has no row, and a row that says otherwise than its migration whether its thing is there are told with the address. The fields of a row and what the service gave are not compared.
+A row of a thing that no migration makes, a thing that the migrations of the records leave and that has no row, and a row that says otherwise than its migration whether its thing is there are told with the address. A row that this tool does not write so, such as one whose fields are a list, is told with its name and what is wrong. The fields of a row and what the service gave are not compared.
 
 #### Scenario: Rows that a person changed
 
 - **WHEN** a person deletes the row of `shop.shirt` from the records, adds a row of a thing that no migration made, or marks `shop.shirt` as gone
 - **THEN** each is refused with the address of that thing
 
+#### Scenario: A row that the tool did not write so
+
+- **WHEN** after a run that was cut the fields of a target or what the service gave to a thing are a list, an address has no target, the kind of the request is `move`, or the request deletes a thing that no migration deletes
+- **THEN** each is refused with the name of the row and what is wrong with it
+
 #### Scenario: A field that a person changed in the records
 
 - **WHEN** a person changes the price in the row of `shop.shirt`, and a migration changes the name of that product
 - **THEN** the run sends the name alone, and the row holds the fields that the migrations give
+
+### Requirement: A text that the records cannot keep is refused
+
+PostgreSQL keeps no text with the character U+0000. A field of a thing that is to be carried out, the name of a secret in it and a field of a target with that character are refused, and the message names the thing or the target and the field.
+
+#### Scenario: A text with the character U+0000
+
+- **WHEN** a migration to carry out makes a product whose name, or the name of whose secret, holds U+0000, or the `mall` of the target `shop` holds it
+- **THEN** each is refused before the first request, with the address of the product or the name `shop` and with the field
