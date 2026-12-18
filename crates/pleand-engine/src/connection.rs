@@ -26,7 +26,7 @@ enum Fault {
     Silent(Duration),
     NoAnswer(io::Error),
     Certificate(&'static str),
-    Tls,
+    Tls(rustls::Error),
     Refused(String),
     OfTheDriver(String),
 }
@@ -57,6 +57,13 @@ fn with_the_modes_of_the_driver(address: &str) -> String {
 }
 
 impl Fault {
+    fn within(self, time: Duration) -> Self {
+        if matches!(&self, Self::NoAnswer(failure) if failure.kind() == ErrorKind::TimedOut) {
+            return Self::Silent(time);
+        }
+        self
+    }
+
     fn of(error: postgres::Error) -> Self {
         if let Some(code) = error.code() {
             return Self::Refused(code.code().to_owned());
@@ -72,9 +79,16 @@ impl Fault {
 
     fn of_the_connection(failure: io::Error) -> Self {
         match failure.downcast::<rustls::Error>() {
-            Ok(rustls::Error::InvalidCertificate(fault)) => Self::Certificate(fault_of(&fault)),
-            Ok(_) => Self::Tls,
+            Ok(fault) => Self::of_tls(fault),
             Err(failure) => Self::NoAnswer(failure),
+        }
+    }
+
+    fn of_tls(fault: rustls::Error) -> Self {
+        if let rustls::Error::InvalidCertificate(certificate) = &fault {
+            Self::Certificate(fault_of(certificate))
+        } else {
+            Self::Tls(fault)
         }
     }
 }
@@ -89,10 +103,12 @@ impl AddressOfTheRecords {
         if value.is_empty() {
             return Err(without(Fault::Empty));
         }
-        let address = value.into_string().map_err(|_| without(Fault::NotRead))?;
-        let mut config: Config = with_the_modes_of_the_driver(&address)
-            .parse()
-            .map_err(|_| without(Fault::NotRead))?;
+        let config = value
+            .to_str()
+            .map(|address| with_the_modes_of_the_driver(address).parse());
+        let Some(Ok(mut config)): Option<Result<Config, _>> = config else {
+            return Err(without(Fault::NotRead));
+        };
         if config.get_hosts().is_empty() && config.get_hostaddrs().is_empty() {
             return Err(without(Fault::NotRead));
         }
@@ -126,22 +142,17 @@ fn connected_within(
     time: Duration,
     authorities: RootCertStore,
 ) -> Result<Client, Fault> {
-    let connector = connector(authorities).map_err(|_| Fault::Tls)?;
+    let connector = connector(authorities).map_err(Fault::of_tls)?;
     let (sender, receiver) = mpsc::channel();
     thread::spawn(move || {
         let is_waited_for = sender.send(config.connect(connector)).is_ok();
         drop(sender);
         is_waited_for
     });
-    match receiver.recv_timeout(time) {
-        Ok(connected) => connected.map_err(|error| match Fault::of(error) {
-            Fault::NoAnswer(failure) if failure.kind() == ErrorKind::TimedOut => {
-                Fault::Silent(time)
-            }
-            fault => fault,
-        }),
-        Err(_) => Err(Fault::Silent(time)),
-    }
+    let Ok(connected) = receiver.recv_timeout(time) else {
+        return Err(Fault::Silent(time));
+    };
+    connected.map_err(|error| Fault::of(error).within(time))
 }
 
 fn seconds(time: Duration) -> String {
@@ -170,7 +181,10 @@ impl fmt::Display for Fault {
                 formatter,
                 "and the certificate of the server there is not valid: {fault}"
             ),
-            Self::Tls => formatter.write_str("and no connection with TLS could be made there"),
+            Self::Tls(fault) => write!(
+                formatter,
+                "and no connection with TLS could be made there: {fault}"
+            ),
             Self::Refused(code) => write!(
                 formatter,
                 "and the database there refuses the connection with the code {code}"

@@ -1,3 +1,5 @@
+#![cfg(test)]
+
 use pleand_migrations::Past;
 
 use crate::cuts::{End, Environment};

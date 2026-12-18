@@ -1,3 +1,5 @@
+#![cfg(test)]
+
 use std::thread;
 use std::time::Duration;
 
@@ -6,9 +8,11 @@ use pleand_engine::{Run, Sending, Times};
 use crate::migrations::Migrations;
 use crate::setting::{message_of_the_end, sending, Setting};
 
+type Sleep = fn((&mut Setting, Sending)) -> Run;
+
 const SHORT: Times = Times {
     to_go_out: Duration::from_millis(50),
-    on_its_way: Duration::from_secs(60),
+    on_its_way: Duration::from_mins(1),
 };
 
 fn sleeps_before_the_request_goes_out((setting, sending): (&mut Setting, Sending)) -> Run {
@@ -26,7 +30,7 @@ fn sleeps_after_the_answer((setting, sending): (&mut Setting, Sending)) -> Run {
 #[test]
 fn a_run_that_was_asleep() {
     let migrations = Migrations::of_the_example();
-    let places: [(&str, fn((&mut Setting, Sending)) -> Run); 2] = [
+    let places: [(&str, Sleep); 2] = [
         ("asleep_before", sleeps_before_the_request_goes_out),
         ("asleep_after", sleeps_after_the_answer),
     ];

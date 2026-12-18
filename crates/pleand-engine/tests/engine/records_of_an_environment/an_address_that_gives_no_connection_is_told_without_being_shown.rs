@@ -1,3 +1,5 @@
+#![cfg(test)]
+
 use std::ffi::OsString;
 use std::net::TcpListener;
 use std::time::{Duration, Instant};
@@ -42,10 +44,13 @@ fn nobody_at(port: u16) -> String {
 fn each_address_that_gives_no_connection() {
     assert_eq!(told(None), "which is not there");
     assert_eq!(told(Some("")), "which is empty");
-    assert_eq!(
-        told(Some("no address")),
-        "whose text cannot be read as the address of a PostgreSQL database"
-    );
+    let with_a_wrong_scheme = nobody_at(5432).replace("postgres:", "postgre:") + "?sslmode=require";
+    for not_read in ["no address", &with_a_wrong_scheme] {
+        assert_eq!(
+            told(Some(not_read)),
+            "whose text cannot be read as the address of a PostgreSQL database"
+        );
+    }
 
     let closed = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = closed.local_addr().unwrap().port();
@@ -64,7 +69,7 @@ fn each_address_that_gives_no_connection() {
     let database = Database::named("no_connection");
     let (user, password) = database.user();
     let address = database.address_for((&user, &password));
-    let without_its_database = address.replace(database.name(), "database_of_nobody");
+    let without_its_database = address.replace(&database.name, "database_of_nobody");
     assert_eq!(
         told(Some(&without_its_database)),
         "and the database there refuses the connection with the code 3D000"

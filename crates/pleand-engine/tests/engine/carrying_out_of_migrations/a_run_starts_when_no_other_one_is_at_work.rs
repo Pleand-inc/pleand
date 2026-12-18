@@ -35,12 +35,10 @@ fn after_a_run_that_ended_and_after_one_that_was_cut() {
     let after_a_cut = setting.read(&migrations).unwrap();
     let time = after_a_cut.time_to_wait(TIMES).unwrap();
     let whole = TIMES.to_go_out + TIMES.on_its_way;
-    assert!(
-        time <= whole && time > whole - Duration::from_secs(30),
-        "{time:?}"
-    );
+    let rest = Duration::from_secs(30);
+    let nearly = whole.checked_sub(rest).unwrap();
+    assert!(time <= whole && time > nearly, "{time:?}");
 
-    let nearly = whole - Duration::from_secs(30);
     setting.database.let_time_pass(nearly);
     let before_its_time = setting.read(&migrations).unwrap();
     assert!(before_its_time.time_to_wait(TIMES).is_some());
@@ -49,7 +47,7 @@ fn after_a_run_that_ended_and_after_one_that_was_cut() {
         AT_WORK
     );
 
-    setting.database.let_time_pass(whole - nearly);
+    setting.database.let_time_pass(rest);
     let in_its_time = setting.read(&migrations).unwrap();
     assert_eq!(in_its_time.time_to_wait(TIMES), None);
     let run = in_its_time.begin(TIMES).unwrap();

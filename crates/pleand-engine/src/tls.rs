@@ -16,12 +16,19 @@ pub(crate) fn connector(authorities: RootCertStore) -> Result<MakeRustlsConnect,
 }
 
 pub(crate) fn fault_of(certificate: &CertificateError) -> &'static str {
-    match certificate {
-        CertificateError::NotValidForName | CertificateError::NotValidForNameContext { .. } => {
-            "it is for another name"
-        }
-        CertificateError::UnknownIssuer => "no known authority gave it",
-        CertificateError::Expired | CertificateError::ExpiredContext { .. } => "it is over",
-        _ => "it cannot be checked",
+    if matches!(
+        certificate,
+        CertificateError::NotValidForName | CertificateError::NotValidForNameContext { .. }
+    ) {
+        "it is for another name"
+    } else if matches!(certificate, CertificateError::UnknownIssuer) {
+        "no known authority gave it"
+    } else if matches!(
+        certificate,
+        CertificateError::Expired | CertificateError::ExpiredContext { .. }
+    ) {
+        "it is over"
+    } else {
+        "it cannot be checked"
     }
 }

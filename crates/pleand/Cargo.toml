@@ -7,6 +7,7 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [dependencies]
+pleand-engine = { path = "../pleand-engine" }
 pleand-evaluation = { path = "../pleand-evaluation" }
 pleand-migrations = { path = "../pleand-migrations" }
 pleand-names = { path = "../pleand-names" }
@@ -16,4 +17,5 @@ pleand-syntax = { path = "../pleand-syntax" }
 pleand-types = { path = "../pleand-types" }
 
 [dev-dependencies]
+postgres = "0.19.15"
 sha2 = { version = "0.11.3", default-features = false }

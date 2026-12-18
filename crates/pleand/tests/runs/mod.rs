@@ -17,8 +17,9 @@ options of generate:
   --rename <old>=<new>  says that the thing at the address <old> has the address <new> now
   --no-rename           says that no other thing has a new address
 
-options of plan:
-  --after <migration>   the last migration that the environment has, or `nothing`
+options of plan, of which it takes one:
+  --env <name>          the environment, whose records say what it has
+  --after <migration>   the last migration that an environment has, or `nothing`
 ";
 
 #[derive(Debug, PartialEq, Eq)]

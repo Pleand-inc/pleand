@@ -20,7 +20,7 @@ fn a_new_environment_beside_the_tables_of_an_application() {
          do $$ begin create role {role} login; exception when duplicate_object then null; end $$;
          alter role {role} password '{password}';
          grant create on database \"{}\" to {role}",
-        setting.database.name()
+        setting.database.name
     ));
     let address = setting.database.address_for(ROLE);
     let migrations = Migrations::of_the_example();

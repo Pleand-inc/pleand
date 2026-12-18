@@ -128,8 +128,7 @@ impl Server {
         let mode = mode.map_or_else(String::new, |mode| format!("?sslmode={mode}"));
         format!(
             "postgres://{user}:{password}@localhost:{}/{}{mode}",
-            self.port,
-            database.name()
+            self.port, database.name
         )
     }
 

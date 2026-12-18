@@ -7,8 +7,8 @@ use pleand_engine::{Answer, Assigned, Body, Part, Request, Value};
 
 const NUMBER: &str = "number";
 const FIRST_NUMBER: i64 = 28;
-const MOST_BETWEEN_TWO_CLOCKS: Duration = Duration::from_secs(60);
-const A_LONG_TIME: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+const MOST_BETWEEN_TWO_CLOCKS: Duration = Duration::from_mins(1);
+const A_LONG_TIME: Duration = Duration::from_hours(7 * 24);
 
 pub type Fields = BTreeMap<String, Value>;
 

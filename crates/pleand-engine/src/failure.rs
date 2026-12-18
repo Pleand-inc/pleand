@@ -45,6 +45,7 @@ pub enum RefusedRecords {
     },
     NotRead {
         row: String,
+        reason: String,
     },
     NullCharacter {
         place: String,
@@ -89,6 +90,15 @@ pub enum Failure {
         address: Address,
         count: usize,
     },
+}
+
+impl RefusedRecords {
+    pub(crate) fn not_read(row: &impl fmt::Display, reason: &impl fmt::Display) -> Self {
+        Self::NotRead {
+            row: row.to_string(),
+            reason: reason.to_string(),
+        }
+    }
 }
 
 impl From<RefusedRecords> for Failure {
@@ -154,9 +164,9 @@ impl fmt::Display for RefusedRecords {
                 formatter,
                 "the environment `{environment}` names no target `{target}`, and the migrations to carry out change things there"
             ),
-            Self::NotRead { row } => write!(
+            Self::NotRead { row, reason } => write!(
                 formatter,
-                "the row of `{row}` in the records is not as this tool writes it"
+                "the row of `{row}` in the records is not as this tool writes it: {reason}"
             ),
             Self::NullCharacter { place, field } => write!(
                 formatter,

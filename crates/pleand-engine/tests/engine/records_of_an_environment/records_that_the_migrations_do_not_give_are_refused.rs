@@ -1,7 +1,7 @@
 use pleand_engine::{Body, Value};
 
 use crate::migrations::{Migrations, SHIRT, TOPS};
-use crate::setting::{message_of_the_refusal, Setting};
+use crate::setting::{message_of_the_refusal, Fate, Setting};
 
 #[test]
 fn rows_that_a_person_changed() {
@@ -28,6 +28,48 @@ fn rows_that_a_person_changed() {
         let copy = setting.copy(&place.to_string());
         copy.database.execute(change);
         assert_eq!(message_of_the_refusal(copy.read(&migrations)), message);
+    }
+}
+
+#[test]
+fn a_row_that_the_tool_did_not_write_so() {
+    let mut setting = Setting::new("not_written_so");
+    let migrations = Migrations::of_the_example();
+    setting.stopped_at(&migrations, ("create shop.tee_S", Fate::CutBefore));
+    let changes = [
+        (
+            "update pleand.targets set fields = '[1]'",
+            "shop",
+            "invalid type: sequence, expected a map at line 1 column 0",
+        ),
+        (
+            "update pleand.things set assigned = '[1]' where address = 'shop.shirt'",
+            "shop.shirt",
+            "invalid type: sequence, expected a map at line 1 column 0",
+        ),
+        (
+            "update pleand.things set address = 'shirt' where address = 'shop.shirt'",
+            "shirt",
+            "it is no address",
+        ),
+        (
+            "update pleand.request set kind = 'move'",
+            "shop.tee_S",
+            "`move` is no kind of a request",
+        ),
+        (
+            "update pleand.request set kind = 'delete'",
+            "shop.tee_S",
+            "no migration gives the request without an answer",
+        ),
+    ];
+    for (place, (change, row, reason)) in changes.into_iter().enumerate() {
+        let copy = setting.copy(&place.to_string());
+        copy.database.execute(change);
+        assert_eq!(
+            message_of_the_refusal(copy.read(&migrations)),
+            format!("the row of `{row}` in the records is not as this tool writes it: {reason}")
+        );
     }
 }
 

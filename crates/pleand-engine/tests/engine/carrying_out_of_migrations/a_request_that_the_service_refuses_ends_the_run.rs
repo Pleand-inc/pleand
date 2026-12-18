@@ -21,10 +21,12 @@ fn a_name_that_the_service_does_not_take() {
             .column("select address from pleand.things order by written_at"),
         ["shop.tops", "shop.shirt", "shop.tee_S"]
     );
-    assert!(setting
-        .database
-        .column("select address from pleand.request")
-        .is_empty());
+    assert_eq!(
+        setting
+            .database
+            .column("select address from pleand.request"),
+        [""; 0]
+    );
 
     setting.service.forget_what_was_received();
     let shirt = SHIRT.replace("12000", "13000");

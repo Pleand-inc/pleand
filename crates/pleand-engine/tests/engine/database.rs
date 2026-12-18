@@ -15,23 +15,11 @@ const PASSWORD: &str = "of-the-tests";
 const TIME_TO_START: Duration = Duration::from_secs(90);
 const TIME_BETWEEN_TWO_LOOKS: Duration = Duration::from_millis(100);
 
-const TABLES: [(&str, &str); 5] = [
-    ("environment", "name, form, has_ended"),
-    ("targets", "name, provider, type, fields"),
-    (
-        "migrations",
-        "name, place, hash, carried_out_at is not null as is_carried_out",
-    ),
-    (
-        "things",
-        "made_in, made_at, address, provider, type, fields, assigned, after, is_there",
-    ),
-    ("request", "made_in, made_at, address, kind, after"),
-];
+pub const TABLES: [&str; 5] = ["environment", "targets", "migrations", "things", "request"];
 
 pub struct Database {
-    server: Config,
-    name: String,
+    pub server: Config,
+    pub name: String,
 }
 
 fn docker(arguments: &[&str]) -> Output {
@@ -118,14 +106,6 @@ fn connected(config: &Config) -> Client {
     }
 }
 
-pub fn statements_that_let_time_pass(time: Duration) -> String {
-    let time = format!("interval '{} microseconds'", time.as_micros());
-    format!(
-        "update pleand.environment set written_at = written_at - {time};
-         update pleand.request set written_at = written_at - {time}"
-    )
-}
-
 impl Database {
     pub fn named(name: &str) -> Self {
         let database = Self {
@@ -136,24 +116,8 @@ impl Database {
         database
     }
 
-    pub fn copy(&self, name: &str) -> Self {
-        let copy = Self {
-            server: self.server.clone(),
-            name: format!("{}_{name}", self.name),
-        };
-        copy.on_the_server(&format!(
-            "create database \"{}\" template \"{}\"",
-            copy.name, self.name
-        ));
-        copy
-    }
-
-    fn on_the_server(&self, statement: &str) {
+    pub fn on_the_server(&self, statement: &str) {
         connected(&self.server).batch_execute(statement).unwrap();
-    }
-
-    pub fn name(&self) -> &str {
-        &self.name
     }
 
     pub fn host(&self) -> String {
@@ -210,26 +174,20 @@ impl Database {
     }
 
     pub fn every_row(&self) -> Vec<String> {
-        self.rows_of(|table, _| format!("select * from pleand.{table}"))
+        self.rows_of(&TABLES.map(|table| (table, "*")))
     }
 
-    pub fn rows_without_their_times(&self) -> Vec<String> {
-        self.rows_of(|table, columns| format!("select {columns} from pleand.{table}"))
-    }
-
-    fn rows_of(&self, query: fn(&str, &str) -> String) -> Vec<String> {
+    pub fn rows_of(&self, tables: &[(&str, &str)]) -> Vec<String> {
         if !self.has_the_schema() {
             return Vec::new();
         }
-        let query = TABLES.map(|(table, columns)| {
-            let rows = query(table, columns);
-            format!("select '{table} ' || row_to_json(t)::text from ({rows}) t")
-        });
+        let query: Vec<String> = tables
+            .iter()
+            .map(|(table, columns)| {
+                format!("select '{table} ' || row_to_json(t)::text from (select {columns} from pleand.{table}) t")
+            })
+            .collect();
         self.column(&format!("{} order by 1", query.join(" union all ")))
-    }
-
-    pub fn let_time_pass(&self, time: Duration) {
-        self.execute(&statements_that_let_time_pass(time));
     }
 }
 

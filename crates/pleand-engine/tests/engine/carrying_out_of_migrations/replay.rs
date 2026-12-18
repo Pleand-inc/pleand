@@ -1,3 +1,5 @@
+#![cfg(test)]
+
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -6,16 +8,16 @@ use pleand_engine::{Act, Answer, Failure, Looking, Request, Run, Sending, Times,
 use postgres::Client;
 
 use super::trace::{Kind, Note, State, Trace, Values};
-use crate::database::statements_that_let_time_pass;
+use crate::copies_and_times::statements_that_let_time_pass;
 use crate::migrations::Migrations;
 use crate::service::Service;
 use crate::setting::Setting;
 
-const TICK: Duration = Duration::from_secs(60 * 60);
+const TICK: Duration = Duration::from_hours(1);
 
 const TIMES: Times = Times {
     to_go_out: TICK,
-    on_its_way: Duration::from_secs(90 * 60),
+    on_its_way: Duration::from_mins(90),
 };
 
 const HELD: &str = "select 'run ' || run || ' ' || has_ended from pleand.environment

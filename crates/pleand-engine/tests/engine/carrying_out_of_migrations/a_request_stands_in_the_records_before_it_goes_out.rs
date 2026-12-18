@@ -24,7 +24,7 @@ fn a_run_that_stops_before_a_request_goes_out() {
     );
 
     setting.carry_out(&migrations).unwrap();
-    assert!(setting.database.column(REQUEST).is_empty());
+    assert_eq!(setting.database.column(REQUEST), [""; 0]);
     let changed = migrations.then("price", &[TOPS, &SHIRT.replace("12000", "1")]);
     setting.stopped_at(&changed, ("update shop.shirt", Fate::CutBefore));
     assert_eq!(

@@ -1,3 +1,5 @@
+#![cfg(test)]
+
 use pleand_engine::{AddressOfTheRecords, EnvironmentOfTheRecords, NoConnection, Store};
 use rustls::RootCertStore;
 

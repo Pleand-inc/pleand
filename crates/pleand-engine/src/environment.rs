@@ -123,8 +123,8 @@ impl EnvironmentOfTheRecords {
         };
         let carrying = Carrying::begun((self.store, number), times, self.memory);
         Ok(match in_flight {
-            Some(in_flight) => Run::of(carrying, Stage::FindsOut(Box::new(in_flight))),
-            None => Run::of(carrying.with_the_plan(self.plan), Stage::GoesOn),
+            Some(in_flight) => Run::of(Box::new(carrying), Stage::FindsOut(Box::new(in_flight))),
+            None => Run::of(Box::new(carrying.with_the_plan(self.plan)), Stage::GoesOn),
         })
     }
 }

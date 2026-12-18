@@ -54,11 +54,12 @@ values ($1, $2, 1, false, clock_timestamp())";
 
 const FIRST_RUN: i64 = 1;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub enum Reason {
     Code(String),
     ConnectionLost,
-    NotUnderstood,
+    OfTheDriver(postgres::Error),
+    NotInJson(serde_json::Error),
 }
 
 pub struct Store {
@@ -99,7 +100,7 @@ impl From<postgres::Error> for Reason {
         match error.code() {
             Some(code) => Self::Code(code.code().to_owned()),
             None if error.is_closed() => Self::ConnectionLost,
-            None => Self::NotUnderstood,
+            None => Self::OfTheDriver(error),
         }
     }
 }
@@ -115,8 +116,8 @@ impl fmt::Display for Reason {
         match self {
             Self::Code(code) => write!(formatter, "the database gives the code {code}"),
             Self::ConnectionLost => formatter.write_str("the connection to the database was lost"),
-            Self::NotUnderstood => formatter
-                .write_str("the database gives an answer that this tool does not understand"),
+            Self::OfTheDriver(error) => write!(formatter, "{error}"),
+            Self::NotInJson(error) => write!(formatter, "a row has no form in JSON: {error}"),
         }
     }
 }
@@ -128,9 +129,7 @@ fn in_milliseconds(count: i64) -> Duration {
 fn address_in(text: &str) -> Result<Address, RefusedRecords> {
     let (target, name) = text
         .split_once('.')
-        .ok_or_else(|| RefusedRecords::NotRead {
-            row: text.to_owned(),
-        })?;
+        .ok_or_else(|| RefusedRecords::not_read(&text, &"it is no address"))?;
     Ok(Address {
         target: target.to_owned(),
         name: name.to_owned(),
@@ -154,7 +153,7 @@ fn target_in(row: &Row) -> Result<TargetRow, Failure> {
     let name: String = row.try_get(0)?;
     let fields: String = row.try_get(3)?;
     let fields =
-        serde_json::from_str(&fields).map_err(|_| RefusedRecords::NotRead { row: name.clone() })?;
+        serde_json::from_str(&fields).map_err(|error| RefusedRecords::not_read(&name, &error))?;
     Ok(TargetRow {
         name,
         provider: row.try_get(1)?,
@@ -174,9 +173,8 @@ fn migration_in(row: &Row) -> Result<MigrationOfTheRecords, Failure> {
 fn thing_in(row: &Row) -> Result<HeldThing, Failure> {
     let address = address_of(row)?;
     let assigned: String = row.try_get(5)?;
-    let assigned = serde_json::from_str(&assigned).map_err(|_| RefusedRecords::NotRead {
-        row: address.to_string(),
-    })?;
+    let assigned = serde_json::from_str(&assigned)
+        .map_err(|error| RefusedRecords::not_read(&address, &error))?;
     Ok(HeldThing {
         origin: origin_in(row)?,
         address,
@@ -188,9 +186,9 @@ fn thing_in(row: &Row) -> Result<HeldThing, Failure> {
 
 fn request_in(row: &Row) -> Result<HeldRequest, Failure> {
     let address = address_of(row)?;
-    let kind: String = row.try_get(4)?;
-    let kind = Kind::read(&kind).ok_or_else(|| RefusedRecords::NotRead {
-        row: address.to_string(),
+    let text: String = row.try_get(4)?;
+    let kind = Kind::read(&text).ok_or_else(|| {
+        RefusedRecords::not_read(&address, &format!("`{text}` is no kind of a request"))
     })?;
     Ok(HeldRequest {
         origin: origin_in(row)?,
@@ -321,7 +319,7 @@ impl Store {
     }
 
     pub(crate) fn write(&mut self, run: i64, write: Write) -> Result<bool, Reason> {
-        let rows = write.in_json().map_err(|_| Reason::NotUnderstood)?;
+        let rows = write.in_json().map_err(Reason::NotInJson)?;
         let statement = self.statement_of_a_write()?;
         let written: i64 = self
             .client

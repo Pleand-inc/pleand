@@ -15,8 +15,8 @@ use crate::service::{in_short, Service};
 pub const VARIABLE: &str = "DEVELOP_RECORDS_URL";
 
 pub const TIMES: Times = Times {
-    to_go_out: Duration::from_secs(60),
-    on_its_way: Duration::from_secs(120),
+    to_go_out: Duration::from_mins(1),
+    on_its_way: Duration::from_mins(2),
 };
 
 #[derive(Debug)]

@@ -1,3 +1,5 @@
+#![cfg(test)]
+
 use std::thread;
 use std::time::Duration;
 
@@ -8,7 +10,7 @@ use crate::setting::{sending, Fate, Setting};
 
 const TIMES: Times = Times {
     to_go_out: Duration::from_millis(400),
-    on_its_way: Duration::from_secs(60),
+    on_its_way: Duration::from_mins(1),
 };
 
 const REQUEST: &str = "select kind || ' ' || address from pleand.request";

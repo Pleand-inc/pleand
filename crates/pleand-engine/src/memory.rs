@@ -17,6 +17,8 @@ use crate::rows::{
 use crate::store::{HeldRecords, HeldRequest, HeldThing};
 use crate::targets::{first_other_account, rows_of};
 
+const NO_SUCH_REQUEST: &str = "no migration gives the request without an answer";
+
 const NULL_CHARACTER: char = '\0';
 
 pub(crate) struct Memory {
@@ -202,9 +204,7 @@ impl Memory {
         self.things
             .get(origin)
             .map(|thing| &thing.assigned)
-            .ok_or_else(|| RefusedRecords::NotRead {
-                row: origin.address.to_string(),
-            })
+            .ok_or_else(|| RefusedRecords::not_read(&origin.address, &"it is not there"))
     }
 
     fn value_of(&self, field: &FieldOfAPlan) -> Result<Value, RefusedRecords> {
@@ -296,9 +296,7 @@ impl Memory {
             .past
             .operation_on(&self.standing()?, (&held.origin, &held.after))
             .filter(|planned| Kind::of(&planned.operation) == Some(held.kind))
-            .ok_or_else(|| RefusedRecords::NotRead {
-                row: held.address.to_string(),
-            })?;
+            .ok_or_else(|| RefusedRecords::not_read(&held.address, &NO_SUCH_REQUEST))?;
         Ok(InFlight {
             since: moment_of(held.written_at),
             ..self.sent(&planned, &held.after)?

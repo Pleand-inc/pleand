@@ -18,15 +18,17 @@ pub(crate) enum Stage {
         last: Option<LastRequest>,
     },
     WritesTheRequestAgain(Box<InFlight>),
-    Ends {
-        failure: Failure,
-        note: NoteOfTheRequest,
-        last: LastRequest,
-    },
+    Ends(Box<Ending>),
+}
+
+pub(crate) struct Ending {
+    failure: Failure,
+    note: NoteOfTheRequest,
+    last: LastRequest,
 }
 
 pub struct Run {
-    carrying: Carrying,
+    carrying: Box<Carrying>,
     stage: Stage,
 }
 
@@ -36,12 +38,12 @@ pub struct Waiting {
 }
 
 pub struct Looking {
-    carrying: Carrying,
+    carrying: Box<Carrying>,
     in_flight: Box<InFlight>,
 }
 
 pub struct Sending {
-    carrying: Carrying,
+    carrying: Box<Carrying>,
     in_flight: Box<InFlight>,
     clock: Clock,
 }
@@ -53,7 +55,10 @@ pub enum Act {
     End,
 }
 
-fn sends_after_the_write(mut carrying: Carrying, in_flight: Box<InFlight>) -> Result<Act, Failure> {
+fn sends_after_the_write(
+    mut carrying: Box<Carrying>,
+    in_flight: Box<InFlight>,
+) -> Result<Act, Failure> {
     let clock = Clock::started();
     let write = Write {
         request: NoteOfTheRequest::Is(in_flight.note()),
@@ -67,7 +72,7 @@ fn sends_after_the_write(mut carrying: Carrying, in_flight: Box<InFlight>) -> Re
     }))
 }
 
-fn finds_out(mut carrying: Carrying, in_flight: Box<InFlight>) -> Result<Act, Failure> {
+fn finds_out(mut carrying: Box<Carrying>, in_flight: Box<InFlight>) -> Result<Act, Failure> {
     if let Some(time) = carrying.time_until_the_request_is_over()? {
         let stage = Stage::FindsOut(in_flight);
         let run = Run { carrying, stage };
@@ -83,7 +88,7 @@ fn finds_out(mut carrying: Carrying, in_flight: Box<InFlight>) -> Result<Act, Fa
 }
 
 fn goes_on(
-    mut carrying: Carrying,
+    mut carrying: Box<Carrying>,
     changed: Option<ThingThatChanged>,
     last: Option<LastRequest>,
 ) -> Result<Act, Failure> {
@@ -100,7 +105,7 @@ fn goes_on(
 }
 
 impl Run {
-    pub(crate) fn of(carrying: Carrying, stage: Stage) -> Self {
+    pub(crate) fn of(carrying: Box<Carrying>, stage: Stage) -> Self {
         Self { carrying, stage }
     }
 
@@ -114,11 +119,12 @@ impl Run {
             Stage::GoesOn => goes_on(carrying, None, None),
             Stage::Writes { changed, last } => goes_on(carrying, Some(*changed), last),
             Stage::WritesTheRequestAgain(in_flight) => sends_after_the_write(carrying, in_flight),
-            Stage::Ends {
-                failure,
-                note,
-                last,
-            } => {
+            Stage::Ends(ending) => {
+                let Ending {
+                    failure,
+                    note,
+                    last,
+                } = *ending;
                 let write = Write {
                     has_ended: true,
                     request: note,
@@ -166,7 +172,7 @@ impl InFlight {
     }
 
     fn refused(&self, words: String) -> Stage {
-        Stage::Ends {
+        Stage::Ends(Box::new(Ending {
             failure: Failure::Refused {
                 address: self.request.address.clone(),
                 kind: self.request.kind(),
@@ -174,15 +180,15 @@ impl InFlight {
             },
             note: NoteOfTheRequest::IsTakenOut,
             last: self.last(WhatBecameOfIt::Refused),
-        }
+        }))
     }
 
     fn without_an_answer(&self, failure: Failure) -> Stage {
-        Stage::Ends {
+        Stage::Ends(Box::new(Ending {
             failure,
             note: NoteOfTheRequest::Stays,
             last: self.last(WhatBecameOfIt::NotKnown),
-        }
+        }))
     }
 
     fn after(self, answer: Answer) -> Stage {

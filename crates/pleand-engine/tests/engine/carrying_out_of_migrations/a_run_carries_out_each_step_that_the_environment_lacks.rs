@@ -4,6 +4,8 @@ use crate::setting::{sending, Fate, Setting};
 const CARRIED_OUT: &str =
     "select name from pleand.migrations where carried_out_at is not null order by place";
 
+const NOTHING: [&str; 0] = [];
+
 #[test]
 fn the_example_project_in_a_new_environment() {
     let mut setting = Setting::new("example");
@@ -50,7 +52,7 @@ fn operations_that_the_service_does_not_see() {
 
     setting.carry_out(&second).unwrap();
 
-    assert!(setting.service.received().is_empty());
+    assert_eq!(setting.service.received_in_short(), NOTHING);
     assert_eq!(
         setting
             .database
@@ -77,12 +79,12 @@ fn a_step_without_an_operation() {
 
     setting.carry_out(&fourth).unwrap();
 
-    assert!(setting.service.received().is_empty());
+    assert_eq!(setting.service.received_in_short(), NOTHING);
     assert_eq!(
         setting.database.column(CARRIED_OUT),
         ["0001_first", "0002_tees", "0003_sale", "0004_back"]
     );
-    assert!(setting.read(&fourth).unwrap().plan().migrations.is_empty());
+    assert_eq!(setting.read(&fourth).unwrap().plan().migrations, NOTHING);
 }
 
 #[test]
