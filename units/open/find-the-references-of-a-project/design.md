@@ -34,14 +34,17 @@ The unit decides at the levels of code and of architecture. It has no screen.
 ### Equal things get one number
 
 - The store is walked once, and a thing gets the number of the first one that has its type, its fields and its values. A thing that holds another is numbered after it.
-- Reason: the time follows the count of the values. A trial with a throwaway program, built for use, gave these numbers:
+- Reason: the time follows the count of the values. `pleand check`, built for use, took this time of the processor and this memory, without this unit and with it:
 
-  | What a block holds | Evaluation | Numbering | Memory without and with it |
-  | --- | --- | --- | --- |
-  | 100,000 products that share one category | 0.03 s | 0.05 s | 47 MB, 64 MB |
-  | 100,000 products that each make that category anew | 0.03 s | 0.05 s | 52 MB, 76 MB |
-  | 800,000 categories | 0.21 s | 0.20 s | 276 MB, 339 MB |
-  | One category with 1,000,000 parents, each the parent of the one before | 0.07 s | 0.52 s | 53 MB, 330 MB |
+  | What a block holds | Without | With |
+  | --- | --- | --- |
+  | 100,000 products that share one category | 0.02 s, 46 MB | 0.11 s, 148 MB |
+  | 100,000 products that each make that category anew | 0.02 s, 49 MB | 0.14 s, 148 MB |
+  | 100,000 categories and a product in each | 0.05 s, 66 MB | 0.27 s, 276 MB |
+  | 800,000 categories | 0.16 s, 255 MB | 0.72 s, 915 MB |
+
+- No type of the provider at hand holds a thing of its own type. A throwaway program numbered a category with 1,000,000 parents, each the parent of the one before, in 0.52 s with 330 MB.
+- Most of the memory is the things with their addresses: each holds the names of its type and of its fields as texts of its own. They stay so here, and the unit of the migrations, which compares two states, settles whether things share them.
 
 - Rejected: to compare each field with each entry. 100,000 products that each have a category of their own take up to 10,000,000,000 comparisons.
 - Reason: the same numbers find two equal entries.
