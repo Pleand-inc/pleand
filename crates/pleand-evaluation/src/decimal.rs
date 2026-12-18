@@ -72,12 +72,10 @@ impl Decimal {
         if self.negative == other.negative {
             return Some(Self::of(one.checked_add(two)?, places)?.signed(self.negative));
         }
-        let negative = if one > two {
-            self.negative
-        } else {
-            other.negative
-        };
-        Some(Self::of(one.abs_diff(two), places)?.signed(negative))
+        match one.checked_sub(two) {
+            Some(rest) => Some(Self::of(rest, places)?.signed(self.negative)),
+            None => Some(Self::of(two - one, places)?.signed(other.negative)),
+        }
     }
 
     pub(crate) fn minus(self, other: Self) -> Option<Self> {

@@ -1,4 +1,4 @@
-use pleand_syntax::Keyword;
+use pleand_syntax::{is_the_name_of_a_value, read, Keyword};
 
 use crate::helpers::{assert_fault, assert_fault_at, first, last, span};
 
@@ -73,5 +73,29 @@ fn the_keyword_of_a_word() {
 fn a_letter_outside_ascii_in_a_name() {
     for text in ["let 상의 = 1", "let top상의 = 1"] {
         assert_fault_at(text, first(text, "상"));
+    }
+}
+
+#[test]
+fn a_text_that_is_the_name_of_a_value_is_one_that_a_let_takes() {
+    for (text, is_one) in [
+        ("tee", true),
+        ("_", true),
+        ("_1", true),
+        ("tee_S2", true),
+        ("lets", true),
+        ("", false),
+        ("Tee", false),
+        ("1tee", false),
+        ("tee-1", false),
+        ("tee s", false),
+        ("tée", false),
+        ("티", false),
+        ("let", false),
+        ("true", false),
+    ] {
+        assert_eq!(is_the_name_of_a_value(text), is_one, "{text:?}");
+        let written = format!("let {text} = 1");
+        assert_eq!(read(written.as_bytes()).is_ok(), is_one, "{written:?}");
     }
 }
