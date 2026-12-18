@@ -1,0 +1,7 @@
+migration 0002_tees
+after 0001_first
+
+create shop.tee_S Product { code: "TEE-S", name: "티셔츠 S", price: 9000, category: shop.tops }
+create shop.tee_M Product { code: "TEE-M", name: "티셔츠 M", price: 9000, category: shop.tops }
+create shop.tee_L Product { code: "TEE-L", name: "티셔츠 L", price: 9000, category: shop.tops }
+update shop.shirt { price: 12000 => 13000 }

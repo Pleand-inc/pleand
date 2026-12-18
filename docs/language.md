@@ -1,0 +1,279 @@
+# The language
+
+What a person writes in `pleand`, what the tool writes, and what each command does. Nothing of it is built on 2026-12-18: this document states what is to be built. A part that is built has its spec under `specs/`, and where the two differ the spec holds.
+
+The sentences that do not change are in the [principles](principles.md), what is in and out is in the [scope](scope.md), and the reasons are in the [decisions](decisions.md). The folder [`examples/shop`](../examples/shop) holds the state file, the environments and the two migrations of this document. The types `Shop`, `Category` and `Product` of its provider are examples, and the provider of cafe24 sets the real ones.
+
+## The files of a project
+
+```text
+project.pleand            the environments, written by a person
+main.pleand               the state, written by a person
+catalog/tees.pleand       a module, written by a person
+migrations/
+  0001_first.migration    written by the tool
+  0002_tees.migration
+  snapshot                the state after the last migration, written by the tool
+  sum                     one hash for each migration, written by the tool
+```
+
+The folder that holds `project.pleand` is the project. A person changes no file of `migrations/`.
+
+## A state file
+
+```text
+use cafe24::{Category, Product}
+
+enum Size { S, M, L }
+
+let tops = Category { name: "상의" }
+
+let shirt = Product {
+  code: "SHIRT",
+  name: "기본 셔츠",
+  price: 13000,
+  category: tops,
+}
+
+fn tee(size: Size) -> Product {
+  Product {
+    code: "TEE-{size}",
+    name: "티셔츠 {size}",
+    price: 9000,
+    category: tops,
+  }
+}
+
+let tees = [S, M, L].map(|size| ("tee_{size}", tee(size)))
+
+manage shop {
+  tops,
+  shirt,
+  ..tees,
+}
+```
+
+Every thing is a value. `let` gives a value a name, `fn` computes one, and `manage` says which values are things of a target.
+
+## The text of a file
+
+- Spaces and ends of lines separate words and mean nothing else. `//` starts a comment that ends with the line.
+- A name starts with a letter of ASCII or `_`, and goes on with letters of ASCII, digits and `_`. The name of a value or of a function starts with a lower-case letter or `_`, and the name of a type or of a variant with an upper-case letter.
+- These words are no names: `use`, `let`, `fn`, `struct`, `enum`, `match`, `if`, `else`, `manage`, `environment`, `true` and `false`.
+- A file is a row of items, and each item starts with one of `use`, `let`, `fn`, `struct`, `enum`, `manage` and `environment`. A `let` at the top of a file ends where the next item starts.
+- Entries between `{ }`, `[ ]` or `( )` are separated by commas, and a comma may follow the last entry: the fields of a record, the variants of an enum, the cases of a `match`, the parameters of a function, the values of a list, and the entries of a `manage` or an `environment` block.
+- A text stands between double quotes and holds any character of Unicode. `{expression}` inside a text puts a value in, and that expression holds no text of its own. `\{`, `\"` and `\\` stand for the character itself.
+
+## Types
+
+| Type | Values |
+| --- | --- |
+| `Text` | `"기본 셔츠"` |
+| `Int` | `12000`, a whole number of 64 bits with a sign |
+| `Decimal` | `9.90`, a decimal number that is kept exactly |
+| `Bool` | `true`, `false` |
+| `List<T>` | `[S, M, L]` |
+| `Option<T>` | `Some(9000)`, `None` |
+| `(A, B)` | `("tee_S", tee(S))`, a tuple of two values or more |
+| a `struct` | `Price { amount: 9000 }` |
+| an `enum` | `S`, `Fixed(3000)` |
+| `fn(A) -> B` | `tee`, or a function written with pipes: `\|size\| tee(size)` |
+| `Secret` | `secret("CAFE24_APP")` |
+| `Records` | `postgres(secret("RECORDS_URL"))` |
+| `Later<T>` | `shirt.number`, a value that a service assigns |
+
+- A person declares a type with `struct` or `enum`:
+
+  ```text
+  struct Price { amount: Int, discount: Option<Int> }
+
+  enum Shipping { Free, Fixed(Int) }
+  ```
+
+- A field of a `struct` whose type is an `Option` may be left out, and is then `None`. What a field that is left out means in a thing is in [Things](#things).
+- `Price { amount: 8000, ..price }` is `price` with another `amount`.
+- A variant is written alone, such as `S`, when one enum in reach has a variant of that name, and with its enum, such as `Size::S`, when two have.
+- The parameters and the result of a `fn` carry their types. The type of a `let` and of the parameters between pipes is inferred, and `let price: Int = 9000` writes it.
+- Each expression is checked against its type before anything is evaluated. A value of one type never stands for another: an `Int` is not a `Decimal`, and a `Product` is not a `Category`.
+
+## Expressions
+
+- From the tightest to the loosest: `!` and `-` before one value; `*`; `+` and `-`; `==`, `!=`, `<`, `<=`, `>` and `>=`; `&&`; `||`. `*`, `+`, `-`, `&&` and `||` group from the left, and two comparisons do not stand in a row without parentheses.
+- `+`, `-` and `*` take two `Int` or two `Decimal`. `div(a, b)` and `rem(a, b)` take two `Int`: `div` rounds toward zero, and `rem` has the sign of `a`. `round(d, places)` gives a `Decimal` with that many places, and rounds a half away from zero. The language has no other division.
+- A result that leaves the 64 bits of an `Int`, and a division by zero, end the evaluation with an error.
+- Two `Decimal` are equal when they are the same number: `9.90 == 9.9`. In a text a `Decimal` is written without zeros at its end.
+- `==` and `!=` compare two values of one type that holds no function, no `Secret`, no `Records` and no `Later`. `<`, `<=`, `>` and `>=` compare two `Int`, two `Decimal` or two `Text`. `&&`, `||` and `!` take `Bool`.
+- `{expression}` inside a text takes a `Text`, an `Int`, a `Decimal`, or a value of an enum none of whose variants holds a value, which gives the name of its variant.
+- `if` has an `else`, and both sides have one type: `if size == L { 10000 } else { 9000 }`.
+- `match` covers every case of its value:
+
+  ```text
+  fn fee(shipping: Shipping) -> Int {
+    match shipping {
+      Free => 0,
+      Fixed(amount) => amount,
+    }
+  }
+  ```
+
+- A case of a `match` starts with a pattern: `_`, which fits any value; a name, which fits any value and names it; an `Int`, a `Text` or a `Bool`; a variant with a pattern for the value that it holds; a tuple of patterns; and for a list `[]`, `[first, second]` with one pattern for each value, and `[first, ..rest]`, in which `rest` names the list after the first value.
+- A record between braces that stands in the condition of an `if` or as the value of a `match` is written between parentheses, so that the `{` after the condition opens the block.
+- A block is `let` lines, each ended by `;`, and one last expression, which is its value: `{ let base = 9000; base + fee(shipping) }`.
+- `.` followed by a name and `(` calls a function over a list: `map`, `filter`, `flat_map`, `fold`, `zip`, `contains` and `len`, as in `prices.len()`. `.` followed by a name alone reads a field. `range(1, 4)` is `[1, 2, 3]`.
+
+## Functions
+
+- A function is its parameters and one expression. It changes nothing, and it reads only what is in reach: its parameters, the `let` lines of its blocks, the names at the top of its file and the names that its file brings in with `use`.
+- A function may call itself only on a part of one of its parameters that a pattern of a `match` took out of that parameter: the rest of a list, or a value inside a variant.
+
+  ```text
+  fn total(prices: List<Int>) -> Int {
+    match prices {
+      [] => 0,
+      [first, ..rest] => first + total(rest),
+    }
+  }
+  ```
+
+  ```text
+  fn forever(n: Int) -> Int { forever(n + 1) }
+  ```
+
+  The check accepts `total` and refuses `forever`.
+
+- A function uses its own name in such a call and in no other way: it does not hand itself to another function.
+- Apart from such a call, the names at the top of the files of a project form no circle: no `let` and no `fn` uses a name that uses it back, through however many names.
+- Nothing in the language reads a clock, a random number, the network, a variable of the environment or a file. `use` is the one way in which a file takes in another.
+
+## Modules
+
+- Each file is a module, and every name at its top can be used from another file. `catalog/tees.pleand` is the module `catalog::tees`.
+- `use catalog::tees::{tee, tees}` brings names in, and `catalog::tees::tee` names one without a `use`.
+- A provider is a module that the tool holds: `cafe24`, and later `naver`. No file and no folder at the top of a project bears the name of a provider.
+- A circle of files that use each other is refused.
+
+## Things
+
+- A provider gives the types of its things, such as `cafe24::Product`, and the type of its target, such as `cafe24::Shop`.
+- A field of a thing is required, optional or assigned.
+  - A required field is written.
+  - An optional field that is left out is not managed, whatever its type: the tool does not write it, and the service keeps what it has. An optional field whose type is an `Option` and that is written as `None` is managed, and the service is to hold no value in it.
+  - An assigned field, such as the number that a shop gives a product, is never written.
+- Reading an assigned field gives a `Later<T>`: `shirt.number` is the number of the managed thing that is equal to `shirt`, found as a reference is. A `Later` can stand in a field of another thing whose type takes it, and nowhere else: not in a text, not in a comparison, not in an `if` or a `match`, and not in a name of a `manage` block.
+
+## `manage`
+
+```text
+manage shop {
+  tops,
+  shirt,
+  basic: Product { code: "BASIC", name: "무지 티", price: 7000, category: tops },
+  ..tees,
+}
+```
+
+- `manage <target> { … }` stands in `main.pleand`, once for each target.
+- An entry is a name with a value. `tops` alone stands for `tops: tops`. `..tees` puts in each pair of a `List<(Text, T)>`, and the text of each pair has the form of a name of a value.
+- The name of an entry is the address of the thing: `shop.shirt`. No two entries of one block have one name.
+- The value of an entry is a thing of the provider of the target.
+- A field that holds another thing, such as `category: tops`, is a reference. The tool finds the entry of the same block that is equal to it: the same type, with equal written fields, where two `Later` are equal when they read the same field of equal things. When no entry is equal, the check fails and names both things. So that one entry is found, no two entries of one block are equal.
+- The result of a project is its `manage` blocks: for each address, a thing with its written fields. Nothing of a service was read to compute it.
+
+## Secrets
+
+- `secret("NAME")` names a secret and holds none. When a command needs the value, it reads the variable `NAME` of the environment of its own process.
+- A `Secret` can stand in a field or in a parameter whose type is `Secret`, and nowhere else. A migration, the snapshot and the records hold the name, and no output holds the value.
+
+## Environments
+
+```text
+environment develop {
+  records:  postgres(secret("DEVELOP_RECORDS_URL")),
+  on_drift: Fail,
+  shop:     cafe24::Shop { mall: "test-mall", app: secret("CAFE24_APP") },
+}
+
+environment main {
+  records: postgres(secret("MAIN_RECORDS_URL")),
+  shop:    cafe24::Shop { mall: "real-mall", app: secret("CAFE24_APP") },
+}
+```
+
+- `project.pleand` holds one `environment` block or more, and nothing else.
+- `records` names the store of the environment, a database of PostgreSQL, with `postgres`, which takes the `Secret` of its address. A store holds the name of its environment, and a command that is given another environment refuses it.
+- `on_drift` is `Fail`, `Revert` or `Ignore`, and `Fail` when it is left out.
+- Every other entry is a target, and no target is named `records` or `on_drift`. Each environment names each target that `main.pleand` manages, with the type of target of the same provider.
+- A command calls a target of the environment that it was given, and no other account of any service.
+
+## Migrations
+
+`pleand generate` evaluates the state, compares it with `migrations/snapshot`, and writes the difference as the next migration:
+
+```text
+migration 0002_tees
+after 0001_first
+
+create shop.tee_S Product { code: "TEE-S", name: "티셔츠 S", price: 9000, category: shop.tops }
+create shop.tee_M Product { code: "TEE-M", name: "티셔츠 M", price: 9000, category: shop.tops }
+create shop.tee_L Product { code: "TEE-L", name: "티셔츠 L", price: 9000, category: shop.tops }
+update shop.shirt { price: 12000 => 13000 }
+```
+
+- A migration holds only operations of the tool, with plain values. It holds no function and no request of a service.
+- The first line is `migration` and the name of the file without `.migration`: a number of four digits, which counts up from `0001`, `_`, and the name that `--name` gives. The second line is `after` and the migration before it, or `after nothing` in the first migration. Without a `migrations/snapshot`, the state before is empty.
+- The operations are `create <address> <type> { fields }`, `update <address> { field: old => new }`, `delete <address> <type> { fields }` and `rename <address> => <address>`. A field that starts or stops being managed has `unmanaged` on one side: `update shop.shirt { stock: unmanaged => 40 }`.
+- A reference is written as an address, such as `shop.tops`, a `Later` as an address with its field, such as `shop.shirt.number`, and a secret as `secret("NAME")`.
+- The operations stand in an order in which each can be carried out: a thing is made before one that refers to it, and deleted after it.
+- When an address is gone and a new address of the same target holds an equal thing, `generate` asks whether the thing was renamed. Yes writes a `rename`, and no writes a `delete` and a `create`. Without a terminal it writes nothing and asks for `--rename old=new` or `--no-rename`.
+- A migration that deletes a thing is written after a person confirmed the deletion, or with `--delete`. An answer on a rename does not confirm it.
+- When nothing differs, `generate` writes nothing and says so.
+- `generate` also writes `migrations/snapshot`, the state that the migrations give together, and `migrations/sum`, with one hash for each migration that also covers the migrations before it. A migration that was changed after it was written no longer fits `sum`. Two branches of git that each add a migration both change the last line of `sum`, so git reports their merge as a conflict. How the later branch writes its migration again is [not decided](scope.md#not-decided).
+
+## Carrying out
+
+`pleand migrate --env develop` brings the targets of an environment to the state of the migrations:
+
+```text
+$ pleand migrate --env develop
+develop: 2 migrations to carry out (0002_tees, 0003_price)
+5 operations -> 4 calls
+  create shop.tee_S    done
+  create shop.tee_M    done
+  create shop.tee_L    done
+  update shop.shirt    done (kept the price 12000)
+```
+
+Here `0003_price` changes the price of `shop.shirt` once more, and the two changes of that price go out as one call.
+
+1. It fails before any call when a migration does not fit `sum`, when a migration that the records hold as carried out differs from its file, when the records belong to another environment, or when another run holds the environment.
+2. It takes the migrations that the records do not hold, in their order, and folds their operations: a thing that is made and then changed is made once with its last fields, a thing that is changed twice is changed once, and a thing that is made and then deleted is not sent. Operations are folded only when the targets end in the same state.
+3. With `Fail` or `Revert` it reads the managed fields of each managed thing and compares them with what the records hold as last written. With `Fail`, a difference ends the run before any write, and the output names each thing, field and value. With `Revert`, each difference is written back as part of this run. With `Ignore` it reads only the things that this run changes or deletes.
+4. Before it changes a thing, it writes the values that the service holds in the fields that it changes into the records. Before it deletes a thing, it reads the whole thing as the service gives it, and writes that into the records.
+5. It sends the calls in the order of the operations, within the limits of the service, and writes the result of each operation into the records as it comes.
+6. A run that was cut is carried on by the next `migrate`, from the first operation without a result. Before a thing is made again, the engine sends the request with which the provider finds a thing that the cut run made.
+
+## Commands
+
+| Command | What it does | Calls a service |
+| --- | --- | --- |
+| `pleand check` | Checks the text of the files, the types, the recursion, the references and the environments, that each migration fits `sum`, and that `generate` has nothing to write | No |
+| `pleand fmt` | Writes each file in the one form of the formatter. `--check` changes nothing and fails on a file that is not in it | No |
+| `pleand generate` | Writes the next migration | No |
+| `pleand plan --env <name>` | Prints what `migrate` would carry out, and sends no write | Reads |
+| `pleand migrate --env <name>` | Carries out the migrations that the environment lacks | Yes |
+| `pleand drift --env <name>` | Prints each managed field that differs from what was last written, and changes nothing | Reads |
+| `pleand history <address> --env <name>` | Prints each value of the thing that was written over, with its time and its migration, and the line that gives it back when it is put into the state file | No |
+
+A command ends with 0 when it did what it was asked and found no fault, and with another status otherwise. `drift` ends with 1 when a field differs.
+
+## Faults
+
+A fault names the file, the line and the column, shows the line, and says what was expected:
+
+```text
+error: `category` takes a Category, and `shirt` is a Product
+  --> main.pleand:9:13
+   |
+ 9 |   category: shirt,
+   |             ^^^^^ a Product
+```
