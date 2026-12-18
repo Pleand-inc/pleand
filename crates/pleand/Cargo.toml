@@ -14,3 +14,6 @@ pleand-recursion = { path = "../pleand-recursion" }
 pleand-state = { path = "../pleand-state" }
 pleand-syntax = { path = "../pleand-syntax" }
 pleand-types = { path = "../pleand-types" }
+
+[dev-dependencies]
+sha2 = { version = "0.11.3", default-features = false }

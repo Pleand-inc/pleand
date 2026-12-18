@@ -1,11 +1,10 @@
 use pleand_migrations::{Answers, Difference, Folder, Migration, SNAPSHOT};
 use pleand_state::{FieldOfAThing, Thing};
 use pleand_syntax::{Placed, Span};
-use sha2::{Digest, Sha256};
 
 use crate::folders::{
     fault_of, file_of_the_example, folder_after, folder_of_the_example, folder_with, history_of,
-    text_of,
+    text_of, with_a_sum_that_fits,
 };
 use crate::helpers::{address, providers, things};
 
@@ -79,31 +78,7 @@ fn a_snapshot_that_is_read_back() {
 fn folder_with_the_snapshot(snapshot: &str) -> Folder {
     let mut folder = folder_after(&[("first", &[r#"shop.a cafe24::Category { name: "A" }"#])]);
     folder.snapshot = Some(snapshot.as_bytes().to_vec());
-    folder.sum = Some(sum_that_fits(&folder).into_bytes());
-    folder
-}
-
-fn sum_that_fits(folder: &Folder) -> String {
-    let mut last = String::new();
-    let mut lines = Vec::new();
-    let migrations = folder
-        .migrations
-        .iter()
-        .map(|file| (file.name.as_str(), &file.bytes));
-    let snapshot = folder.snapshot.as_ref().unwrap();
-    for (name, bytes) in migrations.chain([(SNAPSHOT, snapshot)]) {
-        let mut hash = Sha256::new();
-        hash.update(format!("{last}\n{name}\n"));
-        hash.update(bytes);
-        let digits: Vec<String> = hash
-            .finalize()
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect();
-        last = digits.concat();
-        lines.push(format!("{name} {last}\n"));
-    }
-    lines.concat()
+    with_a_sum_that_fits(folder)
 }
 
 const FIRST_LINE: &str = "snapshot 0001_first\n\n";

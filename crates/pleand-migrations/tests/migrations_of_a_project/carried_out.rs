@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use pleand_migrations::{Answers, Difference, Open, Operation};
+use pleand_migrations::{Answers, Difference, Open, Operation, ThingOfAMigration};
 use pleand_state::{Address, FieldOfAThing, Thing};
 
 use crate::differences::none_renamed;
@@ -45,7 +45,13 @@ fn carried_out(state: &State, operation: &Operation) -> State {
                 .collect();
         }
         Operation::Create(thing) => {
-            assert!(next.insert(thing.address.clone(), thing.clone()).is_none());
+            let made = Thing {
+                address: thing.address.clone(),
+                provider: "cafe24".to_owned(),
+                ty: thing.ty.clone(),
+                fields: thing.fields.clone(),
+            };
+            assert!(next.insert(made.address.clone(), made).is_none());
         }
         Operation::Update { address, changes } => {
             let thing = next.get_mut(address).unwrap();
@@ -62,7 +68,8 @@ fn carried_out(state: &State, operation: &Operation) -> State {
             thing.fields = fields.into_iter().collect();
         }
         Operation::Delete(thing) => {
-            assert_eq!(next.remove(&thing.address).as_ref(), Some(thing));
+            let deleted = next.remove(&thing.address).unwrap();
+            assert_eq!(ThingOfAMigration::from(&deleted), *thing);
         }
     }
     next

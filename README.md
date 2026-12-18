@@ -8,11 +8,14 @@ Built so far: `pleand check <folder>` reads each `.pleand` file of a project and
 
 `pleand generate <folder>` compares the state with the one after the last migration and writes the difference as the next migration. It deletes nothing and renames nothing without an option that says so.
 
+`pleand plan <folder> --after <migration>` prints what an environment would get whose last migration is that one. It folds the migrations after it: a price that was changed ten times is one change.
+
 No command calls a service yet.
 
 ```sh
 cargo run --package pleand -- check examples/shop
 cargo run --package pleand -- generate examples/shop --name <name>
+cargo run --package pleand -- plan examples/shop --after nothing
 ```
 
 The language is settled as a document first:

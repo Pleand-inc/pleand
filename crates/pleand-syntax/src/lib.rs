@@ -1,5 +1,6 @@
 mod fault;
 mod lexer;
+mod migration;
 mod parser;
 mod printed;
 mod snapshot;
@@ -8,6 +9,10 @@ mod tree;
 mod written;
 
 pub use fault::{Expected, Fault, Problem};
+pub use migration::{
+    read_migration, KindOfAnOperation, WrittenChange, WrittenContent, WrittenMigration,
+    WrittenOperation,
+};
 pub use parser::is_the_name_of_a_value;
 pub use printed::{printed, Placed};
 pub use snapshot::{

@@ -1,11 +1,8 @@
 use std::path::Path;
 
-use pleand_migrations::SNAPSHOT;
 use pleand_types::Provider;
 
-use crate::comparison::comparison_of;
-use crate::fault::Fault;
-use crate::project::FOLDER_OF_MIGRATIONS;
+use crate::comparison::comparison_without_changes;
 use crate::stop::Stop;
 
 fn result_line(files: usize, things: usize, migrations: usize) -> String {
@@ -24,11 +21,7 @@ fn result_line(files: usize, things: usize, migrations: usize) -> String {
 }
 
 pub fn checked(folder: &Path, providers: &[Provider]) -> Result<String, Stop> {
-    let comparison = comparison_of(folder, providers)?;
-    if !comparison.difference.is_empty() {
-        let snapshot = format!("{FOLDER_OF_MIGRATIONS}/{SNAPSHOT}");
-        return Err(Stop::at(&snapshot, &Fault::ChangesInNoMigration));
-    }
+    let comparison = comparison_without_changes(folder, providers)?;
     Ok(result_line(
         comparison.files,
         comparison.things,

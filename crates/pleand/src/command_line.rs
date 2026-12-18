@@ -7,22 +7,30 @@ use pleand_state::Address;
 use pleand_syntax::is_the_name_of_a_value;
 
 use crate::generate::Generate;
+use crate::plan::PlanAfter;
 
 const USAGE: &str = "usage: pleand <command>
 
 commands:
   check [<folder>]               checks the project in <folder>, or in the folder where it runs
   generate [<folder>] <options>  writes the next migration of that project
+  plan [<folder>] <options>      prints what an environment would get, and carries out nothing
 
 options of generate:
   --name <name>         the name of the migration
   --delete              agrees to each deletion
   --rename <old>=<new>  says that the thing at the address <old> has the address <new> now
   --no-rename           says that no other thing has a new address
+
+options of plan:
+  --after <migration>   the last migration that the environment has, or `nothing`
 ";
 
 const CHECK: &str = "check";
 const GENERATE: &str = "generate";
+const PLAN: &str = "plan";
+const AFTER: &str = "--after";
+const NO_MIGRATION: &str = "nothing";
 const NAME: &str = "--name";
 const DELETE: &str = "--delete";
 const RENAME: &str = "--rename";
@@ -33,16 +41,18 @@ const FOLDER_WHERE_IT_RUNS: &str = ".";
 pub enum Command {
     Check(PathBuf),
     Generate(Generate),
+    Plan(PlanAfter),
 }
 
 pub enum Failure {
     NoCommand,
     UnknownCommand(OsString),
     ArgumentsOfCheck,
-    UnknownOption(OsString),
+    UnknownOption(&'static str, OsString),
+    NoMigrationNamed,
     NoValue(&'static str),
     Twice(&'static str),
-    SecondFolder(OsString),
+    SecondFolder(&'static str, OsString),
     NoName(OsString),
     NoAddresses(OsString),
 }
@@ -56,16 +66,20 @@ impl fmt::Display for Failure {
                 "error: `{}` is no command of this version",
                 command.to_string_lossy()
             )?,
-            Self::UnknownOption(option) => writeln!(
+            Self::UnknownOption(command, option) => writeln!(
                 formatter,
-                "error: `{GENERATE}` has no option `{}`",
+                "error: `{command}` has no option `{}`",
                 option.to_string_lossy()
+            )?,
+            Self::NoMigrationNamed => writeln!(
+                formatter,
+                "error: `{PLAN}` needs `{AFTER} <migration>`, or `{AFTER} {NO_MIGRATION}` for a new environment"
             )?,
             Self::NoValue(option) => writeln!(formatter, "error: `{option}` needs a value")?,
             Self::Twice(option) => writeln!(formatter, "error: `{option}` is given twice")?,
-            Self::SecondFolder(folder) => writeln!(
+            Self::SecondFolder(command, folder) => writeln!(
                 formatter,
-                "error: `{GENERATE}` takes one folder, and `{}` is the second",
+                "error: `{command}` takes one folder, and `{}` is the second",
                 folder.to_string_lossy()
             )?,
             Self::NoName(name) => writeln!(
@@ -137,9 +151,9 @@ fn generate_of(arguments: &[OsString]) -> Result<Generate, Failure> {
         } else if argument == DELETE {
             say_once(&mut answers.deletions, DELETE)?;
         } else if is_an_option(argument) {
-            return Err(Failure::UnknownOption(argument.clone()));
+            return Err(Failure::UnknownOption(GENERATE, argument.clone()));
         } else if folder.is_some() {
-            return Err(Failure::SecondFolder(argument.clone()));
+            return Err(Failure::SecondFolder(GENERATE, argument.clone()));
         } else {
             folder = Some(PathBuf::from(argument));
         }
@@ -148,6 +162,32 @@ fn generate_of(arguments: &[OsString]) -> Result<Generate, Failure> {
         folder: folder.unwrap_or_else(|| PathBuf::from(FOLDER_WHERE_IT_RUNS)),
         name,
         answers,
+    })
+}
+
+fn plan_of(arguments: &[OsString]) -> Result<PlanAfter, Failure> {
+    let mut folder = None;
+    let mut after = None;
+    let mut rest = arguments.iter();
+    while let Some(argument) = rest.next() {
+        if argument == AFTER {
+            let value = rest.next().ok_or(Failure::NoValue(AFTER))?;
+            if after.is_some() {
+                return Err(Failure::Twice(AFTER));
+            }
+            after = Some(value);
+        } else if is_an_option(argument) {
+            return Err(Failure::UnknownOption(PLAN, argument.clone()));
+        } else if folder.is_some() {
+            return Err(Failure::SecondFolder(PLAN, argument.clone()));
+        } else {
+            folder = Some(PathBuf::from(argument));
+        }
+    }
+    let after = after.ok_or(Failure::NoMigrationNamed)?;
+    Ok(PlanAfter {
+        folder: folder.unwrap_or_else(|| PathBuf::from(FOLDER_WHERE_IT_RUNS)),
+        migration: (after != NO_MIGRATION).then(|| after.to_string_lossy().into_owned()),
     })
 }
 
@@ -160,6 +200,7 @@ pub fn command_of(arguments: &[OsString]) -> Result<Command, Failure> {
             _ => Err(Failure::ArgumentsOfCheck),
         },
         [command, rest @ ..] if command == GENERATE => generate_of(rest).map(Command::Generate),
+        [command, rest @ ..] if command == PLAN => plan_of(rest).map(Command::Plan),
         [command, ..] => Err(Failure::UnknownCommand(command.clone())),
     }
 }

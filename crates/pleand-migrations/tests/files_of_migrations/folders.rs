@@ -4,10 +4,11 @@ use std::fs;
 
 use pleand_migrations::{
     Answers, Difference, FaultOfTheFolder, Folder, History, Migration, MigrationFile, NewFile,
-    SNAPSHOT, SUM,
+    Past, Plan, SNAPSHOT, SUM,
 };
 
 use crate::helpers::{agreed, providers, things};
+use crate::sum::sum_that_fits;
 
 pub const TOPS: &str = "shop.tops cafe24::Category { name: \"상의\" }";
 
@@ -28,6 +29,39 @@ pub fn history_of(folder: &Folder) -> History {
 pub fn fault_of(folder: &Folder) -> FaultOfTheFolder {
     match History::of(folder) {
         Ok(history) => panic!("{folder:?} gave {history:?}"),
+        Err(fault) => fault,
+    }
+}
+
+pub fn with_a_sum_that_fits(folder: Folder) -> Folder {
+    let mut files: Vec<(&str, &[u8])> = folder
+        .migrations
+        .iter()
+        .map(|file| (file.name.as_str(), file.bytes.as_slice()))
+        .collect();
+    files.push((SNAPSHOT, folder.snapshot.as_ref().unwrap()));
+    Folder {
+        sum: Some(sum_that_fits(&files).into_bytes()),
+        ..folder
+    }
+}
+
+pub fn example_with_the_second_migration(text: &str) -> Folder {
+    let mut folder = folder_of_the_example();
+    folder.migrations[1] = migration("0002_tees", text);
+    with_a_sum_that_fits(folder)
+}
+
+pub fn plan_of(folder: &Folder, after: Option<&str>) -> Plan {
+    match Past::of(folder, &history_of(folder)) {
+        Ok(past) => past.plan_after(after).unwrap(),
+        Err(fault) => panic!("{folder:?} gave {fault}"),
+    }
+}
+
+pub fn fault_of_going_through(folder: &Folder) -> FaultOfTheFolder {
+    match Past::of(folder, &history_of(folder)) {
+        Ok(past) => panic!("{folder:?} gave {:?}", past.plan_after(None)),
         Err(fault) => fault,
     }
 }

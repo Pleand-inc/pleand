@@ -3,7 +3,16 @@ use std::fmt;
 use pleand_state::{Address, FieldOfAThing, Thing};
 use pleand_syntax::written_text;
 
+pub(crate) const NO_MIGRATION: &str = "nothing";
+
 const NOT_MANAGED: &str = "unmanaged";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThingOfAMigration {
+    pub address: Address,
+    pub ty: String,
+    pub fields: Vec<(String, FieldOfAThing)>,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Change {
@@ -18,18 +27,46 @@ pub enum Operation {
         from: Address,
         to: Address,
     },
-    Create(Thing),
+    Create(ThingOfAMigration),
     Update {
         address: Address,
         changes: Vec<Change>,
     },
-    Delete(Thing),
+    Delete(ThingOfAMigration),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Migration {
     pub name: String,
     pub operations: Vec<Operation>,
+}
+
+impl From<&Thing> for ThingOfAMigration {
+    fn from(thing: &Thing) -> Self {
+        Self {
+            address: thing.address.clone(),
+            ty: thing.ty.clone(),
+            fields: thing.fields.clone(),
+        }
+    }
+}
+
+impl fmt::Display for ThingOfAMigration {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let fields = written_fields(&self.fields);
+        write!(formatter, "{} {} {fields}", self.address, self.ty)
+    }
+}
+
+impl Operation {
+    #[must_use]
+    pub fn is_sent(&self) -> bool {
+        match self {
+            Self::Rename { .. } => false,
+            Self::Create(_) | Self::Delete(_) => true,
+            Self::Update { changes, .. } => changes.iter().any(|change| change.after.is_some()),
+        }
+    }
 }
 
 fn written_value(field: &FieldOfAThing) -> String {
@@ -48,16 +85,15 @@ fn between_braces(parts: &[String]) -> String {
     format!("{{ {} }}", parts.join(", "))
 }
 
-pub(crate) fn written_fields(thing: &Thing) -> String {
-    let fields: Vec<String> = thing
-        .fields
+pub(crate) fn written_fields(fields: &[(String, FieldOfAThing)]) -> String {
+    let fields: Vec<String> = fields
         .iter()
         .map(|(name, field)| format!("{name}: {}", written_value(field)))
         .collect();
     between_braces(&fields)
 }
 
-fn written_side(side: Option<&FieldOfAThing>) -> String {
+pub(crate) fn written_side(side: Option<&FieldOfAThing>) -> String {
     side.map_or_else(|| NOT_MANAGED.to_owned(), written_value)
 }
 
@@ -80,23 +116,11 @@ impl fmt::Display for Operation {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Rename { from, to } => write!(formatter, "rename {from} => {to}"),
-            Self::Create(thing) => write!(
-                formatter,
-                "create {} {} {}",
-                thing.address,
-                thing.ty,
-                written_fields(thing)
-            ),
+            Self::Create(thing) => write!(formatter, "create {thing}"),
             Self::Update { address, changes } => {
                 write!(formatter, "update {address} {}", written_changes(changes))
             }
-            Self::Delete(thing) => write!(
-                formatter,
-                "delete {} {} {}",
-                thing.address,
-                thing.ty,
-                written_fields(thing)
-            ),
+            Self::Delete(thing) => write!(formatter, "delete {thing}"),
         }
     }
 }
@@ -105,7 +129,7 @@ impl Migration {
     pub(crate) fn written_after(&self, last: Option<&str>) -> String {
         let mut lines = vec![
             format!("migration {}", self.name),
-            format!("after {}", last.unwrap_or("nothing")),
+            format!("after {}", last.unwrap_or(NO_MIGRATION)),
             String::new(),
         ];
         lines.extend(self.operations.iter().map(ToString::to_string));

@@ -71,7 +71,7 @@ The unit decides at the levels of code and of architecture. It has no screen.
 
 ### A migration is read by the reader of the language
 
-- The reader of the snapshot reads the same values. The order of the fields is the one of the file.
+- The reader of the snapshot reads the same values. The fields of a thing stand in the order in which the migrations give them.
 - An operation holds no provider, because the form of a migration has none. What a thing is at the service is in the records.
 
 ## Risks / Trade-offs

@@ -35,9 +35,8 @@ pub(crate) fn with_each_reference(
         .collect()
 }
 
-fn field_of(thing: &Thing, wanted: &str) -> Option<FieldOfAThing> {
-    thing
-        .fields
+pub(crate) fn value_in(fields: &[(String, FieldOfAThing)], wanted: &str) -> Option<FieldOfAThing> {
+    fields
         .iter()
         .find(|(name, _)| name == wanted)
         .map(|(_, field)| field.clone())
@@ -86,8 +85,8 @@ impl FieldsOfTheTypes {
             .chain(of_no_type)
             .map(|name| Change {
                 field: name.clone(),
-                before: field_of(before, name),
-                after: field_of(after, name),
+                before: value_in(&before.fields, name),
+                after: value_in(&after.fields, name),
             })
             .filter(|change| change.before != change.after)
             .collect()

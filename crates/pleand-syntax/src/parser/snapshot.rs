@@ -9,16 +9,29 @@ const SECRET: &str = "secret";
 
 impl Parser {
     pub(crate) fn first_line_of_a_snapshot(&mut self) -> Result<Span, Fault> {
-        let is_the_word = self.is(&Kind::Name(FIRST_WORD.to_owned()));
-        if !is_the_word {
-            return Err(self.expected(Expected::FirstLineOfASnapshot));
+        let expected = Expected::FirstLineOfASnapshot;
+        self.word(FIRST_WORD, expected)?;
+        self.name_of_a_migration(expected)
+    }
+
+    pub(super) fn is_the_word(&self, word: &str) -> bool {
+        matches!(self.kind(), Kind::Name(name) if name == word)
+    }
+
+    pub(super) fn word(&mut self, word: &str, expected: Expected) -> Result<(), Fault> {
+        if !self.is_the_word(word) {
+            return Err(self.expected(expected));
         }
         self.advance();
+        Ok(())
+    }
+
+    pub(super) fn name_of_a_migration(&mut self, expected: Expected) -> Result<Span, Fault> {
         let start = self.start();
         if self.int().is_none() || self.start() != self.end_of_previous {
-            return Err(self.expected(Expected::FirstLineOfASnapshot));
+            return Err(self.expected(expected));
         }
-        self.any_name(Expected::FirstLineOfASnapshot)?;
+        self.any_name(expected)?;
         Ok(self.span_from(start))
     }
 
@@ -31,22 +44,24 @@ impl Parser {
     }
 
     fn written_thing(&mut self) -> Result<WrittenThing, Fault> {
-        let target = self.lower_name(Expected::Address)?;
-        let address = self.written_address(target)?;
+        let address = self.next_address()?;
         let provider = self.lower_name(Expected::TypeWithItsProvider)?;
         self.expect(Sign::DoubleColon, Expected::TypeWithItsProvider)?;
         let ty = self.upper_name(Expected::TypeWithItsProvider)?;
-        self.expect(Sign::OpenBrace, Expected::Sign(Sign::OpenBrace))?;
-        let fields = self.entries(Sign::CloseBrace, Self::written_field)?;
         Ok(WrittenThing {
             address,
             provider,
             ty,
-            fields,
+            fields: self.written_fields()?,
         })
     }
 
-    fn written_address(&mut self, target: Name) -> Result<WrittenAddress, Fault> {
+    pub(super) fn next_address(&mut self) -> Result<WrittenAddress, Fault> {
+        let target = self.lower_name(Expected::Address)?;
+        self.written_address(target)
+    }
+
+    pub(super) fn written_address(&mut self, target: Name) -> Result<WrittenAddress, Fault> {
         let start = target.span.start;
         self.expect(Sign::Point, Expected::Address)?;
         let name = self.lower_name(Expected::NameAfterPoint)?;
@@ -57,16 +72,25 @@ impl Parser {
         })
     }
 
-    fn written_field(&mut self) -> Result<WrittenField, Fault> {
+    pub(super) fn written_fields(&mut self) -> Result<Vec<WrittenField>, Fault> {
+        self.expect(Sign::OpenBrace, Expected::Sign(Sign::OpenBrace))?;
+        self.entries(Sign::CloseBrace, Self::written_field)
+    }
+
+    pub(super) fn name_of_a_written_field(&mut self) -> Result<String, Fault> {
         let name = self.lower_name(Expected::Name)?;
         self.expect(Sign::Colon, Expected::Sign(Sign::Colon))?;
+        Ok(name.text)
+    }
+
+    fn written_field(&mut self) -> Result<WrittenField, Fault> {
         Ok(WrittenField {
-            name: name.text,
+            name: self.name_of_a_written_field()?,
             value: self.written_value()?,
         })
     }
 
-    fn written_value(&mut self) -> Result<WrittenValue, Fault> {
+    pub(super) fn written_value(&mut self) -> Result<WrittenValue, Fault> {
         if let Some(number) = self.int() {
             return Ok(WrittenValue::Int(number));
         }

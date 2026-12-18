@@ -7,7 +7,7 @@ use pleand_types::Provider;
 
 use crate::answers::{Answers, Open, Questions, Rename};
 use crate::fields::{references_of, with_each_reference, FieldsOfTheTypes};
-use crate::operation::Operation;
+use crate::operation::{Operation, ThingOfAMigration};
 use crate::order::each_after_what_goes_first;
 use crate::renames::Renames;
 
@@ -284,7 +284,7 @@ impl Difference {
         let mut updates = Vec::new();
         for thing in self.after.after_what_they_refer_to() {
             let Some(old) = before.at(&thing.address) else {
-                operations.push(Operation::Create(thing.clone()));
+                operations.push(Operation::Create(thing.into()));
                 continue;
             };
             let changes = self.fields.changes_between(old, thing);
@@ -300,8 +300,7 @@ impl Difference {
             .after_what_refers_to_them()
             .into_iter()
             .filter(|thing| self.after(&thing.address).is_none())
-            .cloned()
-            .map(Operation::Delete);
+            .map(|thing| Operation::Delete(ThingOfAMigration::from(thing)));
         operations.extend(deleted);
         operations
     }

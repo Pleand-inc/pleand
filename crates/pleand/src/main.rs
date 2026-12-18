@@ -5,6 +5,7 @@ mod fault;
 mod generate;
 mod migrations;
 mod placement;
+mod plan;
 mod project;
 mod providers;
 mod state;
@@ -17,6 +18,7 @@ use std::process::ExitCode;
 use crate::check::checked;
 use crate::command_line::{command_of, Command};
 use crate::generate::generated;
+use crate::plan::planned;
 use crate::providers::providers;
 use crate::stop::Stop;
 
@@ -44,6 +46,7 @@ fn main() -> ExitCode {
     let result = match &command {
         Command::Check(folder) => checked(folder, &providers),
         Command::Generate(generate) => generated(generate, &providers),
+        Command::Plan(plan) => planned(plan, &providers),
     };
     match result {
         Ok(line) => {

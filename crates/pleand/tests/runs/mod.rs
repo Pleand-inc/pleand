@@ -9,12 +9,16 @@ pub const USAGE: &str = "usage: pleand <command>
 commands:
   check [<folder>]               checks the project in <folder>, or in the folder where it runs
   generate [<folder>] <options>  writes the next migration of that project
+  plan [<folder>] <options>      prints what an environment would get, and carries out nothing
 
 options of generate:
   --name <name>         the name of the migration
   --delete              agrees to each deletion
   --rename <old>=<new>  says that the thing at the address <old> has the address <new> now
   --no-rename           says that no other thing has a new address
+
+options of plan:
+  --after <migration>   the last migration that the environment has, or `nothing`
 ";
 
 #[derive(Debug, PartialEq, Eq)]

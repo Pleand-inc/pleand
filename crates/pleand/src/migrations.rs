@@ -3,7 +3,7 @@ use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
-use pleand_migrations::{Folder, History, MigrationFile, NewFile, SNAPSHOT, SUM};
+use pleand_migrations::{FaultOfTheFolder, Folder, History, MigrationFile, NewFile, SNAPSHOT, SUM};
 use pleand_syntax::printed;
 
 use crate::fault::Fault;
@@ -24,6 +24,15 @@ fn unless_it_is_not_there<T>(result: io::Result<T>) -> io::Result<Option<T>> {
         Err(cause) if cause.kind() == ErrorKind::NotFound => Ok(None),
         Err(cause) => Err(cause),
     }
+}
+
+pub fn printed_fault(folder: &Folder, fault: &FaultOfTheFolder) -> Stop {
+    let bytes = folder.bytes_of(&fault.file);
+    Stop::Faults(vec![printed(fault, &shown(&fault.file), bytes)])
+}
+
+pub fn history_in(folder: &Folder) -> Result<History, Stop> {
+    History::of(folder).map_err(|fault| printed_fault(folder, &fault))
 }
 
 impl FolderOfMigrations {
@@ -60,7 +69,7 @@ impl FolderOfMigrations {
             .map_err(|cause| Stop::at(&shown(name), &Fault::FileNotRead(cause)))
     }
 
-    fn read(&self) -> Result<Folder, Stop> {
+    pub fn read(&self) -> Result<Folder, Stop> {
         let names = self
             .names()
             .map_err(|cause| Stop::at(FOLDER_OF_MIGRATIONS, &Fault::FolderNotRead(cause)))?;
@@ -72,14 +81,6 @@ impl FolderOfMigrations {
             migrations,
             snapshot: self.file(SNAPSHOT)?,
             sum: self.file(SUM)?,
-        })
-    }
-
-    pub fn history(&self) -> Result<History, Stop> {
-        let folder = self.read()?;
-        History::of(&folder).map_err(|fault| {
-            let bytes = folder.snapshot.as_deref().unwrap_or_default();
-            Stop::Faults(vec![printed(&fault, &shown(&fault.file), bytes)])
         })
     }
 

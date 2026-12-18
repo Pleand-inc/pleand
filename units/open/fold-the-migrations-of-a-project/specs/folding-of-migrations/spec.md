@@ -64,7 +64,7 @@ A thing that was there and has another address at the end is renamed once, from 
 
 ### Requirement: The operations of a step stand in the order of one migration
 
-After the renames comes what is made, then what is changed and then what is deleted. A thing is made after each thing that it refers to, changed after each changed thing that it refers to, and deleted after each thing that referred to it was deleted or changed. What none of this puts in an order stands in the order in which the migrations of the step first name it. A step of one migration has the operations of that migration as they stand in its file.
+After the renames comes what is made, then what is changed and then what is deleted. A thing is made after each thing that it refers to, changed after each changed thing that it refers to, directly or through others, and deleted after each thing that referred to it was deleted or changed. What none of this puts in an order stands in the order in which the migrations of the step first name it. A step of one migration has the operations of that migration as they stand in its file.
 
 #### Scenario: A product that gets a later category
 
@@ -151,4 +151,4 @@ No count of migrations, no count of things and no depth of references ends the p
 #### Scenario: 100,000 categories, each in the one before it
 
 - **WHEN** one migration makes 100,000 categories of which each is the `parent` of the next, the next one changes the `name` of each, and a third one deletes them all
-- **THEN** the first two give one step with 100,000 makings, the last one by itself one step with 100,000 deletions, and all three one step without an operation
+- **THEN** the first two give one step with 100,000 makings, the last two one step with 100,000 deletions, and all three one step without an operation
