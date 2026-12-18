@@ -93,14 +93,90 @@ A name that no migration of the folder has is told on the error output with the 
 
 ### Requirement: Another command line of `plan` prints the usage and ends with 2
 
-An option that it does not know, `--after` without a value, given twice or left out, and more than one folder print the usage on the error output, after what is wrong. A folder that is no project ends with 2 as it does for `pleand check`.
+`plan` takes one of `--after` and `--env`. An option that it does not know, neither of the two or both, one of them without a value or given twice, and more than one folder print the usage on the error output, after what is wrong. A folder that is no project ends with 2 as it does for `pleand check`.
 
 #### Scenario: Each of these command lines
 
-- **WHEN** `pleand plan` runs without an option, with `--env develop`, with `--after`, with `--after nothing --after nothing`, and with `one two --after nothing`
-- **THEN** each prints what is wrong and then the usage on the error output, and ends with 2
+- **WHEN** `pleand plan` runs without an option, with `--name develop`, with `--after`, with `--env`, with `--after nothing --after nothing`, with `--env develop --env develop`, with `--after nothing --env develop`, with `--after nothing --delete`, and with `one two --after nothing`
+- **THEN** each prints what is wrong and then the usage on the error output, which names `--env`, and ends with 2
 
 #### Scenario: A folder that is no project
 
 - **WHEN** `pleand plan --after nothing` runs in a folder without `project.pleand`
 - **THEN** it prints what `pleand check` prints there, and ends with 2
+
+### Requirement: `pleand plan --env` prints what that environment would get
+
+`pleand plan <folder> --env <name>` does what `pleand plan --after` does, from what the records of that environment hold. It prints the same lines, and the first one begins with the name of the environment and `: `. What the records hold of a run that did not carry out everything is told also when nothing is to be carried out. It writes nothing, neither a file nor the records.
+
+#### Scenario: A new environment and one that has the first migration
+
+- **WHEN** `pleand plan examples/shop --env develop` runs with a database without records, and with one whose records hold `0001_first`
+- **THEN** the first one prints `develop: 2 migrations to carry out (0001_first, 0002_tees)` and what `--after nothing` prints below it, the second one `develop: 1 migration to carry out (0002_tees)` and what `--after 0001_first` prints below it, both end with 0, and the first database has no schema `pleand`
+
+#### Scenario: An environment that has every migration
+
+- **WHEN** the records hold both migrations
+- **THEN** the command prints `develop: nothing to carry out`, and ends with 0
+
+#### Scenario: What is there after the command
+
+- **WHEN** the command runs with records that hold `0001_first`, and with those of a run that was cut
+- **THEN** each file of the project and each row of the records is as it was
+
+### Requirement: What a run that did not carry out everything left is told
+
+The operations are those that are left, and lines between the second one and the operations tell what the records hold beside them. When the last run did not write that it ended, a line says so, with the time since its last write in whole seconds, minutes, hours or days: it is at work, or it was cut. When things already have the state of a later migration than the environment, a line gives their count. When a request has no answer, a line names its kind and its thing, and says that the next run looks for the thing first, or for a change and a deletion that it sends the request again first.
+
+#### Scenario: A run that was cut in the second migration
+
+- **WHEN** a run over `0002_tees` was cut after the making of `shop.tee_S` was written and the one of `shop.tee_M` was sent
+- **THEN** the command prints `4 operations -> 3 to send`, then a line that says that the last run did not end and when it last wrote, one with 1 thing that is ahead, and one that says that the answer of `create shop.tee_M` is not known and that the next run looks for it first, and then the makings of `shop.tee_M` and `shop.tee_L` and the change of `shop.shirt`
+
+#### Scenario: A run that was cut with nothing to carry out
+
+- **WHEN** the records hold both migrations, and a run that began after that was cut
+- **THEN** the command prints `develop: nothing to carry out`, and below it the line on the last run
+
+#### Scenario: The time since the last write
+
+- **WHEN** the last write of a run that was cut is 30 seconds, 1 minute 10 seconds, 59 minutes 10 seconds, 1 hour, 23 hours 50 minutes, 24 hours, or 3 days 5 hours ago
+- **THEN** the line tells the seconds, `1 minute`, `59 minutes`, `1 hour`, `23 hours`, `1 day` and `3 days`
+
+#### Scenario: A refusal in the second migration
+
+- **WHEN** the service refused the making of `shop.tee_M` after the one of `shop.tee_S`
+- **THEN** the command prints the line with 1 thing that is ahead and neither of the two others, and the same operations
+
+#### Scenario: A change without an answer that a later migration takes back
+
+- **WHEN** the answer of a change of the price of `shop.shirt` from `1` to `2` is lost, the run ended, and a later migration changes it back to `1`
+- **THEN** the second line ends with `0 to send`, and the line below it says that the next run sends `update shop.shirt` again first
+
+### Requirement: The environment after `--env` is one of the project
+
+A name that no `environment` block has is told on the error output with the names that there are, and the command ends with 1.
+
+#### Scenario: An environment that the project does not have
+
+- **WHEN** `pleand plan examples/shop --env staging` runs
+- **THEN** the command prints on the error output that the project has no environment `staging` and that it has `develop` and `main`, and ends with 1
+
+### Requirement: Records that cannot be read or are refused end the command with 1
+
+What `records-of-an-environment` tells, and an operation on a target that the environment does not name, stand on the error output, and nothing stands on the standard output. The faults that `pleand check` and the migrations give come first, and with one of them no connection is made.
+
+#### Scenario: A variable that is not there
+
+- **WHEN** `pleand plan examples/shop --env develop` runs without the variable `DEVELOP_RECORDS_URL`
+- **THEN** it prints one line on the error output that names `DEVELOP_RECORDS_URL`, prints nothing on the standard output, and ends with 1
+
+#### Scenario: Records that are refused, and a target that is not named
+
+- **WHEN** the records are those of `main`, hold `0002_tees` with another hash, hold another `mall` for `shop`, or lack the row of `shop.tops`, or a migration deletes the things of a block `old` that `develop` does not name
+- **THEN** each is told on the error output in one line, nothing stands on the standard output, and the command ends with 1
+
+#### Scenario: A project with a fault
+
+- **WHEN** the command runs in a copy of the example project in which a price of `main.pleand` was changed, or whose second migration changes a thing that no migration made while `sum` fits, once without the variable and once with the address of a port that counts connections
+- **THEN** it prints what `pleand plan --after nothing` prints there, says nothing of the variable, ends with 1, and no connection was made
