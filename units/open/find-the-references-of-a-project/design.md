@@ -95,7 +95,7 @@ The unit decides at the levels of code and of architecture. It has no screen.
 
 ## Risks / Trade-offs
 
-- [Two entries that a person wants to be equal are refused] → A shop that is to hold two things with the same fields cannot be written. The fault names both addresses. The providers of the first two services have a field that differs for each thing, such as the code of a product.
+- [Two entries that a person wants to be equal are refused] → A shop that is to hold two things with the same fields cannot be written. The fault names both addresses. In the provider at hand a product has a `code` that tells it from another one, and a category has its `name` alone, so two categories of one name cannot be written. A `parent` of a category comes with the provider of cafe24.
 - [A change in one field of a category breaks each reference that was written out] → The message shows the thing that was looked for. A `let` for the category keeps the two in step.
 
 ## Scenario review
