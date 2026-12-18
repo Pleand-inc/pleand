@@ -6,7 +6,7 @@ How the files of the folder `migrations` are written, and how a file that was ch
 
 ### Requirement: A migration file holds its name, the migration before it and its operations
 
-The first line is `migration` and the name of the file without `.migration`, the second is `after` and the name of the migration before it, or `after nothing`, and the third is empty. Each operation stands on one line. The file ends with an end of line.
+The first line is `migration` and the name of the file without `.migration`, the second is `after` and the name of the migration before it, or `after nothing`, and the third is empty. Each operation stands on one line. The fields of a thing stand in the order in which its type has them, whatever the order in which a person wrote them. The file ends with an end of line.
 
 #### Scenario: The migrations of the example project
 
@@ -17,6 +17,11 @@ The first line is `migration` and the name of the file without `.migration`, the
 
 - **WHEN** a migration renames `shop.a` to `shop.b`, makes the category `shop.tops`, changes the `stock` of `shop.b` from nothing managed to `40`, and deletes the category `shop.old`
 - **THEN** its lines after the third are `rename shop.a => shop.b`, `create shop.tops Category { name: "A" }`, `update shop.b { stock: unmanaged => 40 }` and `delete shop.old Category { name: "B" }`
+
+#### Scenario: Fields that a person wrote in another order
+
+- **WHEN** two new products write their `price` and their `category`, one in this order and the other in the opposite one
+- **THEN** the line of each has `price` before `category`, and so has its line in the snapshot
 
 ### Requirement: A value is written as a file of the state writes it
 
@@ -38,7 +43,7 @@ The name of a file is the number, `_` and the name that the person gave. The num
 
 ### Requirement: The snapshot holds the state after the last migration
 
-Its first line is `snapshot` and the name of the last migration, and the second is empty. Each thing stands on one line with its address, its type with the provider, and its written fields, in the order of the addresses. Reading it gives the state that was written.
+Its first line is `snapshot` and the name of the last migration, and the second is empty. Each thing stands on one line with its address, its type with the provider, and its written fields, in the order of the addresses. Reading it gives the state that was written. A field that the type of the provider does not have is read as it stands, because a later version of a provider may have other fields.
 
 #### Scenario: The snapshot of the example project
 
@@ -52,8 +57,13 @@ Its first line is `snapshot` and the name of the last migration, and the second 
 
 #### Scenario: A snapshot that the tool did not write
 
-- **WHEN** the file `snapshot` holds one of these and `sum` fits it: no first line of a snapshot, a line without an address, a value that is computed, such as `1 + 1`, a reference to an address that the snapshot does not hold, and one address twice
+- **WHEN** the file `snapshot` holds one of these and `sum` fits it: no first line of a snapshot, a first line with another migration than the last one, a line without an address, a value that is computed, such as `1 + 1`, a reference to an address that the snapshot does not hold, and one address twice
 - **THEN** reading it gives one fault, with its line and its column in `migrations/snapshot`
+
+#### Scenario: A field that the provider has no more
+
+- **WHEN** the snapshot holds a product with a `price` and a field `color` that the type `Product` does not have, and the project manages the product with the same `price`
+- **THEN** there is no fault, and the one operation changes `color` from its value to `unmanaged`
 
 ### Requirement: `sum` holds a hash for each migration and for the snapshot
 
@@ -71,12 +81,17 @@ It has one line for each migration in the order of their numbers, with its name 
 
 ### Requirement: A folder that is not as it was written is a fault
 
-Each of these is a fault: a migration or a snapshot whose hash is another one, a migration that `sum` does not name, a migration that `sum` names and that is not there, a folder with a migration and no `sum` or no `snapshot`, and a `sum` that cannot be read. The fault names the first file that does not fit, and no second file is told. It says that a person takes the folder `migrations` back from git and runs `pleand generate` again. Other files in the folder are not looked at. A folder without a migration, without a snapshot and without a `sum` is as one that is not there.
+Each of these is a fault: a migration or a snapshot whose hash is another one, a migration that `sum` does not name, a migration that `sum` names and that is not there, a migration, a snapshot or a `sum` without the two others, and a `sum` that cannot be read. Each file whose name ends with `.migration` is a migration. The fault names the first file that does not fit, and no second file is told. It says that a person gives the folder `migrations` the files that git has, takes out of it the files that git does not have, and runs `pleand generate` again. Other files in the folder are not looked at. A folder without a migration, without a snapshot and without a `sum` is as one that is not there.
 
 #### Scenario: One change of each kind
 
-- **WHEN** one of these is done to the folder of `examples/shop`: a digit of `0001_first.migration` is changed, a line of `snapshot` is changed, `0002_tees.migration` is taken out, a file `0003_more.migration` is put in, `sum` is taken out, `snapshot` is taken out, a digit of a hash in `sum` is changed, and `sum` is emptied
-- **THEN** each gives one fault, that names the file that does not fit, and for a change of `0001_first.migration` it is that file and not `0002_tees.migration`
+- **WHEN** one of these is done to the folder of `examples/shop`: a digit of `0001_first.migration` is changed, a line of `snapshot` is changed, `0002_tees.migration` is taken out, a file `0003_more.migration` is put in, a file `draft.migration` is put in, `sum` is taken out, `snapshot` is taken out, a digit of a hash in `sum` is changed, and `sum` is emptied
+- **THEN** each gives one fault, that names the file that does not fit and what a person does then, and for a change of `0001_first.migration` it is that file and not `0002_tees.migration`
+
+#### Scenario: One file alone
+
+- **WHEN** the folder `migrations` holds `0001_first.migration` alone, `snapshot` alone, or `sum` alone
+- **THEN** each gives one fault
 
 #### Scenario: Two branches that each wrote a migration
 

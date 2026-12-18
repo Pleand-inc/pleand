@@ -34,7 +34,7 @@ A field that the state before did not write, or that the written state leaves ou
 
 ### Requirement: The operations stand in an order in which each can be carried out
 
-The renames come first, and then what is made, what is changed and what is deleted. A thing is made after each thing that it refers to. A thing is deleted after each thing that referred to it was deleted or changed. Things that are free of each other are made in the order of the entries, and deleted in the order of their addresses. After every operation, each reference of a thing that is there names a thing that is there.
+The renames come first, in the order of the addresses that are gone, and then what is made, what is changed and what is deleted. A thing is made after each thing that it refers to, and changed after each changed thing that it refers to, directly or through others. A thing is deleted after each thing that referred to it was deleted or changed. Things that are free of each other are made and changed in the order of the entries, and deleted in the order of their addresses. After every operation, each reference of a thing that is there names a thing that is there, and no thing refers to itself through others.
 
 #### Scenario: Things that refer to each other
 
@@ -46,10 +46,20 @@ The renames come first, and then what is made, what is changed and what is delet
 - **WHEN** the snapshot holds the category `shop.old`, the category `shop.part` with the `parent` `shop.old`, and the product `shop.shirt` of `shop.part`, and the project manages `shop.shirt` with the new category `shop.new` and neither `shop.old` nor `shop.part`
 - **THEN** the operations make `shop.new`, change the `category` of `shop.shirt`, delete `shop.part` and then delete `shop.old`
 
+#### Scenario: Two categories that change places
+
+- **WHEN** the snapshot holds the category `shop.all`, `shop.part` with the `parent` `shop.all` and `shop.tops` with the `parent` `shop.part`, and the block holds `part` with `parent: tops` before `tops` with `parent: all`
+- **THEN** the operations change `shop.tops` and then `shop.part`
+
+#### Scenario: Renames, and deletions that are free of each other
+
+- **WHEN** the person names the rename of `shop.y` to `shop.a` and then the one of `shop.x` to `shop.b`, one thing is new, the `name` of one is changed, and the snapshot holds `shop.c` and `shop.d`, which are gone and refer to nothing
+- **THEN** the operations rename `shop.x`, rename `shop.y`, make the new thing, change the one, delete `shop.c` and delete `shop.d`
+
 #### Scenario: Every pair of small states
 
 - **WHEN** the operations from one state to another are carried out one by one, for every pair of states of three addresses of one type, in each of which an address is missing or holds a thing with one of two names and no parent or one of the other two as its `parent`, with no two equal things and no thing that is its own parent through others
-- **THEN** after each operation every reference names a thing that is there, and after the last one the state is the second one
+- **THEN** after each operation every reference names a thing that is there and no thing refers to itself through others, and after the last one the state is the second one
 
 ### Requirement: An equal thing at a new address is a rename only when a person says so
 
@@ -63,26 +73,31 @@ A thing that is gone and a thing of the same block that is new are equal when th
 #### Scenario: Two renames of which one refers to the other
 
 - **WHEN** the category `shop.tops` and the product `shop.shirt` of that category are gone, and the equal category `shop.top_wear` and an equal product `shop.basic_shirt` of `shop.top_wear` are new
-- **THEN** there are two questions, one for each pair, and with a rename for both the operations are the two renames
+- **THEN** there are two questions, one for each pair, and no operations, and with a rename for both the operations are the two renames
 
 #### Scenario: A thing that is nearly equal, an equal one of another block and one that is equal to a thing that stays
 
-- **WHEN** a product is gone, and one of these is new: a product with another `price`, an equal product in another block, and a category while only a product is gone
+- **WHEN** a product is gone, and one of these is new: a product with another `price`, one with the same fields that writes its `stock` too, an equal product in another block, a category, and a product that is equal to what a product whose address stays was before
 - **THEN** there is no question of a rename
 
 ### Requirement: A person may name a rename whose two things differ
 
-The two addresses are of one block, the first is gone, the second is new, and both things have one type. The fields that differ are changed after the rename. A pair of addresses that is not so is refused, with what is wrong, and gives no operations.
+The two addresses are of one block, the first is gone, the second is new, and both things have one type. The fields that differ are changed after the rename. The name answers for both addresses: neither of them is part of a question any more. A pair of addresses that is not so is refused, with what is wrong, and gives no operations.
 
 #### Scenario: A rename with another price
 
 - **WHEN** the product `shop.shirt` is gone, the product `shop.basic_shirt` is new with another `price`, and the person names that rename
 - **THEN** the operations rename `shop.shirt` to `shop.basic_shirt` and then change the `price` of `shop.basic_shirt`
 
+#### Scenario: A rename that is named beside an equal thing
+
+- **WHEN** the product `shop.a` is gone, the new product `shop.c` is equal to it, the new product `shop.b` has another `price`, and the person names the rename of `shop.a` to `shop.b`
+- **THEN** there is no question, and the operations rename `shop.a` to `shop.b`, make `shop.c` and change the `price` of `shop.b`
+
 #### Scenario: Pairs that cannot be a rename
 
 - **WHEN** the person names one of these renames: from an address that stays, from an address that the snapshot does not hold, to an address that stays, to an address that the project does not manage, to an address of another block, from a category to a product, two renames from one address, and two renames to one address
-- **THEN** each of them is refused, and the message names the addresses
+- **THEN** each of them is refused with a message that names the addresses and says which of these it is, and there are no operations
 
 ### Requirement: A deletion is written only after a person agreed to it
 
@@ -98,14 +113,24 @@ Each thing that would be deleted is a question until the person agrees to the de
 - **WHEN** a product is gone, an equal one is new, and the person answered that there is no rename and nothing else
 - **THEN** there is one question, on the deletion
 
+#### Scenario: One agreement to two deletions
+
+- **WHEN** two products are gone, nothing is new, and the person agreed to the deletions
+- **THEN** there is no question, and the operations delete both
+
 ### Requirement: An address keeps its type
 
-A thing whose address stays and whose type is another one of the same provider is a fault, that names the address and both types. There are no operations.
+A thing whose address stays and whose type is another one of the same provider is a fault, that names the address and both types. There are no operations. An address that the snapshot does not hold takes a thing of any type, also when an earlier migration deleted a thing there.
 
 #### Scenario: A category at the address of a product
 
-- **WHEN** the snapshot holds the product `shop.sale`, and the project manages the category `shop.sale`
-- **THEN** there is one fault, that names `shop.sale`, `Product` and `Category` and says that a thing of another type gets another name
+- **WHEN** the snapshot holds the product `shop.sale`, and the project manages the category `shop.sale` and a thing that is new
+- **THEN** there is one fault, that names `shop.sale`, `Product` and `Category` and says that a thing of another type gets another name, and there are no operations
+
+#### Scenario: An address whose thing was deleted before
+
+- **WHEN** a migration made the product `shop.sale`, the next one deleted it, and the project manages the category `shop.sale`
+- **THEN** there is no fault, and the one operation makes the category
 
 ### Requirement: A block keeps its provider
 
@@ -114,7 +139,7 @@ A block whose things are of another provider than its things in the snapshot giv
 #### Scenario: Things of another provider in a block
 
 - **WHEN** the snapshot holds two things of `cafe24` in the block `shop`, and the project manages two things of `naver` in it, at one address of the snapshot and at a new one
-- **THEN** there is one fault, that names `shop`, `cafe24` and `naver`
+- **THEN** there is one fault, that names `shop`, `cafe24` and `naver`, and there are no operations
 
 #### Scenario: A block that was empty
 
@@ -123,12 +148,12 @@ A block whose things are of another provider than its things in the snapshot giv
 
 ### Requirement: The operations are found for each project that the checks before accept
 
-The time and the memory follow the count of the things and of their fields. No count of things and no depth of references ends the program.
+No count of things and no depth of references ends the program.
 
 #### Scenario: 100,000 things that each change
 
 - **WHEN** the snapshot holds 100,000 products, and the project manages them with another `price`
-- **THEN** there are 100,000 changes, in the order of their addresses in the project
+- **THEN** there are 100,000 changes, in the order of the entries
 
 #### Scenario: 100,000 things that are gone beside as many equal ones that are new
 

@@ -12,9 +12,9 @@ Nothing after this unit can be built without migrations: `pleand migrate` carrie
 
 - The repository gets the crate `pleand-migrations`. It compares the things of a project with the state after the last migration and gives the operations that lead from one to the other, in an order in which each can be carried out.
 - `pleand generate` writes `migrations/<number>_<name>.migration`, `migrations/snapshot` and `migrations/sum`. It calls no service and needs no database.
-- `pleand generate` never asks a question. When a person has to decide something, it writes nothing, says each answer that is missing, and ends with 1: `--name` for the name, `--delete` for a deletion, and `--rename old=new` or `--no-rename` for a thing that is gone beside an equal thing that is new.
-- An address keeps its type, and a block keeps its provider. A thing of another type gets another name.
-- `pleand check` refuses a migration, a snapshot or a `sum` that is not as `pleand generate` wrote it, and a state that no migration holds yet. Its line of result gets shorter, because nothing of a project is left unchecked.
+- `pleand generate` never asks a question. When a person has to decide something, it writes nothing, says each answer that is missing, and ends with 1: `--name` for the name, `--delete` for the deletions, `--rename old=new` for a thing that is gone beside an equal thing that is new, and `--no-rename` for each such pair that no `--rename` names.
+- An address keeps its type, and a block its provider, as long as a thing stands there. A thing of another type gets another name.
+- `pleand check` refuses a migration or a snapshot that does not fit `sum`, and a state that no migration holds yet. Its line of result gets shorter, because nothing of a project is left unchecked.
 - `examples/shop` gets the `snapshot` and the `sum` that the tool writes, and its two migrations are what the tool writes.
 - `docs/language.md`, `docs/scope.md`, `docs/decisions.md` and `README.md` are brought to say this. Two sentences change that were settled before: `generate` asks nothing in a terminal either, and a branch of git writes its migration again with `pleand generate` itself, after it took the folder `migrations` of the other branch.
 - The program gets its first dependency that is not its own: the crate `sha2`, for the hashes of `sum`.

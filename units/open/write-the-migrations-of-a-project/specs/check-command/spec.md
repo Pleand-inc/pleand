@@ -9,10 +9,10 @@ When neither the references nor the environments have a fault, the command check
 - **WHEN** `pleand check shop` runs in a copy of the example project in which a price in `migrations/0002_tees.migration` was changed
 - **THEN** the command prints one fault of two lines, the second of which is ` --> migrations/0002_tees.migration`, prints nothing on the standard output, and ends with 1
 
-#### Scenario: A fault of a reference keeps the migrations from being checked
+#### Scenario: A fault of a reference or of an environment keeps the migrations from being checked
 
-- **WHEN** a migration was changed by hand, and `main.pleand` holds an entry that refers to a thing that no entry holds
-- **THEN** the command prints the one fault of `main.pleand`
+- **WHEN** a migration was changed by hand, and `main.pleand` holds an entry that refers to a thing that no entry holds, or an environment lacks the target of a block
+- **THEN** the command prints that one fault, and none of the migration
 
 ### Requirement: The command refuses a state that no migration holds
 
@@ -32,7 +32,7 @@ When the folder `migrations` has no fault, the command compares the state with t
 
 ### Requirement: The command reads each `.pleand` file of the project
 
-The command reads every file whose name ends with `.pleand` in the folder of the project and in the folders below it, in the order of their paths. Below the folder of the project it reads no `.pleand` file in the folder `migrations` at the top, nothing in a folder whose name starts with `.`, and nothing through a symbolic link. The path by which the folder of the project was given does not count.
+The command reads every file whose name ends with `.pleand` in the folder of the project and in the folders below it, in the order of their paths. Below the folder of the project it reads no `.pleand` file in the folder `migrations` at the top or below that folder, nothing in a folder whose name starts with `.`, and nothing through a symbolic link. The path by which the folder of the project was given does not count.
 
 #### Scenario: Files at the top and in a folder
 
@@ -41,8 +41,8 @@ The command reads every file whose name ends with `.pleand` in the folder of the
 
 #### Scenario: A file in `migrations`, in a hidden folder, and behind a link
 
-- **WHEN** a project also holds `migrations/old.pleand`, `.cache/copy.pleand`, and a symbolic link `outside` to a folder that holds `other.pleand`, each of those files with a fault in its text
-- **THEN** the command reads none of the three and reports no fault of them
+- **WHEN** a project also holds `migrations/old.pleand`, `migrations/old/sale.pleand`, `.cache/copy.pleand`, and a symbolic link `outside` to a folder that holds `other.pleand`, each of those files with a fault in its text
+- **THEN** the command reads none of them and reports no fault of them
 
 #### Scenario: A project that is given by a path with a point
 
