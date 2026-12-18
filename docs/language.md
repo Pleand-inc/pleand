@@ -1,6 +1,6 @@
 # The language
 
-What a person writes in `pleand`, what the tool writes, and what each command does. This document states what is to be built. A part that is built has its spec under `specs/`, and where the two differ the spec holds: the reading of [the text of a file](../specs/text-of-a-file/spec.md), what [the names of a project](../specs/names-of-a-project/spec.md) mean, [the types of a project](../specs/types-of-a-project/spec.md), [the cases of a `match`](../specs/cases-of-a-match/spec.md), [the recursion of a project](../specs/recursion-of-a-project/spec.md), [the values of a project](../specs/values-of-a-project/spec.md), [the references of a project](../specs/references-of-a-project/spec.md), [the environments of a project](../specs/environments-of-a-project/spec.md), [the migrations of a project](../specs/migrations-of-a-project/spec.md), [the files of migrations](../specs/files-of-migrations/spec.md), [`pleand check`](../specs/check-command/spec.md) and [`pleand generate`](../specs/generate-command/spec.md).
+What a person writes in `pleand`, what the tool writes, and what each command does. This document states what is to be built. A part that is built has its spec under `specs/`, and where the two differ the spec holds: the reading of [the text of a file](../specs/text-of-a-file/spec.md), what [the names of a project](../specs/names-of-a-project/spec.md) mean, [the types of a project](../specs/types-of-a-project/spec.md), [the cases of a `match`](../specs/cases-of-a-match/spec.md), [the recursion of a project](../specs/recursion-of-a-project/spec.md), [the values of a project](../specs/values-of-a-project/spec.md), [the references of a project](../specs/references-of-a-project/spec.md), [the environments of a project](../specs/environments-of-a-project/spec.md), [the migrations of a project](../specs/migrations-of-a-project/spec.md), [the files of migrations](../specs/files-of-migrations/spec.md), [the folding of migrations](../specs/folding-of-migrations/spec.md), [`pleand check`](../specs/check-command/spec.md), [`pleand generate`](../specs/generate-command/spec.md) and [`pleand plan`](../specs/plan-command/spec.md).
 
 The sentences that do not change are in the [principles](principles.md), what is in and out is in the [scope](scope.md), and the reasons are in the [decisions](decisions.md). The folder [`examples/shop`](../examples/shop) holds the state file, the environments and the two migrations of this document. The types `Shop`, `Category` and `Product` of its provider are examples, and the provider of cafe24 sets the real ones.
 
@@ -275,9 +275,29 @@ shop.shirt cafe24::Product { code: "SHIRT", name: "기본 셔츠", price: 12000,
 shop.tops cafe24::Category { name: "상의" }
 ```
 
-`migrations/sum` holds the name and a hash of each migration, and in its last line those of `snapshot`. A hash also covers the line before it, so a file that was changed, taken out or put in no longer fits `sum`. `pleand check` and `pleand generate` then name the first file that does not fit, and a person gives the folder `migrations` the files that git has, and no other migration.
+`migrations/sum` holds the name and a hash of each migration, and in its last line those of `snapshot`. A hash also covers the line before it, so a file that was changed, taken out or put in no longer fits `sum`. `pleand check`, `pleand generate` and `pleand plan` then name the first file that does not fit, and a person gives the folder `migrations` the files that git has, and no other migration.
 
 Two branches of git that each add a migration both change the last line of `sum`, so git reports their merge as a conflict. The later branch takes its own migration out, takes `snapshot` and `sum` as the other branch has them, and runs `pleand generate` again. The new migration then holds what the later branch changes after the other one.
+
+### Folding
+
+An environment can lack several migrations, and what they leave together is less than what each of them holds. `pleand plan --after <migration>` prints it for an environment whose last migration is that one, and with `--after nothing` for a new environment:
+
+```text
+$ pleand plan examples/shop --after nothing
+2 migrations to carry out (0001_first, 0002_tees)
+6 operations -> 5 to send
+  create shop.tops Category { name: "상의" }
+  create shop.shirt Product { code: "SHIRT", name: "기본 셔츠", price: 13000, category: shop.tops }
+  create shop.tee_S Product { code: "TEE-S", name: "티셔츠 S", price: 9000, category: shop.tops }
+  create shop.tee_M Product { code: "TEE-M", name: "티셔츠 M", price: 9000, category: shop.tops }
+  create shop.tee_L Product { code: "TEE-L", name: "티셔츠 L", price: 9000, category: shop.tops }
+```
+
+- A thing gets one operation in place of many. One that is made and then changed is made with its last fields, one that is changed twice is changed once, one that is changed and then deleted is deleted, and one whose change is taken back, or that is made and then deleted, gets none.
+- A `rename` is no call, because a service does not know an address, and neither is an `update` in which fields are only no longer managed. The plan shows them with `(not sent)`. The renames are carried out at once, and a thing that is renamed and then deleted is deleted at the address that the environment knows.
+- The migrations are divided into steps, which are folded and carried out one after the other, where one step would leave another state: when a thing is deleted and another one gets its address, and when a field is written and then no longer managed.
+- `plan` first finds what `check` finds. It then goes through every migration, and a migration that does not fit the ones before it is a fault, and so is a snapshot that the migrations do not give. `check` does not look for these two.
 
 ## Carrying out
 
@@ -296,7 +316,7 @@ develop: 2 migrations to carry out (0002_tees, 0003_price)
 Here `0003_price` changes the price of `shop.shirt` once more, and the two changes of that price go out as one call.
 
 1. It fails before any call when a migration does not fit `sum`, when a migration that the records hold as carried out differs from its file, when the records belong to another environment, or when another run holds the environment.
-2. It takes the migrations that the records do not hold, in their order, and folds their operations: a thing that is made and then changed is made once with its last fields, a thing that is changed twice is changed once, and a thing that is made and then deleted is not sent. Operations are folded only when the targets end in the same state.
+2. It takes the migrations that the records do not hold, in their order, and folds their operations as the section on folding says.
 3. With `Fail` or `Revert` it reads the managed fields of each managed thing and compares them with what the records hold as last written. With `Fail`, a difference ends the run before any write, and the output names each thing, field and value. With `Revert`, each difference is written back as part of this run. With `Ignore` it reads only the things that this run changes or deletes.
 4. Before it changes a thing, it writes the values that the service holds in the fields that it changes into the records. Before it deletes a thing, it reads the whole thing as the service gives it, and writes that into the records.
 5. It sends the calls in the order of the operations, within the limits of the service, and writes the result of each operation into the records as it comes.
@@ -309,6 +329,7 @@ Here `0003_price` changes the price of `shop.shirt` once more, and the two chang
 | `pleand check` | Checks the text of the files, the types, the recursion, the values, the references and the environments, that the files of `migrations` fit `sum`, and that `generate` has nothing to write | No |
 | `pleand fmt` | Writes each file in the one form of the formatter. `--check` changes nothing and fails on a file that is not in it | No |
 | `pleand generate` | Writes the next migration, or says which answers it lacks | No |
+| `pleand plan --after <migration>` | Prints what an environment with that last migration would get, from the files of the project alone | No |
 | `pleand plan --env <name>` | Prints what `migrate` would carry out, and sends no write | Reads |
 | `pleand migrate --env <name>` | Carries out the migrations that the environment lacks | Yes |
 | `pleand drift --env <name>` | Prints each managed field that differs from what was last written, and changes nothing | Reads |

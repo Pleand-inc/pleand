@@ -152,6 +152,27 @@ A sentence of those documents without an entry here was written without a decisi
 - Rejected: a command that puts a migration behind another one. The values before its changes would be wrong where both branches changed one field.
 - Cost: the answers on renames and deletions are given again.
 
+### Folding: what several migrations leave is the difference of two states
+
+- Reason: one rule gives the operations of one migration and of many, and a thing gets one operation at most, because it is compared once. A thing is followed from migration to migration, and not found by its address: one that was deleted and one that was made later at the same address have two numbers at the service, and orders hang on the number.
+- Rejected: a list of operations in which two at a time become one, as Django does. Each pair of kinds needs a rule, and each rule needs to know what may stand between the two.
+
+### Folding: the migrations are divided into steps where one step would leave another state
+
+- Reason: at an address that gets another thing, one operation cannot say both the deletion and the making. A field that was written and is then no longer managed keeps the written value at the service, and the difference of the two states does not hold that value.
+- Rejected: an operation that writes a value and stops managing it. It would be a form that no migration has, for a case that is rare.
+- Cost: a thing that changes on both sides of such a place gets two operations, and a folder in which every migration divides takes time with the square of their count.
+
+### Folding: what is free of each other stands in the order in which the migrations name it
+
+- Reason: the plan of one migration then has the operations of its file, in the order in which they were reviewed.
+- Rejected: the order of the addresses. A plan of one migration would differ from its file.
+
+### Folding: `plan --after` needs no environment
+
+- Reason: the records of an environment need a secret, and a pull request from a fork has none.
+- Cost: an option beside `--env`, and a person says which migration is the last one of the environment.
+
 ### Carrying out: the result of each operation is written as it comes
 
 - Reason: a run that was cut is carried on from the first operation without a result, and no operation that ended is sent again.

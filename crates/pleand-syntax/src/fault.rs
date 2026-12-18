@@ -133,6 +133,9 @@ pub enum Expected {
     Else,
     Variant,
     FirstLineOfASnapshot,
+    FirstLineOfAMigration,
+    SecondLineOfAMigration,
+    Operation,
     Address,
     TypeWithItsProvider,
     PlainValue,
@@ -159,6 +162,12 @@ impl fmt::Display for Expected {
             Self::FirstLineOfASnapshot => {
                 formatter.write_str("`snapshot` and the name of the last migration")
             }
+            Self::FirstLineOfAMigration => {
+                formatter.write_str("`migration` and the name of this migration")
+            }
+            Self::SecondLineOfAMigration => formatter
+                .write_str("`after` and the name of the migration before this one, or `nothing`"),
+            Self::Operation => formatter.write_str("`rename`, `create`, `update` or `delete`"),
             Self::Address => formatter.write_str("an address, such as `shop.tops`"),
             Self::TypeWithItsProvider => {
                 formatter.write_str("a type with its provider, such as `cafe24::Product`")

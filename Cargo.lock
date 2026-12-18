@@ -71,6 +71,7 @@ dependencies = [
  "pleand-state",
  "pleand-syntax",
  "pleand-types",
+ "sha2",
 ]
 
 [[package]]

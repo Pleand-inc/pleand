@@ -33,6 +33,5 @@ This is the state on 2026-12-18.
 ## Decided while building
 
 - The fields and the types of the things of each provider, and the field by which a provider finds a thing that it made.
-- The table of the operations that fold into one, operation by operation.
 - The tables of the records.
 - The width at which the formatter breaks a line.

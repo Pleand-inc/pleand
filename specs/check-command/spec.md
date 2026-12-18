@@ -173,12 +173,12 @@ When nothing has a fault, the command prints one line on the standard output wit
 
 ### Requirement: Another command line prints the usage and ends with 2
 
-`pleand` without a command, with a command that it does not know, with more than one argument after `check`, or with an argument after `check` that starts with `-`, prints on the error output the commands that it has, and ends with 2. What `generate` refuses is in the spec `generate-command`.
+`pleand` without a command, with a command that it does not know, with more than one argument after `check`, or with an argument after `check` that starts with `-`, prints on the error output the commands that it has, and ends with 2. What `generate` refuses is in the spec `generate-command`, and what `plan` refuses in the spec `plan-command`.
 
 #### Scenario: No command
 
 - **WHEN** `pleand` runs without an argument
-- **THEN** it prints the usage on the error output, which names `check` and `generate`, and ends with 2
+- **THEN** it prints the usage on the error output, which names `check`, `generate` and `plan`, and ends with 2
 
 #### Scenario: An unknown command
 

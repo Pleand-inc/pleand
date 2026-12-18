@@ -13,3 +13,12 @@ resolver = "2"
 
 [profile.dev.package.pleand-evaluation]
 opt-level = 3
+
+[profile.dev.package.pleand-migrations]
+opt-level = 3
+
+[profile.dev.package.pleand-syntax]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3

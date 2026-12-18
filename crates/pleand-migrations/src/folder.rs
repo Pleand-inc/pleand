@@ -5,6 +5,7 @@ use pleand_state::{Address, Thing};
 use pleand_syntax::{Placed, Span};
 
 use crate::difference::Difference;
+use crate::misfit::Misfit;
 use crate::operation::Migration;
 use crate::snapshot::{things_in, written_snapshot, SNAPSHOT};
 use crate::sum::{written_sum, Line, Sum, SUM};
@@ -18,7 +19,7 @@ pub struct MigrationFile {
 impl MigrationFile {
     pub const ENDING: &'static str = ".migration";
 
-    fn path(name: &str) -> String {
+    pub(crate) fn path(name: &str) -> String {
         format!("{name}{}", Self::ENDING)
     }
 }
@@ -28,6 +29,21 @@ pub struct Folder {
     pub migrations: Vec<MigrationFile>,
     pub snapshot: Option<Vec<u8>>,
     pub sum: Option<Vec<u8>>,
+}
+
+impl Folder {
+    #[must_use]
+    pub fn bytes_of(&self, file: &str) -> &[u8] {
+        let name = file.strip_suffix(MigrationFile::ENDING);
+        let migration = self
+            .migrations
+            .iter()
+            .find(|migration| Some(migration.name.as_str()) == name);
+        match migration {
+            Some(migration) => &migration.bytes,
+            None => self.snapshot.as_deref().unwrap_or_default(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,7 +57,11 @@ pub enum Problem {
     Missing,
     NotInTheSum,
     NotAsItWasWritten,
-    TextOfTheSnapshot(pleand_syntax::Fault),
+    Text(pleand_syntax::Fault),
+    OtherName { named: String, span: Span },
+    AfterAnother { before: String, span: Span },
+    DoesNotFit { misfit: Box<Misfit>, span: Span },
+    NotWhatTheMigrationsGive { address: Address },
     StateAfterAnotherMigration { named: String, span: Span },
     AddressTwice { address: Address, span: Span },
     ReferenceToNothing { address: Address, span: Span },
@@ -64,7 +84,22 @@ impl fmt::Display for FaultOfTheFolder {
                 formatter,
                 "the file is not as `pleand generate` wrote it. {WHAT_A_PERSON_DOES}"
             ),
-            Problem::TextOfTheSnapshot(fault) => write!(formatter, "{fault}"),
+            Problem::Text(fault) => write!(formatter, "{fault}"),
+            Problem::OtherName { named, .. } => {
+                write!(formatter, "`{named}` is not the name of this file")
+            }
+            Problem::AfterAnother { before, .. } => write!(
+                formatter,
+                "the migration before this one in the folder is `{before}`"
+            ),
+            Problem::DoesNotFit { misfit, .. } => write!(
+                formatter,
+                "the operation does not fit the ones before it: {misfit}"
+            ),
+            Problem::NotWhatTheMigrationsGive { address } => write!(
+                formatter,
+                "the migrations give another state at `{address}`"
+            ),
             Problem::StateAfterAnotherMigration { named, .. } => {
                 write!(formatter, "`{named}` is not the last migration")
             }
@@ -81,9 +116,15 @@ impl fmt::Display for FaultOfTheFolder {
 impl Placed for FaultOfTheFolder {
     fn span(&self) -> Option<Span> {
         match &self.problem {
-            Problem::Missing | Problem::NotInTheSum | Problem::NotAsItWasWritten => None,
-            Problem::TextOfTheSnapshot(fault) => fault.span(),
-            Problem::StateAfterAnotherMigration { span, .. }
+            Problem::Missing
+            | Problem::NotInTheSum
+            | Problem::NotAsItWasWritten
+            | Problem::NotWhatTheMigrationsGive { .. } => None,
+            Problem::Text(fault) => fault.span(),
+            Problem::OtherName { span, .. }
+            | Problem::AfterAnother { span, .. }
+            | Problem::DoesNotFit { span, .. }
+            | Problem::StateAfterAnotherMigration { span, .. }
             | Problem::AddressTwice { span, .. }
             | Problem::ReferenceToNothing { span, .. } => Some(*span),
         }
@@ -190,6 +231,14 @@ impl History {
     #[must_use]
     pub fn count_of_the_migrations(&self) -> usize {
         self.migrations.len()
+    }
+
+    pub(crate) fn names_of_the_migrations(&self) -> impl Iterator<Item = &str> {
+        self.migrations.iter().map(|line| line.name.as_str())
+    }
+
+    pub(crate) fn things(&self) -> &[Thing] {
+        &self.things
     }
 
     #[must_use]
