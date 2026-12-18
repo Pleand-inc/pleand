@@ -12,7 +12,7 @@
 - `pleand check` ends with 1 and that one fault for a row of any length.
 - `docs/language.md` says that a row counts in the limit.
 - A file that passes the check today and holds a row of more than 256 parts is refused. `examples/shop` holds none.
-- Not in this change: a limit on the length of a line that a printed fault shows, a limit on the size of a file, the time that the check of names takes on a file of many items, and the depth to which the search for a circle of names descends.
+- Not in this change: a limit on the length of a line that a printed fault shows, a limit on the size of a file, and the time that the check of names takes on a file of many items.
 
 ## Capabilities
 

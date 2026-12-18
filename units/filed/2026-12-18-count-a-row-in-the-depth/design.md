@@ -33,7 +33,7 @@ Other files that were run the same day, each with 200,000 parts, in the build wi
 | 200,000 lines `let aN = 1` | passed, after 230 s |
 
 - The time of the check of names grows with the square of the count of the items at the top of a file: 40,000 `let` lines took 15 s without optimization and 1.1 s with it, and a list of 40,000 names in one `let` took 0.1 s.
-- The search for a circle of names descends once for each name of a chain, by a reading of `crates/pleand-names/src/circles.rs`. A chain of `let` lines that each name the next passed with 120,000 lines without optimization and with 200,000 with it.
+- By a reading of `crates/pleand-names/src/circles.rs`, two places of the search for a circle of names take that time: for each item, the list of the values at the top of the file is read from its start to see whether its name is there, and for each group that the search gives, the list of every use of a name. The search itself keeps its path in a list and calls no function of its own, so the length of a chain of names adds nothing to the stack. A chain of `let` lines that each name the next passed with 120,000 lines without optimization and with 200,000 with it.
 
 Not looked at: Linux and Windows, the depth at which each later step would overflow, and a chain of names longer than those two runs.
 
@@ -50,7 +50,7 @@ The unit decides at the level of code. It has no screen.
 
 - A drop and a walk that do not descend.
 - A limit on the length of the line that a printed fault shows.
-- The time of the check of names on a file of many items, and the depth of the search for a circle of names. Each is a fault of another kind than the depth of a tree, and gets a unit of its own.
+- The time of the check of names on a file of many items. It is a fault of another kind than the depth of a tree.
 
 ## Decisions
 
