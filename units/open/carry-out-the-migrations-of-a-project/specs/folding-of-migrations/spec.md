@@ -16,6 +16,11 @@ A run that was cut leaves things that have the state of the end of its step whil
 - **WHEN** a step changes the `price` of two products from `1` to `2`, the first was changed before the cut, and a further migration changes both from `2` to `3`
 - **THEN** there is one step, that changes the first from `2` to `3` and the second from `1` to `3`
 
+#### Scenario: A thing that is ahead of where folding divides
+
+- **WHEN** folding divides after the second migration, and the records hold a product that the third one makes, as made
+- **THEN** the step goes up to the third migration, and does not make the product again
+
 #### Scenario: Every short history of small states with cuts
 
 - **WHEN** each history of the scenario "Every short history of small states" is carried out with a cut after each number of operations up to three and with each number of its migrations in the folder, the histories of two migrations with a second cut of the same kind, and then to its end

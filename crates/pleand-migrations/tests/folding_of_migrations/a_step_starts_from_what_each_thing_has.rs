@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use pleand_migrations::Past;
+use pleand_migrations::{MigrationOfTheRecords, Past, ThingOfTheRecords};
 
 use crate::cuts::{End, Environment};
 use crate::families::FAMILIES;
@@ -55,6 +55,45 @@ fn a_migration_that_was_added_after_the_cut() {
             "update shop.b { price: 1 => 3 }"
         ]]
     );
+}
+
+#[test]
+fn a_thing_that_is_ahead_of_where_folding_divides() {
+    let start = Written::with(&[product("a", "price: 1")]);
+    let mut environment = Environment::default();
+    environment.run(&start.past(), WITHOUT_A_CUT);
+    let past = start
+        .then(&[product("a", "price: 1, stock: 40")])
+        .then(&[product("a", "price: 1"), product("b", "price: 2")])
+        .past();
+    let divided = environment.steps_in(&past);
+    assert_eq!(divided.len(), 2);
+    let made = divided[1]
+        .operations
+        .iter()
+        .find(|planned| planned.operation.to_string().starts_with("create shop.b"))
+        .unwrap();
+    let after = &divided[1].migrations[0];
+    let mut records = environment.records();
+    for name in divided.iter().flat_map(|step| &step.migrations) {
+        records.migrations.push(MigrationOfTheRecords {
+            name: name.clone(),
+            hash: past.place_and_hash_of(name).unwrap().1.to_owned(),
+            is_carried_out: false,
+        });
+    }
+    records.things.push(ThingOfTheRecords {
+        origin: made.thing.clone(),
+        address: made.address.clone(),
+        after: after.clone(),
+        is_there: true,
+    });
+
+    let steps = past.plan_from(&past.standing_of(&records).unwrap()).steps;
+
+    assert_eq!(steps.len(), 1);
+    assert_eq!(steps[0].migrations.last(), Some(after));
+    assert_eq!(lines_of(&steps[0]), Vec::<String>::new());
 }
 
 fn after_each_cut(environment: &Environment, past: &Past) -> Vec<Environment> {
