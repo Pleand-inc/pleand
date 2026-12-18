@@ -1,6 +1,6 @@
 # The language
 
-What a person writes in `pleand`, what the tool writes, and what each command does. This document states what is to be built. A part that is built has its spec under `specs/`, and where the two differ the spec holds: the reading of [the text of a file](../specs/text-of-a-file/spec.md), what [the names of a project](../specs/names-of-a-project/spec.md) mean, and [`pleand check`](../specs/check-command/spec.md) as far as the text and the names.
+What a person writes in `pleand`, what the tool writes, and what each command does. This document states what is to be built. A part that is built has its spec under `specs/`, and where the two differ the spec holds: the reading of [the text of a file](../specs/text-of-a-file/spec.md), what [the names of a project](../specs/names-of-a-project/spec.md) mean, [the types of a project](../specs/types-of-a-project/spec.md), [the cases of a `match`](../specs/cases-of-a-match/spec.md), and [`pleand check`](../specs/check-command/spec.md) as far as the text, the names and the types.
 
 The sentences that do not change are in the [principles](principles.md), what is in and out is in the [scope](scope.md), and the reasons are in the [decisions](decisions.md). The folder [`examples/shop`](../examples/shop) holds the state file, the environments and the two migrations of this document. The types `Shop`, `Category` and `Product` of its provider are examples, and the provider of cafe24 sets the real ones.
 
@@ -97,7 +97,10 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 - `Price { amount: 8000, ..price }` is `price` with another `amount`.
 - A variant is written alone, such as `S`, when one enum in reach has a variant of that name, and with its enum, such as `Size::S`, when two have. The enums in reach are those of the file, those that a `use` brings in, and the built-in ones: `Option`, and `OnDrift` with `Fail`, `Revert` and `Ignore`.
 - In one `struct` no two fields have one name, in one `enum` no two variants, and in one record no two fields.
-- The parameters and the result of a `fn` carry their types. The type of a `let` and of the parameters between pipes is inferred, and `let price: Int = 9000` writes it.
+- The parameters and the result of a `fn` carry their types. The type of a `let` and of the parameters between pipes is found from the item that holds them, and `let price: Int = 9000` writes it. A type that the item leaves open is to be written: `let sizes = []` is refused, and `let sizes: List<Size> = []` is not. A function between pipes has one type: one that was called with an `Int` takes no `Text` after it.
+- The type of a value is known before a field of it is read. `let amount = |price| price.amount` is refused, and `let amount: fn(Price) -> Int = |price| price.amount` is not.
+- A value of each `struct` and `enum` can be written: `struct Link { next: Option<Link> }` is allowed, and `struct Loop { next: Loop }`, each value of which needs another one, is refused.
+- The type of a value is nested 256 levels deep at most. A `struct` and an `enum` count as one level, whatever they hold.
 - Each expression is checked against its type before anything is evaluated. A value of one type never stands for another: an `Int` is not a `Decimal`, and a `Product` is not a `Category`.
 
 ## Expressions
@@ -109,7 +112,7 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 - `==` and `!=` compare two values of one type that holds no function, no `Secret`, no `Records` and no `Later`. `<`, `<=`, `>` and `>=` compare two `Int`, two `Decimal` or two `Text`. `&&`, `||` and `!` take `Bool`.
 - `{expression}` inside a text takes a `Text`, an `Int`, a `Decimal`, or a value of an enum none of whose variants holds a value, which gives the name of its variant.
 - `if` has an `else`, and both sides have one type: `if size == L { 10000 } else { 9000 }`. Another `if` may follow `else`: `if b { 1 } else if c { 2 } else { 3 }`.
-- `match` covers every case of its value:
+- `match` covers every case of its value, and some value reaches each of its cases. A case after others that take every value it could take is refused.
 
   ```text
   fn fee(shipping: Shipping) -> Int {
@@ -121,6 +124,7 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
   ```
 
 - A case of a `match` starts with a pattern: `_`, which fits any value; a name, which fits any value and names it; an `Int`, with or without `-` before it, a `Text` without an expression in it, or a `Bool`; a variant, by its name or by a path, with a pattern for each value that it holds; a tuple of patterns; and for a list `[]`, `[first, second]` with one pattern for each value, and `[first, ..rest]`, in which `rest` names the list after the first value.
+- The cases of a `match` are compared with each other in 10,000,000 steps at most. A `match` that needs more, such as one over 61 `Bool` whose cases each look at another pair of them, is refused and is to be split.
 - A record between braces that stands in the condition of an `if` or as the value of a `match` is written between parentheses, so that the `{` after the condition opens the block.
 - A block is `let` lines, each ended by `;`, and one last expression, which is its value: `{ let base = 9000; base + fee(shipping) }`. A block stands wherever an expression stands.
 - Parentheses around two expressions or more are a tuple. Parentheses around one expression group it and hold no comma.
@@ -169,7 +173,8 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
   - A required field is written.
   - An optional field that is left out is not managed, whatever its type: the tool does not write it, and the service keeps what it has. An optional field whose type is an `Option` and that is written as `None` is managed, and the service is to hold no value in it.
   - An assigned field, such as the number that a shop gives a product, is never written.
-- Reading an assigned field gives a `Later<T>`: `shirt.number` is the number of the managed thing that is equal to `shirt`, found as a reference is. A `Later` can stand in a field of another thing whose type takes it, and nowhere else: not in a text, not in a comparison, not in an `if` or a `match`, and not in a name of a `manage` block.
+- Reading an optional field gives an `Option<T>`, because the field may have been left out. `shirt.stock` is an `Option<Int>`, and a `match` gives what holds without it.
+- Reading an assigned field gives a `Later<T>`: `shirt.number` is the number of the managed thing that is equal to `shirt`, found as a reference is. A field of another thing takes a `Later` when that is its type. Nothing is computed from one: no text, no comparison, no operator and no `if` takes it, and no pattern but `_` and a name fits it.
 
 ## `manage`
 
@@ -192,7 +197,7 @@ manage shop {
 ## Secrets
 
 - `secret("NAME")` names a secret and holds none. When a command needs the value, it reads the variable `NAME` of the environment of its own process.
-- A `Secret` can stand in a field or in a parameter whose type is `Secret`, and nowhere else. A migration, the snapshot and the records hold the name, and no output holds the value.
+- A `Secret` can be named, handed on and held like any value, as in `let app = secret("CAFE24_APP")`, and nothing shows it or looks into it: no text, no comparison, no operator and no `if` takes it, and no pattern but `_` and a name fits it. A migration, the snapshot and the records hold the name, and no output holds the value.
 
 ## Environments
 
@@ -282,10 +287,12 @@ A command ends with 0 when it did what it was asked and found no fault, and with
 A fault says what was expected, names the file, the line and the column, shows the line, and marks the faulty part. The column counts characters.
 
 ```text
-error: `category` takes a Category, and `shirt` is a Product
+error: this place takes `Category`, and the value is `Product`
  --> main.pleand:9:13
   category: shirt,
             ^^^^^
 ```
 
-`pleand check` gives one fault of the text a file at most, and reads the other files after a fault. When no file has a fault of its text, it gives each fault of a name.
+A part that goes on after its line is marked up to the end of that line. A type is written down to its fourth level, a tuple and the parameters of a function up to the eighth, and `…` stands for the rest.
+
+`pleand check` gives one fault of the text a file at most, and reads the other files after a fault. When no file has a fault of its text, it gives each fault of a name, and when no name has one, each fault of a type. One mistake gives one fault: what follows from a value with a fault is not told.

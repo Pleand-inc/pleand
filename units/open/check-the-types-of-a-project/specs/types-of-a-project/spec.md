@@ -139,7 +139,7 @@ A `let` without a type has the type of its value. A parameter between pipes has 
 
 ### Requirement: An operator takes values of the types that it is for
 
-`+`, `-` and `*` take two `Int` or two `Decimal` and give that type. `-` before a value takes an `Int` or a `Decimal`. `!`, `&&` and `||` take `Bool`. `<`, `<=`, `>` and `>=` take two `Int`, two `Decimal` or two `Text`. The comparisons, `==` and `!=` among them, give a `Bool`. Where the two sides of an operator that takes two values of one type differ, that is its one fault, and it stands at the right side. The fault of a type that an operator does not take stands at the left side, and for `!`, `&&`, `||` and the `-` before a value at the side that has that type.
+`+`, `-` and `*` take two `Int` or two `Decimal` and give that type. `-` before a value takes an `Int` or a `Decimal`. `!`, `&&` and `||` take `Bool`. `<`, `<=`, `>` and `>=` take two `Int`, two `Decimal` or two `Text`. The comparisons, `==` and `!=` among them, give a `Bool`. Where the two sides of an operator that takes two values of one type differ, that is its one fault, and it stands at the right side, or at the part of that side that differs. The fault of a type that an operator does not take stands at the left side, and for `!`, `&&`, `||` and the `-` before a value at the side that has that type.
 
 #### Scenario: Each operator with a type that it takes
 
@@ -163,7 +163,7 @@ A `let` without a type has the type of its value. A parameter between pipes has 
 
 ### Requirement: `==`, `!=` and `contains` compare values that can be compared
 
-They take two values of one type that holds, at any depth, no function, no `Secret`, no `Records` and no `Later`. The assigned fields of a thing are not looked at.
+They take two values of one type that holds, at any depth, no function, no `Secret`, no `Records` and no `Later`. The assigned fields of a thing are not looked at. The fault of a type that cannot be compared stands at the left side, and for `contains` at the list.
 
 #### Scenario: Types that can be compared
 
@@ -327,7 +327,7 @@ A value before a point, a name and arguments is a list. Where its type is open, 
 #### Scenario: An argument that the function does not take
 
 - **WHEN** a file holds `let n = [1, 2]` and one of `let a = n.map(1)`, `let a = n.zip(1)`, `let a = n.contains("1")` and `let a = n.len(1)`
-- **THEN** the check gives one fault: at the argument, with the type that is taken and the one that is given, and for `len` one that says that it takes no argument and one is given
+- **THEN** the check gives one fault: at the argument, with the type that is taken and the one that is given, and for `len` at the call, with the words that it takes no parameter and one is given
 
 #### Scenario: A parameter that a function over a list makes a list
 
@@ -483,9 +483,14 @@ A type in a fault has the form that a file gives it, such as `List<(Text, Produc
 
 ### Requirement: A fault writes a type down to its fourth level
 
-What stands below the fourth level of a type is written as `…`.
+What stands below the fourth level of a type is written as `…`. Of a tuple and of the parameters of a function the first eight are written, and one `…` stands for the others.
 
 #### Scenario: A type of four levels and one of more
 
 - **WHEN** a file holds `let a: Bool = [[[1]]]` and `let b: Bool = [[[[1]]]]`
 - **THEN** the faults name `List<List<List<Int>>>` and `List<List<List<List<…>>>>`
+
+#### Scenario: More than eight parts
+
+- **WHEN** a file holds `let a: Bool = (1, 2, 3, 4, 5, 6, 7, 8)`, `let b: Bool = (1, 2, 3, 4, 5, 6, 7, 8, 9)`, and `let c: Bool = f` with a `fn f` that takes nine parameters of the type `Int` and gives an `Int`
+- **THEN** the faults name `(Int, Int, Int, Int, Int, Int, Int, Int)`, `(Int, Int, Int, Int, Int, Int, Int, Int, …)` and `fn(Int, Int, Int, Int, Int, Int, Int, Int, …) -> Int`

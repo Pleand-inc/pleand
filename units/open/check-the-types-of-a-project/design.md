@@ -46,9 +46,9 @@ The unit decides at the levels of code and of architecture. It has no screen.
 - Cost: `|p| p.amount` bound by a `let` without a type is refused, because the field is read before a use settles `p`. The person writes `let read: fn(Price) -> Int = |p| p.amount`.
 - A function after a point is one over a list, so `|xs| xs.len()` makes `xs` a list and is checked. A field says nothing of the kind: several types may have one of that name.
 
-### An operator asks what it takes when its item ends
+### An operator asks what it takes as soon as the type is known, and when its item ends at the latest
 
-- `+` makes the types of its two sides one, and the question whether that type is an `Int` or a `Decimal` is asked when the item ends. `==`, `<`, `contains` and a text do the same.
+- `+` makes the types of its two sides one. Whether that type is an `Int` or a `Decimal` is asked there when the type is known, and when the item ends when it is still open. `==`, `<`, `contains` and a text do the same.
 - Reason: `|x, y| x + y` is checked without a guess and without a search. Swift tries each meaning of an operator in turn, and its makers name that as a cause of the slow check.
 - Rejected: an `Int` where nothing settles the type. The fault would stand at a later place than the cause.
 
@@ -75,19 +75,33 @@ The unit decides at the levels of code and of architecture. It has no screen.
 - Rejected: a fault when a field that was left out is read. Whether it was left out is known only when the file is evaluated.
 - Cost: `stock: shirt.stock` is refused, because the field takes an `Int` and the value is an `Option<Int>`.
 
-### The check of the cases follows Maranget
+### One search over the cases of a `match` answers both questions, with the matrices of Maranget
 
-- The function that tells whether a row of patterns is useful after the rows before it answers both questions: a `match` misses a value when a row of `_` is useful after all its cases, and a case is never reached when it is not useful after those before it. The variant that returns an example gives the value that is named.
-- Reason: one function answers both, and OCaml, Elm, Roc and rustc rest on it.
-- Rejected: the decision tree of Jacobs, which Gleam uses. It is made to compile a `match`, and the evaluation of this language tries the cases in their order.
+- The cases are the rows of a matrix. The search takes its first column, makes one matrix for each constructor that a row names there and one for the first that none names, and goes on with each. A matrix without a row is a value that no case takes, and the way to it gives the value that the fault names. The first row of a matrix is reached when it takes everything that is left.
+- A matrix is left out when each of its cases was reached before and it can show no missing value. Rows that share an end share its cells, and the search keeps its matrices in a list of its own and not on the stack.
+- Reason: both questions are answered in one pass. A question of its own for each case, as Maranget writes it and as OCaml, Elm, Roc and rustc rest on, compares a `match` of 1,000 variants with itself 1,000 times.
+- Rejected: to keep the decision tree for the evaluation, as Gleam does. The evaluation of this language tries the cases in their order.
 - Cost: the question is NP-complete, and a `match` can be written whose check takes a time that doubles with each column. Maranget found the cost low on ordinary programs.
 
 ### The check of one `match` stops at 10,000,000 rows
 
-- Beyond them the `match` is a fault that asks to split it.
-- Reason: the check is to end for each project that it can read. A count of the rows was made with a script of its own, which goes through the columns from the left: a `match` made to be hard looked at 499,684 rows with 25 columns, at 12,582,876 with 33 and at more than 50,000,000 with 41. One with 40 cases that each have a `true` at another place looked at 820.
-- Rejected: no limit, with the cost told. By the growth of those counts, a `match` of 62 cases then keeps the command from ending in a time that a person waits for.
-- Cost: a `match` that is right and passes the limit is refused. The scenario of 1,000 variants holds the size that has to pass, and the build counts its rows.
+- Beyond them the `match` is a fault that asks to split it. A row counts when it is put into a matrix, and each cell that is made for it counts as one more. A column of lists counts its rows once for each length.
+- The count goes down from the limit in one place, and a step that makes rows stops in its middle when nothing is left of it. One step over 30,000 cases beside a tuple of 30,000 parts would make 900,000,000 cells otherwise.
+- Reason: the check is to end for each project that it can read. The rows were counted in the program:
+
+  | `match` | Rows |
+  | --- | --- |
+  | 1,000 variants, each with a case | 3,000 |
+  | 10,000 variants, each with a case | 30,000 |
+  | 40 cases that each have a `true` at another place of 40 | 3,444 |
+  | Lists of each length from 0 to 399 | 322,004 |
+  | 2,000 pairs with a number at one side and `_` at the other | 2,015,007 |
+  | Pairs of 25 columns, made to double | 975,496 |
+  | Pairs of 33 and of 41 columns, made to double | stopped at 10,000,000 |
+
+  The program that is built for use ended each of those that stop in 0.3 seconds, with 89 MB at most.
+- Rejected: no limit, with the cost told. The rows of the pairs grow more than ten times with eight columns more, so that a `match` of 61 columns keeps the command from ending in a time that a person waits for.
+- Cost: a `match` that is right and passes the limit is refused. A step that makes 10,000,000 cells takes 406 MB before it stops, as 30,000 cases beside a tuple of 30,000 parts do.
 
 ### A case that no value reaches is a fault
 
@@ -97,9 +111,16 @@ The unit decides at the levels of code and of architecture. It has no screen.
 ### Each type is held once, and a type has a depth
 
 - Two types of one form are one entry of a table, so two types are compared by their numbers and a walk looks at each entry once. The depth of a type is kept with it, and a type of more than 256 levels is a fault where it is made.
-- Reason: a type whose written form doubles with each line has one entry a line. The limit on the depth lets each walk descend, as the limit of the reader does for a tree.
+- Reason: a type whose written form doubles with each line has one entry a line.
+- A walk over a type is a loop over a list and no descent, because a type that is still open may grow past the limit before its depth is asked.
 - Rejected: a tree of its own for each type. Two such trees of 100 lines are compared in 2^100 steps.
-- A walk from a `struct` to the types of its fields is no descent of a type, and is written as a loop over a list, because 10,000 types may each hold the next.
+- A walk from a `struct` to the types of its fields is such a loop too, because 10,000 types may each hold the next.
+- An open type that was settled points at what it stands for at the end, and not at the next open type on the way. Without that, 5,000 functions between pipes that each call the one before took 12 seconds in one block, and with it 0.4. No test fails without it: the faults are the same, and a test of the time would hang on the computer that runs it.
+
+### A fault writes a type to its fourth level, and eight parts of a tuple or of a function
+
+- Reason: a fault is one line that a person reads. Four levels alone leave a tuple of 50,000 values with 50,000 names.
+- Rejected: a limit on the characters. It cuts inside a name.
 
 ### A value with a fault has an unknown type that fits each place
 
@@ -112,7 +133,7 @@ The unit decides at the levels of code and of architecture. It has no screen.
 ## Answers to the questions of the levels
 
 - Responsibility: `pleand-types` owns what type a value has and what a place takes. `pleand-names` keeps what a name means, and `pleand` the providers, the order of the checks and the output.
-- Mixed reasons to change: the check of the cases stands in a module of its own, which takes a type and patterns and knows no expression.
+- Mixed reasons to change: the check of the cases stands in a module of its own, which takes patterns and the variants of each `enum` that they name, and knows no expression and no type.
 - External values: none beyond the trees, which the reader checked.
 - The combined path: the scenarios of `check-command` run the program on files with faults of types, and on the example project.
 - Boundaries and dependencies: `pleand` -> `pleand-types` -> `pleand-names` -> `pleand-syntax`. No arrow goes back.

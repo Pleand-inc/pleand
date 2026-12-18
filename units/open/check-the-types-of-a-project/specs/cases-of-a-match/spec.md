@@ -91,3 +91,13 @@ To tell whether the cases take every value, the check compares rows of patterns,
 
 - **WHEN** a file holds an enum of 1,000 variants and a `match` with one case for each
 - **THEN** the check gives no fault
+
+#### Scenario: Many cases beside a long one
+
+- **WHEN** a file holds a `fn` whose parameter is a pair of a tuple of 4,000 `Int` and an `Int`, with a `match` of it that has one case with a number at each place, 4,000 cases such as `(_, 1)` and a last case `_`; or one whose parameter is a `List<Int>`, with one case of 4,000 numbers, 4,000 cases such as `[1]` and a last case `_`
+- **THEN** the check gives that fault, at the parameter after `match`
+
+#### Scenario: Rows that would double after each case was reached
+
+- **WHEN** a file holds the `match` of "A `match` whose rows double" with a last case `_` in the place of its two last cases
+- **THEN** the check gives no fault
