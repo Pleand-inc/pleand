@@ -47,3 +47,18 @@ fn two_faults_in_one_item() {
         assert_one_fault(text, only(text, "div(1, 0)"), &[]);
     }
 }
+
+#[test]
+fn an_item_without_a_fault_after_one_that_holds_two() {
+    for text in [
+        "let a = [div(1, 0), div(2, 0)]\nlet b = 1",
+        "let a = [1, 2].map(|n| div(n, 0) + div(3, 0))\nlet b = [1].map(|n| n)",
+    ] {
+        let first = if text.contains("div(1, 0)") {
+            "div(1, 0)"
+        } else {
+            "div(n, 0)"
+        };
+        assert_one_fault(text, only(text, first), &[]);
+    }
+}

@@ -97,6 +97,10 @@ fn each_value_that_a_function_over_a_list_puts_together_is_a_step() {
     };
     let range = |length| of("1", length);
     assert_eq!(range(10) + 10, range(20));
+    assert_eq!(
+        steps_of("let a = range(0, 10)"),
+        steps_of("let a = range(5, 15)")
+    );
     for value in ["n.zip(n)", "[1].flat_map(|x| n)"] {
         assert_eq!(of(value, 10) + 20, of(value, 20), "{value}");
     }
@@ -133,6 +137,8 @@ fn each_value_that_another_holds_is_counted_before_it_is_made() {
     assert_eq!(range(10) + 10, range(20));
     assert_eq!(of("n.zip(n)", 10) + 40, of("n.zip(n)", 20));
     assert_eq!(of("n.map(|x| x)", 10) + 20, of("n.map(|x| x)", 20));
+    let texts = r#"n.map(|x| "{x}")"#;
+    assert_eq!(of(texts, 10) + 30, of(texts, 20));
     assert_eq!(of("n.map(|x| [x])", 10) + 30, of("n.map(|x| [x])", 20));
 }
 
@@ -168,4 +174,23 @@ fn a_comparison_holds_the_parts_that_wait_and_no_link_that_is_done() {
         values_of_two_chains(next_first, "one == two")
             >= values_of_two_chains(next_first, "1 == 2") + 90
     );
+}
+
+#[test]
+fn one_number_takes_two_steps_and_three_values_while_its_item_is_open() {
+    assert_eq!(steps_of("let a = 1"), 2);
+    assert_eq!(values_of("let a = 1"), 3);
+}
+
+#[test]
+fn a_function_over_a_list_that_waits_is_counted_while_it_waits() {
+    let of = |levels: usize| {
+        values_of(&format!(
+            "struct Tree {{ children: List<Tree> }}
+fn depth(of: Tree) -> Int {{ of.children.map(|child| depth(child)).fold(1, |all, x| all + x) }}
+let tree = range(0, {levels}).fold(Tree {{ children: [] }}, |child, x| Tree {{ children: [child] }})
+let a = depth(tree)"
+        ))
+    };
+    assert_eq!(of(10) + 100, of(20));
 }

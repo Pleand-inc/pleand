@@ -140,13 +140,11 @@ impl Machine {
         let end = self.pop_int()?;
         let first = self.pop_int()?;
         let start = self.values.cells.len();
-        if end > first {
-            let count = usize::try_from(i128::from(end) - i128::from(first))
-                .or(Err(self.too_many_values()))?;
-            self.will_hold(count)?;
-            self.count(count)?;
-            self.values.cells.extend((first..end).map(Value::Int));
-        }
+        let count = usize::try_from(i128::from(end.max(first)) - i128::from(first))
+            .or(Err(self.too_many_values()))?;
+        self.will_hold(count)?;
+        self.count(count)?;
+        self.values.cells.extend((first..end).map(Value::Int));
         Ok(Value::List(Slice {
             start,
             length: self.values.cells.len() - start,

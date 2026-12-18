@@ -50,3 +50,19 @@ fn a_fault_inside_the_item() {
         assert_eq!(messages, ["`div(4, 0)` divides by zero"]);
     }
 }
+
+#[test]
+fn an_item_that_another_item_reads_first() {
+    let prices = "fn half(n: Int) -> Int { div(n, 0) }";
+    assert_faults(
+        &[
+            (MAIN, "let a = b + 1\nlet b = catalog::prices::half(4)"),
+            ("catalog/prices.pleand", prices),
+        ],
+        &[(
+            "catalog/prices.pleand",
+            only(prices, "div(n, 0)"),
+            &["`div(4, 0)`", "`b` in main.pleand"],
+        )],
+    );
+}
