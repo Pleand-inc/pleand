@@ -1,0 +1,18 @@
+#![cfg(test)]
+
+mod helpers;
+
+mod a_file_gives_each_name_at_its_top_once;
+mod a_file_is_a_module_that_its_path_names;
+mod a_lower_case_name_in_an_expression_means_a_name_in_reach;
+mod a_name_in_the_place_of_a_type_means_a_type_in_reach;
+mod a_name_is_not_given_again_where_it_is_in_reach;
+mod a_path_names_a_name_of_a_module_without_a_use;
+mod a_provider_is_a_module_that_the_tool_holds;
+mod an_upper_case_name_in_an_expression_or_in_a_pattern_means_a_variant;
+mod built_in_names_are_in_reach_in_every_file;
+mod no_file_at_the_top_of_a_project_bears_the_name_of_a_provider;
+mod the_files_of_a_project_use_each_other_in_no_circle;
+mod the_names_at_the_top_of_a_file_use_each_other_in_no_circle;
+mod the_names_inside_one_declaration_differ;
+mod use_brings_in_names_at_the_top_of_a_module;

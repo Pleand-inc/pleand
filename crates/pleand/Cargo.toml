@@ -1,0 +1,14 @@
+[package]
+name = "pleand"
+version = "0.1.0"
+edition = "2021"
+description = "Checks the text, the names, the types, the recursion and the values of the pleand files of a project"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+pleand-evaluation = { path = "../pleand-evaluation" }
+pleand-names = { path = "../pleand-names" }
+pleand-recursion = { path = "../pleand-recursion" }
+pleand-syntax = { path = "../pleand-syntax" }
+pleand-types = { path = "../pleand-types" }

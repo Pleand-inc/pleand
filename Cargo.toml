@@ -1,0 +1,13 @@
+[workspace]
+members = [
+  "crates/pleand",
+  "crates/pleand-evaluation",
+  "crates/pleand-names",
+  "crates/pleand-recursion",
+  "crates/pleand-syntax",
+  "crates/pleand-types",
+]
+resolver = "2"
+
+[profile.dev.package.pleand-evaluation]
+opt-level = 3
