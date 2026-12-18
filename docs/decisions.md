@@ -114,13 +114,43 @@ A sentence of those documents without an entry here was written without a decisi
 - Rejected: the state of the service as what the written state is compared with. `generate` would call a service, and a change made outside the tool would come into a migration unseen.
 - Rejected: a replay of every migration at each `generate`. The result is the same file, computed again each time.
 
-### Migrations: `migrations/sum` holds one hash for each migration
+### Migrations: the snapshot is a text in the form of the state
 
-- Reason: a changed migration is found without the records, and two branches of git that each add a migration cannot be merged without a conflict that a person sees.
+- Reason: a person reads a change of the snapshot in git as the change of the state. The lines stand in the order of the addresses, so entries that change places in `main.pleand` change no line.
+- Rejected: JSON. Each value would get a second form, and a migration is read in this one anyway.
 
-### Migrations: a rename is asked, and never guessed
+### Migrations: `migrations/sum` holds a hash for each migration and for the snapshot
+
+- Reason: a changed migration is found without the records, and two branches of git that each add a migration cannot be merged without a conflict that a person sees. The next migration is the difference from the snapshot, so a changed snapshot would give a wrong one without a word.
+- Cost: a person who changes a file and `sum` with it is not found.
+
+### Migrations: the operations are renames, makings, changes and deletions, in this order
+
+- Reason: each reference then names a thing that is there after every operation, and no thing refers to itself through others. A test carries the operations out between each two of 121 small states.
+- Rejected: the changes in the order of the entries. Two categories that change places are then each the parent of the other for a moment.
+- Cost: a thing is made before another one is deleted, and a service may refuse two things with one code.
+
+### Migrations: `generate` asks nothing, and says each answer that it lacks
+
+- Reason: one command line gives one result in a terminal, in a script and on a runner, and it can be kept.
+- Rejected: a question in a terminal, and options elsewhere. Two ways to answer are two things to build, and a person who is asked learns no line for the next run.
+- Cost: a person who renames a thing runs the command twice.
+
+### Migrations: a person says what is a rename, and the tool never guesses
 
 - Reason: a name that is gone and a name that is new are a rename or a deletion with a making, and the written state does not say which. A wrong guess deletes a thing of a service.
+- Rejected: an answer for each two things that are similar. What is similar enough is a guess, and 100 products that were replaced would give 10,000 pairs.
+- Cost: 100 equal things that get another name need 100 options, which the command prints.
+
+### Migrations: an address keeps its type, and a block its provider
+
+- Reason: a thing of another type is a deletion and a making. What referred to the address may refer to it still, and then no order keeps each reference on a thing that is there. Things of the provider before could not be deleted, because no environment names their target any more.
+
+### Migrations: the later of two branches runs `generate` again
+
+- Reason: with the snapshot of the other branch, the difference is what the later branch changes after it.
+- Rejected: a command that puts a migration behind another one. The values before its changes would be wrong where both branches changed one field.
+- Cost: the answers on renames and deletions are given again.
 
 ### Carrying out: the result of each operation is written as it comes
 

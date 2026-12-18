@@ -1,6 +1,7 @@
 mod expressions;
 mod items;
 mod patterns;
+mod snapshot;
 mod types;
 
 use std::mem;

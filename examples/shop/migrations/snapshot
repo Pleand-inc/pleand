@@ -1,0 +1,7 @@
+snapshot 0002_tees
+
+shop.shirt cafe24::Product { code: "SHIRT", name: "기본 셔츠", price: 13000, category: shop.tops }
+shop.tee_L cafe24::Product { code: "TEE-L", name: "티셔츠 L", price: 9000, category: shop.tops }
+shop.tee_M cafe24::Product { code: "TEE-M", name: "티셔츠 M", price: 9000, category: shop.tops }
+shop.tee_S cafe24::Product { code: "TEE-S", name: "티셔츠 S", price: 9000, category: shop.tops }
+shop.tops cafe24::Category { name: "상의" }

@@ -1,13 +1,13 @@
 use std::path::Path;
 
-use crate::helpers::{checked, folder_of_the_test, run, write, PROJECT};
+use crate::helpers::{checked, folder_of_the_test, run, said, write, PROJECT};
 
 #[test]
 fn the_example_project() {
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     assert_eq!(
         run(&repository, &["check", "examples/shop"]),
-        checked("2 files, which manage 5 things")
+        said("checked 2 files, which manage 5 things, and 2 migrations")
     );
 }
 
@@ -26,14 +26,16 @@ fn one_file_and_one_thing_and_two_blocks() {
         &folder,
         &[("project.pleand", project), ("main.pleand", &block("shop"))],
     );
+    run(&folder, &["generate", "--name", "one"]);
     assert_eq!(
         run(&folder, &["check"]),
-        checked("2 files, which manage 1 thing")
+        said("checked 2 files, which manage 1 thing, and 1 migration")
     );
     let two = format!("{}{}", block("shop"), block("other"));
     write(&folder, &[("main.pleand", &two)]);
+    run(&folder, &["generate", "--name", "two"]);
     assert_eq!(
         run(&folder, &["check"]),
-        checked("2 files, which manage 2 things")
+        said("checked 2 files, which manage 2 things, and 2 migrations")
     );
 }

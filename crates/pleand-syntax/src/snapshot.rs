@@ -1,0 +1,56 @@
+use crate::fault::Fault;
+use crate::lexer::tokens_of_plain_values;
+use crate::parser::Parser;
+use crate::tree::{Name, Span};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Snapshot {
+    pub migration: Name,
+    pub things: Vec<WrittenThing>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WrittenThing {
+    pub address: WrittenAddress,
+    pub provider: Name,
+    pub ty: Name,
+    pub fields: Vec<WrittenField>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WrittenAddress {
+    pub target: String,
+    pub name: String,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WrittenField {
+    pub name: String,
+    pub value: WrittenValue,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WrittenValue {
+    Text(String),
+    Int(i64),
+    Secret(String),
+    Reference(WrittenAddress),
+}
+
+pub fn read_snapshot(bytes: &[u8]) -> Result<Snapshot, Fault> {
+    let text = std::str::from_utf8(bytes).map_err(Fault::NotUtf8)?;
+    let mut parser = Parser::new(tokens_of_plain_values(text));
+    let span = parser.first_line_of_a_snapshot()?;
+    let migration = Name {
+        text: text
+            .get(span.start..span.end)
+            .unwrap_or_default()
+            .to_owned(),
+        span,
+    };
+    Ok(Snapshot {
+        migration,
+        things: parser.written_things()?,
+    })
+}

@@ -1,6 +1,6 @@
 # The language
 
-What a person writes in `pleand`, what the tool writes, and what each command does. This document states what is to be built. A part that is built has its spec under `specs/`, and where the two differ the spec holds: the reading of [the text of a file](../specs/text-of-a-file/spec.md), what [the names of a project](../specs/names-of-a-project/spec.md) mean, [the types of a project](../specs/types-of-a-project/spec.md), [the cases of a `match`](../specs/cases-of-a-match/spec.md), [the recursion of a project](../specs/recursion-of-a-project/spec.md), [the values of a project](../specs/values-of-a-project/spec.md), [the references of a project](../specs/references-of-a-project/spec.md), [the environments of a project](../specs/environments-of-a-project/spec.md), and [`pleand check`](../specs/check-command/spec.md) as far as the files that a person writes.
+What a person writes in `pleand`, what the tool writes, and what each command does. This document states what is to be built. A part that is built has its spec under `specs/`, and where the two differ the spec holds: the reading of [the text of a file](../specs/text-of-a-file/spec.md), what [the names of a project](../specs/names-of-a-project/spec.md) mean, [the types of a project](../specs/types-of-a-project/spec.md), [the cases of a `match`](../specs/cases-of-a-match/spec.md), [the recursion of a project](../specs/recursion-of-a-project/spec.md), [the values of a project](../specs/values-of-a-project/spec.md), [the references of a project](../specs/references-of-a-project/spec.md), [the environments of a project](../specs/environments-of-a-project/spec.md), [the migrations of a project](../specs/migrations-of-a-project/spec.md), [the files of migrations](../specs/files-of-migrations/spec.md), [`pleand check`](../specs/check-command/spec.md) and [`pleand generate`](../specs/generate-command/spec.md).
 
 The sentences that do not change are in the [principles](principles.md), what is in and out is in the [scope](scope.md), and the reasons are in the [decisions](decisions.md). The folder [`examples/shop`](../examples/shop) holds the state file, the environments and the two migrations of this document. The types `Shop`, `Category` and `Product` of its provider are examples, and the provider of cafe24 sets the real ones.
 
@@ -14,7 +14,7 @@ migrations/
   0001_first.migration    written by the tool
   0002_tees.migration
   snapshot                the state after the last migration, written by the tool
-  sum                     one hash for each migration, written by the tool
+  sum                     a hash for each migration and for the snapshot, written by the tool
 ```
 
 The folder that holds `project.pleand` is the project. A person changes no file of `migrations/`.
@@ -203,7 +203,7 @@ manage shop {
 
 - `manage <target> { … }` stands in `main.pleand`, once for each target.
 - An entry is a name with a value. `tops` alone stands for `tops: tops`. `..tees` puts in each pair of a `List<(Text, T)>`, and the text of each pair has the form of a name of a value and is no word of the language. A block holds such entries at any place, and as many as it needs.
-- The name of an entry is the address of the thing: `shop.shirt`. No two entries of one block have one name.
+- The name of an entry is the address of the thing: `shop.shirt`. No two entries of one block have one name. Name an entry by what the thing is, such as `tee_S`. When entries are named by their place in a list and one is taken out, each thing after it gets the address of the one before it, and the migration changes all of them.
 - The value of an entry is a thing of the provider of the target, so the things of one block are of one provider.
 - A field that holds another thing, such as `category: tops`, is a reference. The tool finds the entry of the same block that is equal to it: the same type, with equal written fields, where two `Later` are equal when they read the same field of equal things. When no entry is equal, the check fails and names the entry, the field and the thing that was looked for. So that one entry is found, no two entries of one block are equal. Two entries of two blocks may be.
 - The result of a project is its `manage` blocks: for each address, a thing with its written fields. Nothing of a service was read to compute it.
@@ -250,14 +250,34 @@ update shop.shirt { price: 12000 => 13000 }
 ```
 
 - A migration holds only operations of the tool, with plain values. It holds no function and no request of a service.
-- The first line is `migration` and the name of the file without `.migration`: a number of four digits, which counts up from `0001`, `_`, and the name that `--name` gives. The second line is `after` and the migration before it, or `after nothing` in the first migration. Without a `migrations/snapshot`, the state before is empty.
+- The first line is `migration` and the name of the file without `.migration`: a number of four digits, or of more after `9999`, which counts up from `0001`, `_`, and the name that `--name` gives. The second line is `after` and the migration before it, or `after nothing` in the first migration. Without a `migrations/snapshot`, the state before is empty.
 - The operations are `create <address> <type> { fields }`, `update <address> { field: old => new }`, `delete <address> <type> { fields }` and `rename <address> => <address>`. A field that starts or stops being managed has `unmanaged` on one side: `update shop.shirt { stock: unmanaged => 40 }`.
-- A reference is written as an address, such as `shop.tops`, a `Later` as an address with its field, such as `shop.shirt.number`, and a secret as `secret("NAME")`.
-- The operations stand in an order in which each can be carried out: a thing is made before one that refers to it, and deleted after it.
-- When an address is gone and a new address of the same target holds an equal thing, `generate` asks whether the thing was renamed. Yes writes a `rename`, and no writes a `delete` and a `create`. Without a terminal it writes nothing and asks for `--rename old=new` or `--no-rename`.
-- A migration that deletes a thing is written after a person confirmed the deletion, or with `--delete`. An answer on a rename does not confirm it.
+- The fields of a thing stand in the order in which its type has them, whatever the order in the state file. A reference is written as an address, such as `shop.tops`, a `Later` as an address with its field, such as `shop.shirt.number`, and a secret as `secret("NAME")`.
+- The operations stand in an order in which each can be carried out: the renames, what is made, what is changed, and what is deleted. A thing is made after the things that it refers to, changed after the changed ones among them, and deleted after the things that referred to it.
+- An address keeps its type, and a block keeps its provider: a thing of another type gets another name, and things of another provider get a block of another name. After a migration that deleted the thing of an address, the next one may make a thing of any type there.
 - When nothing differs, `generate` writes nothing and says so.
-- `generate` also writes `migrations/snapshot`, the state that the migrations give together, and `migrations/sum`, with one hash for each migration that also covers the migrations before it. A migration that was changed after it was written no longer fits `sum`. Two branches of git that each add a migration both change the last line of `sum`, so git reports their merge as a conflict. How the later branch writes its migration again is [not decided](scope.md#not-decided).
+
+`generate` asks nothing. When it lacks an answer, it writes nothing and prints each answer that it lacks with the option that gives it:
+
+- `--name <name>` names the migration.
+- `--delete` agrees to the deletions.
+- `--rename old=new` says that the thing of an address that is gone has a new address now, and writes a `rename`. An answer is needed for each address that is gone while a new address of the same block holds an equal thing. The option also takes two things of one type that differ, and what differs is an `update` after the `rename`.
+- `--no-rename` says that no other thing has a new address. It writes a `delete` and a `create`, and does not agree to the deletion.
+
+### The snapshot and `sum`
+
+`generate` also writes `migrations/snapshot`, the state that the migrations give together. It names the last migration, and holds one thing a line in the order of the addresses, with the provider before the type:
+
+```text
+snapshot 0001_first
+
+shop.shirt cafe24::Product { code: "SHIRT", name: "기본 셔츠", price: 12000, category: shop.tops }
+shop.tops cafe24::Category { name: "상의" }
+```
+
+`migrations/sum` holds the name and a hash of each migration, and in its last line those of `snapshot`. A hash also covers the line before it, so a file that was changed, taken out or put in no longer fits `sum`. `pleand check` and `pleand generate` then name the first file that does not fit, and a person gives the folder `migrations` the files that git has, and no other migration.
+
+Two branches of git that each add a migration both change the last line of `sum`, so git reports their merge as a conflict. The later branch takes its own migration out, takes `snapshot` and `sum` as the other branch has them, and runs `pleand generate` again. The new migration then holds what the later branch changes after the other one.
 
 ## Carrying out
 
@@ -286,9 +306,9 @@ Here `0003_price` changes the price of `shop.shirt` once more, and the two chang
 
 | Command | What it does | Calls a service |
 | --- | --- | --- |
-| `pleand check` | Checks the text of the files, the types, the recursion, the values, the references and the environments, that each migration fits `sum`, and that `generate` has nothing to write | No |
+| `pleand check` | Checks the text of the files, the types, the recursion, the values, the references and the environments, that the files of `migrations` fit `sum`, and that `generate` has nothing to write | No |
 | `pleand fmt` | Writes each file in the one form of the formatter. `--check` changes nothing and fails on a file that is not in it | No |
-| `pleand generate` | Writes the next migration | No |
+| `pleand generate` | Writes the next migration, or says which answers it lacks | No |
 | `pleand plan --env <name>` | Prints what `migrate` would carry out, and sends no write | Reads |
 | `pleand migrate --env <name>` | Carries out the migrations that the environment lacks | Yes |
 | `pleand drift --env <name>` | Prints each managed field that differs from what was last written, and changes nothing | Reads |
@@ -298,7 +318,7 @@ A command ends with 0 when it did what it was asked and found no fault, and with
 
 ## Faults
 
-A fault says what was expected, names the file, the line and the column, shows the line, and marks the faulty part. The column counts characters.
+A fault says what was expected, names the file, the line and the column, shows the line, and marks the faulty part. The column counts characters. A fault of a whole file or folder names its path alone.
 
 ```text
 error: this place takes `Category`, and the value is `Product`
@@ -309,4 +329,4 @@ error: this place takes `Category`, and the value is `Product`
 
 A part that goes on after its line is marked up to the end of that line. A type is written down to its fourth level, a tuple and the parameters of a function up to the eighth, and `…` stands for the rest.
 
-`pleand check` gives one fault of the text a file at most, and reads the other files after a fault. When no file has a fault of its text, it gives each fault of a name, when no name has one, each fault of a type, when no type has one, each fault of the recursion, when the recursion has none, the faults of the values, and when the values have none, the faults of the references and of the environments. One mistake gives one fault: what follows from a value with a fault is not told, and a thing that many entries refer to and no entry holds is told once. The value of a `let` at the top and of an entry ends at its first fault, and a fault that stands in a function names the `let` or the entry that called it.
+`pleand check` gives one fault of the text a file at most, and reads the other files after a fault. When no file has a fault of its text, it gives each fault of a name, when no name has one, each fault of a type, when no type has one, each fault of the recursion, when the recursion has none, the faults of the values, when the values have none, the faults of the references and of the environments, and when these have none, the first fault of the folder `migrations`, or that no migration holds the state. One mistake gives one fault: what follows from a value with a fault is not told, and a thing that many entries refer to and no entry holds is told once. The value of a `let` at the top and of an entry ends at its first fault, and a fault that stands in a function names the `let` or the entry that called it.

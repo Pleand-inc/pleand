@@ -8,7 +8,7 @@ use crate::held::{thing_of, Held, StoredThing};
 const LONGEST_TEXT: usize = 40;
 const NO_PROVIDER: &str = "a thing is of no provider";
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Address {
     pub target: String,
     pub name: String,
@@ -20,7 +20,7 @@ impl fmt::Display for Address {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum FieldOfAThing {
     Text(String),
     Int(i64),

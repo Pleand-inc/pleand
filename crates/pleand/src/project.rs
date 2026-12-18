@@ -7,7 +7,7 @@ pub const PROJECT_FILE: &str = "project.pleand";
 
 pub const MAIN_FILE: &str = "main.pleand";
 
-const FOLDER_OF_MIGRATIONS: &str = "migrations";
+pub const FOLDER_OF_MIGRATIONS: &str = "migrations";
 
 const ENDING_OF_A_FILE: &[u8] = b".pleand";
 
