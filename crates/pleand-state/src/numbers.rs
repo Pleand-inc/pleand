@@ -1,10 +1,11 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 
-use pleand_evaluation::{Value, Values};
+use pleand_evaluation::Values;
 
-pub(crate) const NO_THING: &str = "an entry of a `manage` block holds no thing";
-pub(crate) const NO_FIELD: &str = "a field of a thing holds a value that no thing takes";
+use crate::held::{Held, StoredThing};
+
+const NO_NUMBER: &str = "a thing was not numbered";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Part {
@@ -16,7 +17,7 @@ enum Part {
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Numbers {
-    of_a_place: HashMap<(usize, usize), usize>,
+    given: HashMap<StoredThing, usize>,
 }
 
 fn number<T: Eq + Hash>(numbers: &mut HashMap<T, usize>, of: T) -> usize {
@@ -25,65 +26,49 @@ fn number<T: Eq + Hash>(numbers: &mut HashMap<T, usize>, of: T) -> usize {
 }
 
 impl Numbers {
-    pub(crate) fn of(values: &Values, things: Vec<Value>) -> Result<Self, &'static str> {
+    pub(crate) fn of_the_things(
+        values: &Values,
+        things: Vec<StoredThing>,
+    ) -> Result<Self, &'static str> {
         let mut numbers = Self::default();
         let mut texts = HashMap::new();
         let mut contents = HashMap::new();
         let mut waiting = things;
         while let Some(thing) = waiting.last().copied() {
-            let Value::Record { ty, start } = thing else {
-                return Err(NO_THING);
-            };
-            if numbers.of_a_thing(ty, start).is_some() {
+            if numbers.given.contains_key(&thing) {
                 waiting.pop();
                 continue;
             }
-            let (_, fields) = values.record(ty, start);
+            let fields = thing.fields_in(values)?;
             let before = waiting.len();
             waiting.extend(
                 fields
                     .iter()
-                    .map(|(_, value)| *value)
-                    .filter(|value| numbers.lacks(*value)),
+                    .filter_map(|(_, held)| held.thing())
+                    .filter(|thing| !numbers.given.contains_key(thing)),
             );
             if waiting.len() > before {
                 continue;
             }
             let content = fields
                 .into_iter()
-                .map(|(name, value)| {
-                    let part = match value {
-                        Value::Text(text) => Part::Text(number(&mut texts, values.text(text))),
-                        Value::Secret(name) => Part::Secret(number(&mut texts, values.text(name))),
-                        Value::Int(number) => Part::Int(number),
-                        Value::Record { ty, start } => {
-                            Part::Thing(numbers.of_a_thing(ty, start).ok_or(NO_FIELD)?)
-                        }
-                        Value::Decimal(_)
-                        | Value::Bool(_)
-                        | Value::List(_)
-                        | Value::Tuple(_)
-                        | Value::Variant { .. }
-                        | Value::Function { .. }
-                        | Value::Records(_)
-                        | Value::Later { .. }
-                        | Value::LeftOut => return Err(NO_FIELD),
+                .map(|(name, held)| {
+                    let part = match held {
+                        Held::Text(text) => Part::Text(number(&mut texts, values.text(text))),
+                        Held::Int(number) => Part::Int(number),
+                        Held::Secret(name) => Part::Secret(number(&mut texts, values.text(name))),
+                        Held::Thing(thing) => Part::Thing(numbers.of(thing)?),
                     };
                     Ok((name, part))
                 })
                 .collect::<Result<Vec<_>, _>>()?;
-            let found = number(&mut contents, (ty, content));
-            numbers.of_a_place.insert((ty, start), found);
-            waiting.pop();
+            let found = number(&mut contents, (thing.type_in(values), content));
+            numbers.given.insert(thing, found);
         }
         Ok(numbers)
     }
 
-    pub(crate) fn of_a_thing(&self, ty: usize, start: usize) -> Option<usize> {
-        self.of_a_place.get(&(ty, start)).copied()
-    }
-
-    fn lacks(&self, value: Value) -> bool {
-        matches!(value, Value::Record { ty, start } if self.of_a_thing(ty, start).is_none())
+    pub(crate) fn of(&self, thing: StoredThing) -> Result<usize, &'static str> {
+        self.given.get(&thing).copied().ok_or(NO_NUMBER)
     }
 }

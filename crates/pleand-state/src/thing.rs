@@ -3,7 +3,10 @@ use std::fmt;
 use pleand_evaluation::{Value, Values};
 use pleand_syntax::written_text;
 
+use crate::held::{thing_of, Held, StoredThing};
+
 const LONGEST_TEXT: usize = 40;
+const NO_PROVIDER: &str = "a thing is of no provider";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Address {
@@ -33,16 +36,13 @@ pub struct Thing {
     pub fields: Vec<(String, FieldOfAThing)>,
 }
 
-pub(crate) fn provider_and_type(name: &str) -> (&str, &str) {
-    name.split_once("::").unwrap_or(("", name))
+pub(crate) fn provider_and_type(name: &str) -> Result<(&str, &str), &'static str> {
+    name.split_once("::").ok_or(NO_PROVIDER)
 }
 
-pub(crate) fn provider_of(values: &Values, value: Value) -> String {
-    let Value::Record { ty, start } = value else {
-        return String::new();
-    };
-    let (name, _) = values.record(ty, start);
-    provider_and_type(name).0.to_owned()
+pub(crate) fn provider_of(values: &Values, value: Value) -> Result<&str, &'static str> {
+    let (provider, _) = provider_and_type(thing_of(value)?.type_in(values))?;
+    Ok(provider)
 }
 
 fn shortened(text: &str) -> String {
@@ -53,32 +53,23 @@ fn shortened(text: &str) -> String {
     written_text(&format!("{first}…"))
 }
 
-fn value_in_short(values: &Values, value: Value) -> String {
-    match value {
-        Value::Text(text) => shortened(values.text(text)),
-        Value::Int(number) => number.to_string(),
-        Value::Secret(name) => format!("secret({})", written_text(values.text(name))),
-        Value::Record { ty, start } => {
-            let (name, _) = values.record(ty, start);
-            format!("{} {{ … }}", provider_and_type(name).1)
+fn in_short(values: &Values, held: Held) -> Result<String, &'static str> {
+    Ok(match held {
+        Held::Text(text) => shortened(values.text(text)),
+        Held::Int(number) => number.to_string(),
+        Held::Secret(name) => format!("secret({})", written_text(values.text(name))),
+        Held::Thing(thing) => {
+            format!("{} {{ … }}", provider_and_type(thing.type_in(values))?.1)
         }
-        Value::Decimal(_)
-        | Value::Bool(_)
-        | Value::List(_)
-        | Value::Tuple(_)
-        | Value::Variant { .. }
-        | Value::Function { .. }
-        | Value::Records(_)
-        | Value::Later { .. }
-        | Value::LeftOut => "…".to_owned(),
-    }
+    })
 }
 
-pub(crate) fn thing_in_short(values: &Values, ty: usize, start: usize) -> String {
-    let (name, fields) = values.record(ty, start);
-    let fields: Vec<String> = fields
+pub(crate) fn thing_in_short(values: &Values, thing: StoredThing) -> Result<String, &'static str> {
+    let fields = thing
+        .fields_in(values)?
         .into_iter()
-        .map(|(field, value)| format!(" {field}: {}", value_in_short(values, value)))
-        .collect();
-    format!("{} {{{} }}", provider_and_type(name).1, fields.join(","))
+        .map(|(name, held)| Ok(format!(" {name}: {}", in_short(values, held)?)))
+        .collect::<Result<Vec<_>, _>>()?;
+    let (_, ty) = provider_and_type(thing.type_in(values))?;
+    Ok(format!("{ty} {{{} }}", fields.join(",")))
 }
