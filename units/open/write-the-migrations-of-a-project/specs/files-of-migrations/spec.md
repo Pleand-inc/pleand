@@ -1,0 +1,89 @@
+## Purpose
+
+How the files of the folder `migrations` are written, and how a file that was changed after it was written is found.
+
+## ADDED Requirements
+
+### Requirement: A migration file holds its name, the migration before it and its operations
+
+The first line is `migration` and the name of the file without `.migration`, the second is `after` and the name of the migration before it, or `after nothing`, and the third is empty. Each operation stands on one line. The file ends with an end of line.
+
+#### Scenario: The migrations of the example project
+
+- **WHEN** `examples/shop` is written as it was before its second migration, its migration is written with the name `first`, and then the state of `main.pleand` is, with the name `tees`
+- **THEN** the two files are `examples/shop/migrations/0001_first.migration` and `examples/shop/migrations/0002_tees.migration`, byte for byte
+
+#### Scenario: An operation of each kind
+
+- **WHEN** a migration renames `shop.a` to `shop.b`, makes the category `shop.tops`, changes the `stock` of `shop.b` from nothing managed to `40`, and deletes the category `shop.old`
+- **THEN** its lines after the third are `rename shop.a => shop.b`, `create shop.tops Category { name: "A" }`, `update shop.b { stock: unmanaged => 40 }` and `delete shop.old Category { name: "B" }`
+
+### Requirement: A value is written as a file of the state writes it
+
+A text stands between double quotes with `\{`, `\}`, `\"`, `\\` and `\n` for those characters, a number is written in digits, a secret as `secret("NAME")`, and a reference as the address of its thing. A file holds no value of a secret.
+
+#### Scenario: A value of each kind
+
+- **WHEN** a thing is made with a text that holds `"`, `{`, `}`, `\`, an end of line, a tab and letters of Korean, with the number `-4`, with `secret("KEY")` and with a reference to `shop.tops`
+- **THEN** its line holds each of them in that form, and the thing stands on one line
+
+### Requirement: The number of a migration counts up from `0001`
+
+The name of a file is the number, `_` and the name that the person gave. The number has four digits, and more after `9999`. It is one more than the greatest number in the folder.
+
+#### Scenario: The first, the second and one after 9999
+
+- **WHEN** a migration is written with the name `tees` into a folder without a migration, into one with `0001_first`, and into one whose last migration is `9999_last`
+- **THEN** it is named `0001_tees`, `0002_tees` and `10000_tees`
+
+### Requirement: The snapshot holds the state after the last migration
+
+Its first line is `snapshot` and the name of the last migration, and the second is empty. Each thing stands on one line with its address, its type with the provider, and its written fields, in the order of the addresses. Reading it gives the state that was written.
+
+#### Scenario: The snapshot of the example project
+
+- **WHEN** the second migration of `examples/shop` is written
+- **THEN** the snapshot starts with the lines `snapshot 0002_tees` and an empty one, holds five lines from `shop.shirt cafe24::Product { … }` to `shop.tops cafe24::Category { name: "상의" }`, and is `examples/shop/migrations/snapshot`, byte for byte
+
+#### Scenario: A snapshot that is read back
+
+- **WHEN** a snapshot is written of things that hold a value of each kind, and is read
+- **THEN** the things are the ones that were written
+
+#### Scenario: A snapshot that the tool did not write
+
+- **WHEN** the file `snapshot` holds one of these and `sum` fits it: no first line of a snapshot, a line without an address, a value that is computed, such as `1 + 1`, a reference to an address that the snapshot does not hold, and one address twice
+- **THEN** reading it gives one fault, with its line and its column in `migrations/snapshot`
+
+### Requirement: `sum` holds a hash for each migration and for the snapshot
+
+It has one line for each migration in the order of their numbers, with its name and a hash, and a last line with `snapshot` and a hash. A hash is the SHA-256 of the hash of the line before it, the name and the bytes of the file, written as 64 digits of base 16. An end of line counts the same when it is written as a carriage return and an end of line, as git writes it on Windows.
+
+#### Scenario: The sum of the example project
+
+- **WHEN** the two migrations of `examples/shop` are written
+- **THEN** `sum` has three lines, for `0001_first`, `0002_tees` and `snapshot`, and is `examples/shop/migrations/sum`, byte for byte
+
+#### Scenario: A folder that git wrote on Windows
+
+- **WHEN** each end of line of each file of the folder has a carriage return before it
+- **THEN** the folder is as it was written
+
+### Requirement: A folder that is not as it was written is a fault
+
+Each of these is a fault: a migration or a snapshot whose hash is another one, a migration that `sum` does not name, a migration that `sum` names and that is not there, a folder with a migration and no `sum` or no `snapshot`, and a `sum` that cannot be read. The fault names the first file that does not fit, and no second file is told. It says that a person takes the folder `migrations` back from git and runs `pleand generate` again. Other files in the folder are not looked at. A folder without a migration, without a snapshot and without a `sum` is as one that is not there.
+
+#### Scenario: One change of each kind
+
+- **WHEN** one of these is done to the folder of `examples/shop`: a digit of `0001_first.migration` is changed, a line of `snapshot` is changed, `0002_tees.migration` is taken out, a file `0003_more.migration` is put in, `sum` is taken out, `snapshot` is taken out, a digit of a hash in `sum` is changed, and `sum` is emptied
+- **THEN** each gives one fault, that names the file that does not fit, and for a change of `0001_first.migration` it is that file and not `0002_tees.migration`
+
+#### Scenario: Two branches that each wrote a migration
+
+- **WHEN** one branch wrote `0003_sale.migration`, another wrote `0003_winter.migration`, and the folder holds both, with a `sum` that has the line of each of them
+- **THEN** there is one fault, at the second of the two, and when the folder is as one of the branches has it, the state of both gives the migration `0004` with the operations of the other branch
+
+#### Scenario: A file beside the migrations
+
+- **WHEN** the folder `migrations` holds a file `README.md` and nothing else, and when it stands beside the migrations
+- **THEN** there is no fault
