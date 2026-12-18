@@ -60,12 +60,17 @@ The records hold the thing, the kind of the request and its time until its resul
 
 ### Requirement: A run that loses its records ends
 
-When a write of the records fails, the run sends nothing more and ends. The message holds the reason, the thing and the kind of the last request, and what its answer was.
+When a write of the records fails, the run sends nothing more and ends. The message holds the reason, the thing and the kind of the last request, and what its answer was. Before the first request it holds the reason alone.
 
 #### Scenario: A database that ends the connection after an answer
 
 - **WHEN** the database ends the connection after the service made the third of five things
 - **THEN** the message names that thing and says that the service made it and that the records do not hold it, and the next run finds the thing and makes the other two
+
+#### Scenario: A database that takes no writes
+
+- **WHEN** a run starts in a new environment whose database takes no writes
+- **THEN** it ends with a message that holds the code `25006` of the database, and not with one that names another run
 
 ### Requirement: A request that the service refuses ends the run
 
