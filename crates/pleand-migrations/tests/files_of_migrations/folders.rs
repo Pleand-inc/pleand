@@ -54,14 +54,14 @@ pub fn example_with_the_second_migration(text: &str) -> Folder {
 
 pub fn plan_of(folder: &Folder, after: Option<&str>) -> Plan {
     match Past::of(folder, &history_of(folder)) {
-        Ok(past) => past.plan_after(after).unwrap(),
+        Ok(past) => past.plan_from(&past.standing_after(after).unwrap()),
         Err(fault) => panic!("{folder:?} gave {fault}"),
     }
 }
 
 pub fn fault_of_going_through(folder: &Folder) -> FaultOfTheFolder {
     match Past::of(folder, &history_of(folder)) {
-        Ok(past) => panic!("{folder:?} gave {:?}", past.plan_after(None)),
+        Ok(past) => panic!("{folder:?} gave {:?}", past.name_of_the_last()),
         Err(fault) => fault,
     }
 }

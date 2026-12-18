@@ -46,7 +46,7 @@ fn shown(plan: &Plan) -> String {
     if plan.migrations.is_empty() {
         return NOTHING_TO_CARRY_OUT.to_owned();
     }
-    let operations: Vec<&Operation> = plan.steps.iter().flatten().collect();
+    let operations: Vec<&Operation> = plan.operations().collect();
     let sent = operations.iter().filter(|one| one.is_sent()).count();
     let mut lines = vec![
         format!(
@@ -78,8 +78,8 @@ pub fn planned(command: &PlanAfter, providers: &[Provider]) -> Result<String, St
     let past = Past::of(&comparison.folder, &comparison.history)
         .map_err(|fault| printed_fault(&comparison.folder, &fault))?;
     let after = command.migration.as_deref();
-    match past.plan_after(after) {
-        Some(plan) => Ok(shown(&plan)),
+    match past.standing_after(after) {
+        Some(standing) => Ok(shown(&past.plan_from(&standing))),
         None => Err(no_such_migration(
             after.unwrap_or_default(),
             past.name_of_the_last(),

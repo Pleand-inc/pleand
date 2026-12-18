@@ -25,6 +25,10 @@ impl<T> Timeline<T> {
         self.entries.last().and_then(|(_, value)| value.as_ref())
     }
 
+    pub(crate) fn first_moment(&self) -> Option<usize> {
+        self.entries.first().map(|(since, _)| *since)
+    }
+
     fn count_until(&self, moment: usize) -> usize {
         self.entries.partition_point(|(since, _)| *since <= moment)
     }

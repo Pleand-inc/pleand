@@ -1,22 +1,26 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::folder::{FaultOfTheFolder, Folder, History, MigrationFile, Problem};
-use crate::lives::Lives;
-use crate::operation::{Migration, Operation};
+use crate::folding::{Folded, Folding};
+use crate::lives::{Lives, Value};
+use crate::plan::{FieldOfAPlan, OperationOfAPlan, Origin, Plan, StepOfAPlan};
 use crate::reading::{operations_in, OperationInAFile};
 use crate::snapshot::SNAPSHOT;
-use crate::timeline::Step;
+use crate::standing::{
+    MigrationOfTheRecords, RecordsDoNotFit, RecordsOfAnEnvironment, Standing, ThingOfTheRecords,
+};
+use crate::starts::Starts;
+use crate::sum::Line;
 
-pub struct Past {
-    migrations: Vec<Migration>,
-    lives: Lives,
+struct Entry {
+    line: Line,
+    count_of_the_operations: usize,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Plan {
-    pub migrations: Vec<String>,
-    pub operations_one_by_one: usize,
-    pub steps: Vec<Vec<Operation>>,
+#[derive(Default)]
+pub struct Past {
+    migrations: Vec<Entry>,
+    lives: Lives,
 }
 
 impl Past {
@@ -26,17 +30,14 @@ impl Past {
             .iter()
             .map(|file| (file.name.as_str(), file.bytes.as_slice()))
             .collect();
-        let mut past = Self {
-            migrations: Vec::new(),
-            lives: Lives::default(),
-        };
-        for name in history.names_of_the_migrations() {
+        let mut past = Self::default();
+        for line in history.lines_of_the_migrations() {
             files
-                .get(name)
+                .get(line.name.as_str())
                 .ok_or(Problem::Missing)
-                .and_then(|bytes| past.go_through(name, bytes))
+                .and_then(|bytes| past.go_through(line, bytes))
                 .map_err(|problem| FaultOfTheFolder {
-                    file: MigrationFile::path(name),
+                    file: MigrationFile::path(&line.name),
                     problem,
                 })?;
         }
@@ -49,10 +50,10 @@ impl Past {
         }
     }
 
-    fn go_through(&mut self, name: &str, bytes: &[u8]) -> Result<(), Problem> {
-        let in_the_file = operations_in(bytes, name, self.name_of_the_last())?;
+    fn go_through(&mut self, line: &Line, bytes: &[u8]) -> Result<(), Problem> {
+        let in_the_file = operations_in(bytes, &line.name, self.name_of_the_last())?;
         self.lives.begin_a_migration();
-        let mut operations = Vec::new();
+        let count_of_the_operations = in_the_file.len();
         for OperationInAFile { operation, word } in in_the_file {
             self.lives
                 .carry_out(&operation)
@@ -60,43 +61,216 @@ impl Past {
                     misfit: Box::new(misfit),
                     span: word,
                 })?;
-            operations.push(operation);
         }
-        self.migrations.push(Migration {
-            name: name.to_owned(),
-            operations,
+        self.migrations.push(Entry {
+            line: line.clone(),
+            count_of_the_operations,
         });
         Ok(())
     }
 
-    #[must_use]
-    pub fn name_of_the_last(&self) -> Option<&str> {
-        self.migrations.last().map(|last| last.name.as_str())
+    fn name_after(&self, moment: usize) -> Option<&str> {
+        let entry = self.migrations.get(moment.checked_sub(1)?)?;
+        Some(&entry.line.name)
+    }
+
+    fn moment_after(&self, migration: &str) -> Option<usize> {
+        let mut names = self.migrations.iter().map(|entry| &entry.line.name);
+        Some(names.position(|name| name == migration)? + 1)
     }
 
     #[must_use]
-    pub fn plan_after(&self, migration: Option<&str>) -> Option<Plan> {
+    pub fn name_of_the_last(&self) -> Option<&str> {
+        self.name_after(self.migrations.len())
+    }
+
+    #[must_use]
+    pub fn place_and_hash_of(&self, migration: &str) -> Option<(usize, &str)> {
+        let moment = self.moment_after(migration)?;
+        let entry = self.migrations.get(moment.checked_sub(1)?)?;
+        Some((moment, &entry.line.hash))
+    }
+
+    #[must_use]
+    pub fn standing_after(&self, migration: Option<&str>) -> Option<Standing> {
         let moment = match migration {
-            Some(name) => self.migrations.iter().position(|one| one.name == name)? + 1,
+            Some(name) => self.moment_after(name)?,
             None => 0,
         };
-        let to_carry_out = self.migrations.get(moment..)?;
-        Some(Plan {
-            migrations: to_carry_out.iter().map(|one| one.name.clone()).collect(),
-            operations_one_by_one: to_carry_out.iter().map(|one| one.operations.len()).sum(),
-            steps: self
-                .lives
-                .steps_after(moment)
-                .into_iter()
-                .map(|step| self.operations_in(step))
-                .collect(),
+        Some(Standing {
+            starts: Starts::at(moment),
         })
     }
 
-    fn operations_in(&self, step: Step) -> Vec<Operation> {
-        match self.migrations.get(step.start..step.end) {
-            Some([only]) => only.operations.clone(),
-            Some(_) | None => self.lives.operations_in(step),
+    pub fn standing_of(
+        &self,
+        records: &RecordsOfAnEnvironment,
+    ) -> Result<Standing, RecordsDoNotFit> {
+        self.fits_the_migrations(&records.migrations)?;
+        let carried_out = records
+            .migrations
+            .iter()
+            .take_while(|one| one.is_carried_out);
+        let last = carried_out.count();
+        let mut starts = Starts::at(last);
+        let mut ids = HashSet::new();
+        for thing in &records.things {
+            let (id, after) = self
+                .moment_of(thing, records.migrations.len())
+                .ok_or_else(|| RecordsDoNotFit::NoMigrationMakes {
+                    address: thing.address.clone(),
+                })?;
+            ids.insert(id);
+            self.is_there_as_it_says(thing, (id, after.max(last)))?;
+            if after > last {
+                starts.put_ahead(&self.lives, (id, after));
+            }
         }
+        let address_without_a_row = self
+            .lives
+            .ids_at(last)
+            .find(|id| !ids.contains(id))
+            .and_then(|id| self.lives.life(id)?.addresses.at(last));
+        match address_without_a_row {
+            Some(address) => Err(RecordsDoNotFit::NoRowOf {
+                address: address.clone(),
+            }),
+            None => Ok(Standing { starts }),
+        }
+    }
+
+    fn fits_the_migrations(&self, held: &[MigrationOfTheRecords]) -> Result<(), RecordsDoNotFit> {
+        for (place, held) in held.iter().enumerate() {
+            let migration = held.name.clone();
+            let in_the_folder = self.migrations.get(place).map(|entry| &entry.line);
+            match in_the_folder {
+                Some(line) if line.name == migration => {
+                    if line.hash != held.hash {
+                        return Err(RecordsDoNotFit::OtherText { migration });
+                    }
+                }
+                Some(line) if self.moment_after(&migration).is_some() => {
+                    return Err(RecordsDoNotFit::AfterAnother {
+                        migration,
+                        other: line.name.clone(),
+                    });
+                }
+                Some(_) | None => return Err(RecordsDoNotFit::NotInTheFolder { migration }),
+            }
+        }
+        Ok(())
+    }
+
+    fn moment_of(&self, thing: &ThingOfTheRecords, held: usize) -> Option<(usize, usize)> {
+        let made = self.moment_after(&thing.origin.migration)?;
+        let id = self.lives.id_made_at(&thing.origin.address, made)?;
+        let after = self.moment_after(&thing.after)?;
+        (made <= after && after <= held).then_some((id, after))
+    }
+
+    fn is_there_as_it_says(
+        &self,
+        thing: &ThingOfTheRecords,
+        (id, moment): (usize, usize),
+    ) -> Result<(), RecordsDoNotFit> {
+        let address = thing.address.clone();
+        let after = self.name_after(moment).unwrap_or_default().to_owned();
+        match (thing.is_there, self.lives.is_there(id, moment)) {
+            (true, false) => Err(RecordsDoNotFit::IsGone { address, after }),
+            (false, true) => Err(RecordsDoNotFit::IsThere { address, after }),
+            (true, true) | (false, false) => Ok(()),
+        }
+    }
+
+    #[must_use]
+    pub fn plan_from(&self, standing: &Standing) -> Plan {
+        let to_carry_out = self
+            .migrations
+            .get(standing.starts.common()..)
+            .unwrap_or_default();
+        Plan {
+            migrations: to_carry_out
+                .iter()
+                .map(|entry| entry.line.name.clone())
+                .collect(),
+            operations_one_by_one: to_carry_out
+                .iter()
+                .map(|entry| entry.count_of_the_operations)
+                .sum(),
+            steps: self
+                .lives
+                .foldings_from(&standing.starts)
+                .iter()
+                .map(|folding| self.step_of_a_plan(folding))
+                .collect(),
+        }
+    }
+
+    fn step_of_a_plan(&self, folding: &Folding) -> StepOfAPlan {
+        let migrations = self.migrations.get(folding.starts.common()..folding.end);
+        StepOfAPlan {
+            migrations: migrations
+                .unwrap_or_default()
+                .iter()
+                .map(|entry| entry.line.name.clone())
+                .collect(),
+            operations: folding
+                .operations(&self.lives)
+                .into_iter()
+                .filter_map(|folded| self.operation_of_a_plan(folding, folded))
+                .collect(),
+        }
+    }
+
+    #[must_use]
+    pub fn operation_on(
+        &self,
+        standing: &Standing,
+        (thing, until): (&Origin, &str),
+    ) -> Option<OperationOfAPlan> {
+        let made = self.moment_after(&thing.migration)?;
+        let id = self.lives.id_made_at(&thing.address, made)?;
+        let folding = Folding {
+            starts: standing.starts.clone(),
+            end: self.moment_after(until)?,
+        };
+        self.operation_of_a_plan(&folding, folding.operation_on(&self.lives, id)?)
+    }
+
+    fn origin_of(&self, id: usize) -> Option<Origin> {
+        let moment = self.lives.moment_of_the_making_of(id)?;
+        Some(Origin {
+            migration: self.name_after(moment)?.to_owned(),
+            address: self.lives.life(id)?.addresses.at(moment)?.clone(),
+        })
+    }
+
+    fn operation_of_a_plan(
+        &self,
+        folding: &Folding,
+        Folded { id, operation }: Folded,
+    ) -> Option<OperationOfAPlan> {
+        let life = self.lives.life(id)?;
+        let step = folding.step_of(id);
+        let fields = life
+            .values_in(step)
+            .map(|(name, value)| Some((name.clone(), self.field_of_a_plan(value)?)))
+            .collect::<Option<Vec<_>>>()?;
+        Some(OperationOfAPlan {
+            thing: self.origin_of(id)?,
+            address: life.address_in(step)?.clone(),
+            ty: life.ty.clone(),
+            fields,
+            operation,
+        })
+    }
+
+    fn field_of_a_plan(&self, value: &Value) -> Option<FieldOfAPlan> {
+        Some(match value {
+            Value::Text(text) => FieldOfAPlan::Text(text.clone()),
+            Value::Int(number) => FieldOfAPlan::Int(*number),
+            Value::Secret(name) => FieldOfAPlan::Secret(name.clone()),
+            Value::Thing(id) => FieldOfAPlan::Thing(self.origin_of(*id)?),
+        })
     }
 }

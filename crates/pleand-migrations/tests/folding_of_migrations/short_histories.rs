@@ -1,10 +1,11 @@
 #![cfg(test)]
 
-use pleand_migrations::{Folder, Operation, Rename};
+use pleand_migrations::{Folder, Operation, Past, Rename};
 use pleand_state::{Address, FieldOfAThing, Thing};
 
+use crate::fields::with_the_fields_in_order;
 use crate::helpers::address;
-use crate::histories::{next, plan_after_the_first};
+use crate::histories::{next, operations_of, past_of, plan_after_the_first};
 use crate::service::Service;
 
 type State = Vec<Thing>;
@@ -16,13 +17,12 @@ pub struct Family {
     pub length: usize,
 }
 
-struct History {
-    folder: Folder,
+pub struct History {
+    folders: Vec<Folder>,
     at_the_start: Service,
     one_by_one: Service,
-    operations: Vec<Operation>,
+    migrations: Vec<Vec<Operation>>,
     last: State,
-    length: usize,
 }
 
 fn parent_of(thing: &Thing) -> Option<&Address> {
@@ -74,12 +74,14 @@ impl Family {
         states
     }
 
-    pub fn count_of_the_histories_that_hold(&self) -> usize {
+    pub fn count_of_the_histories_that(&self, hold: fn(&History)) -> usize {
         let states = self.states();
         let counts = std::thread::scope(|scope| {
             let workers: Vec<_> = states
                 .iter()
-                .map(|start| scope.spawn(|| self.hold_from(start, &states)))
+                .map(|start| {
+                    scope.spawn(|| self.count_from(&History::from(start), (&states, hold)))
+                })
                 .collect();
             workers
                 .into_iter()
@@ -89,21 +91,9 @@ impl Family {
         counts.into_iter().sum()
     }
 
-    fn hold_from(&self, start: &State, states: &[State]) -> usize {
-        let history = History {
-            folder: next(&Folder::default(), start.clone(), Vec::new()).folder,
-            at_the_start: Service::with(start),
-            one_by_one: Service::with(start),
-            operations: Vec::new(),
-            last: start.clone(),
-            length: 0,
-        };
-        self.hold_after(&history, states)
-    }
-
-    fn hold_after(&self, history: &History, states: &[State]) -> usize {
-        if history.length == self.length {
-            history.assert_that_folding_gives_the_same();
+    fn count_from(&self, history: &History, (states, hold): (&[State], fn(&History))) -> usize {
+        if history.migrations.len() == self.length {
+            hold(history);
             return 1;
         }
         states
@@ -113,7 +103,7 @@ impl Family {
                     .into_iter()
                     .map(move |renames| (state, renames))
             })
-            .map(|(state, renames)| self.hold_after(&history.with(state, renames), states))
+            .map(|(state, renames)| self.count_from(&history.with(state, renames), (states, hold)))
             .sum()
     }
 }
@@ -148,27 +138,45 @@ fn renames_between(before: &State, after: &State) -> Vec<Vec<Rename>> {
 }
 
 impl History {
-    fn with(&self, state: &State, renames: Vec<Rename>) -> Self {
-        let written = next(&self.folder, state.clone(), renames);
-        let mut one_by_one = self.one_by_one.clone();
-        one_by_one.carry_out(&written.operations);
+    fn from(start: &State) -> Self {
         Self {
-            folder: written.folder,
-            at_the_start: self.at_the_start.clone(),
-            one_by_one,
-            operations: [self.operations.as_slice(), &written.operations].concat(),
-            last: state.clone(),
-            length: self.length + 1,
+            folders: vec![next(&Folder::default(), start.clone(), Vec::new()).folder],
+            at_the_start: Service::with(start),
+            one_by_one: Service::with(start),
+            migrations: Vec::new(),
+            last: start.clone(),
         }
     }
 
-    fn assert_that_folding_gives_the_same(&self) {
-        let mut folded = self.at_the_start.clone();
-        let plan = plan_after_the_first(&self.folder);
-        for step in &plan.steps {
-            folded.carry_out(step);
+    fn folder(&self) -> &Folder {
+        self.folders.last().unwrap()
+    }
+
+    fn with(&self, state: &State, renames: Vec<Rename>) -> Self {
+        let written = next(self.folder(), state.clone(), renames);
+        let mut one_by_one = self.one_by_one.clone();
+        one_by_one.carry_out(&written.operations);
+        Self {
+            folders: [self.folders.as_slice(), &[written.folder]].concat(),
+            at_the_start: self.at_the_start.clone(),
+            one_by_one,
+            migrations: [self.migrations.as_slice(), &[written.operations]].concat(),
+            last: state.clone(),
         }
-        let shown = || format!("{:?} gave {:?}", self.operations, plan.steps);
+    }
+
+    pub fn pasts(&self) -> Vec<Past> {
+        self.folders.iter().map(past_of).collect()
+    }
+
+    pub fn assert_that_folding_gives_the_same(&self) {
+        let mut folded = self.at_the_start.clone();
+        let plan = plan_after_the_first(self.folder());
+        for step in &plan.steps {
+            folded.carry_out(&operations_of(step));
+        }
+        let operations: Vec<Operation> = plan.operations().cloned().collect();
+        let shown = || format!("{:?} gave {operations:?}", self.migrations);
         assert_eq!(folded.shown(), self.one_by_one.shown(), "{}", shown());
         let count_of_the_sent = |operations: &[Operation]| {
             operations
@@ -176,12 +184,32 @@ impl History {
                 .filter(|operation| operation.is_sent())
                 .count()
         };
-        let operations = plan.steps.concat();
-        assert!(operations.len() <= self.operations.len(), "{}", shown());
+        let written = self.migrations.concat();
+        assert!(operations.len() <= written.len(), "{}", shown());
         assert!(
-            count_of_the_sent(&operations) <= count_of_the_sent(&self.operations),
+            count_of_the_sent(&operations) <= count_of_the_sent(&written),
             "{}",
             shown()
         );
+    }
+
+    pub fn assert_that_each_migration_is_a_step(&self) {
+        let pasts = self.pasts();
+        for (pair, written) in pasts.windows(2).zip(&self.migrations) {
+            let [before, past] = pair else {
+                panic!("a window of two pasts");
+            };
+            let standing = past.standing_after(before.name_of_the_last()).unwrap();
+            let in_order = |operations: &[Operation]| -> Vec<Operation> {
+                operations.iter().map(with_the_fields_in_order).collect()
+            };
+            let steps: Vec<Vec<Operation>> = past
+                .plan_from(&standing)
+                .steps
+                .iter()
+                .map(|step| in_order(&operations_of(step)))
+                .collect();
+            assert_eq!(steps, [in_order(written)]);
+        }
     }
 }

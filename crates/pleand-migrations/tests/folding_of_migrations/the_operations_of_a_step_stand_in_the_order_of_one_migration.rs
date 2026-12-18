@@ -1,4 +1,6 @@
+use crate::families::FAMILIES;
 use crate::histories::{category, product, Written};
+use crate::short_histories::History;
 
 #[test]
 fn a_product_that_gets_a_later_category() {
@@ -84,4 +86,13 @@ fn things_that_are_free_of_each_other() {
             "create shop.a Product { price: 1 }"
         ]
     );
+}
+
+#[test]
+fn each_migration_of_the_short_histories_by_itself() {
+    for (family, count) in FAMILIES {
+        let held =
+            family.count_of_the_histories_that(History::assert_that_each_migration_is_a_step);
+        assert_eq!(held, count);
+    }
 }
