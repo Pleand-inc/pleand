@@ -25,7 +25,7 @@ fn result_line(files: usize, things: usize) -> String {
     };
     let of_things = if things == 1 { "thing" } else { "things" };
     format!(
-        "checked the text, the names, the types, the recursion and the values of {files} {of_files} {things} {of_things}; their references and their environments were not checked"
+        "checked the text, the names, the types, the recursion, the values, the references and the environments of {files} {of_files} {things} {of_things}; their migrations were not checked"
     )
 }
 

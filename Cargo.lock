@@ -9,6 +9,7 @@ dependencies = [
  "pleand-evaluation",
  "pleand-names",
  "pleand-recursion",
+ "pleand-state",
  "pleand-syntax",
  "pleand-types",
 ]
@@ -36,6 +37,17 @@ version = "0.1.0"
 dependencies = [
  "pleand-names",
  "pleand-syntax",
+]
+
+[[package]]
+name = "pleand-state"
+version = "0.1.0"
+dependencies = [
+ "pleand-evaluation",
+ "pleand-names",
+ "pleand-recursion",
+ "pleand-syntax",
+ "pleand-types",
 ]
 
 [[package]]

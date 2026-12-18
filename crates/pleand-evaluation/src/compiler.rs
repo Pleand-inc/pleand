@@ -211,9 +211,10 @@ impl Compiler {
         Instruction::Constant(Value::Text(self.program.values.add_text(text)))
     }
 
-    pub(crate) fn block_of(name: &Name, entries: Vec<EntryOfABlock>) -> BlockOfEntries {
+    pub(crate) fn block_of(&self, name: &Name, entries: Vec<EntryOfABlock>) -> BlockOfEntries {
         BlockOfEntries {
             name: name.text.clone(),
+            place: self.place(name.span),
             entries,
         }
     }
