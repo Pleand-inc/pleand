@@ -1,3 +1,5 @@
+use pleand_syntax::Keyword;
+
 use crate::helpers::{assert_fault, assert_fault_at, first, last, span};
 
 #[test]
@@ -59,6 +61,12 @@ fn a_keyword_where_a_name_is_expected() {
             &format!("`{keyword}` is a keyword"),
         );
     }
+}
+
+#[test]
+fn the_keyword_of_a_word() {
+    assert_eq!(Keyword::of("match"), Some(Keyword::Match));
+    assert_eq!(Keyword::of("tees"), None);
 }
 
 #[test]

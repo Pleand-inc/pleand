@@ -1,6 +1,6 @@
 # The language
 
-What a person writes in `pleand`, what the tool writes, and what each command does. This document states what is to be built. A part that is built has its spec under `specs/`, and where the two differ the spec holds: the reading of [the text of a file](../specs/text-of-a-file/spec.md), and [`pleand check`](../specs/check-command/spec.md) as far as that text.
+What a person writes in `pleand`, what the tool writes, and what each command does. This document states what is to be built. A part that is built has its spec under `specs/`, and where the two differ the spec holds: the reading of [the text of a file](../specs/text-of-a-file/spec.md), what [the names of a project](../specs/names-of-a-project/spec.md) mean, and [`pleand check`](../specs/check-command/spec.md) as far as the text and the names.
 
 The sentences that do not change are in the [principles](principles.md), what is in and out is in the [scope](scope.md), and the reasons are in the [decisions](decisions.md). The folder [`examples/shop`](../examples/shop) holds the state file, the environments and the two migrations of this document. The types `Shop`, `Category` and `Product` of its provider are examples, and the provider of cafe24 sets the real ones.
 
@@ -95,7 +95,8 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 - `fn() -> Int` is the type of a function without a parameter.
 - A field of a `struct` whose type is an `Option` may be left out, and is then `None`. What a field that is left out means in a thing is in [Things](#things).
 - `Price { amount: 8000, ..price }` is `price` with another `amount`.
-- A variant is written alone, such as `S`, when one enum in reach has a variant of that name, and with its enum, such as `Size::S`, when two have.
+- A variant is written alone, such as `S`, when one enum in reach has a variant of that name, and with its enum, such as `Size::S`, when two have. The enums in reach are those of the file, those that a `use` brings in, and the built-in ones: `Option`, and `OnDrift` with `Fail`, `Revert` and `Ignore`.
+- In one `struct` no two fields have one name, in one `enum` no two variants, and in one record no two fields.
 - The parameters and the result of a `fn` carry their types. The type of a `let` and of the parameters between pipes is inferred, and `let price: Int = 9000` writes it.
 - Each expression is checked against its type before anything is evaluated. A value of one type never stands for another: an `Int` is not a `Decimal`, and a `Product` is not a `Category`.
 
@@ -127,7 +128,9 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 
 ## Functions
 
-- A function is its parameters and one expression. It changes nothing, and it reads only what is in reach: its parameters, the `let` lines of its blocks, the names at the top of its file and the names that its file brings in with `use`.
+- A function is its parameters and one expression. It changes nothing, and it reads only what is in reach: its parameters, the `let` lines of its blocks that stand before the place, the names that the pattern of a case gives, the names at the top of its file, wherever they stand, the names that its file brings in with `use`, and the built-in names.
+- The built-in names are the types of the table in [Types](#types) and `OnDrift`, their variants, and the functions `div`, `rem`, `round`, `range`, `secret` and `postgres`.
+- A name is not given again where it is in reach: a parameter, a `let` line and a name of a pattern take no name of the top of the file, no built-in name and no name of a block or of a function around them. A file gives each name at its top once.
 - A function may call itself only on a part of one of its parameters that a pattern of a `match` took out of that parameter: the rest of a list, or a value inside a variant.
 
   ```text
@@ -153,6 +156,8 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 
 - Each file is a module, and every name at its top can be used from another file. `catalog/tees.pleand` is the module `catalog::tees`.
 - `use catalog::tees::{tee, tees}` brings names in, and `use catalog::tees::tee` one name. `catalog::tees::tee` names one without a `use`.
+- A `use` and a path name what a `let`, a `fn`, a `struct` or an `enum` gives at the top of a module, or a type of a provider. They name no module, and no name that the module itself brings in. A `use` brings in no variant; a path names one after its enum, as in `catalog::tees::Size::S`.
+- Each part of the path of a file is a name that starts with a lower-case letter: `catalog/my-tees.pleand` is refused.
 - A file below the top of a project is a module whatever its name: `catalog/main.pleand` is the module `catalog::main`, and holds no `manage` block.
 - A provider is a module that the tool holds: `cafe24`, and later `naver`. No file and no folder at the top of a project bears the name of a provider.
 - A circle of files that use each other is refused.
@@ -206,7 +211,8 @@ environment main {
 
 - `project.pleand` holds one `environment` block or more, and nothing else.
 - `records` names the store of the environment, a database of PostgreSQL, with `postgres`, which takes the `Secret` of its address. A store holds the name of its environment, and a command that is given another environment refuses it.
-- `on_drift` is `Fail`, `Revert` or `Ignore`, and `Fail` when it is left out.
+- `on_drift` is `Fail`, `Revert` or `Ignore`, the variants of the built-in type `OnDrift`, and `Fail` when it is left out.
+- No two `environment` blocks have one name, and no two entries of one block.
 - Every other entry is a target, and no target is named `records` or `on_drift`. Each environment names each target that `main.pleand` manages, with the type of target of the same provider.
 - A command calls a target of the environment that it was given, and no other account of any service.
 
@@ -282,4 +288,4 @@ error: `category` takes a Category, and `shirt` is a Product
             ^^^^^
 ```
 
-`pleand check` gives one fault a file at most, and reads the other files after a fault.
+`pleand check` gives one fault of the text a file at most, and reads the other files after a fault. When no file has a fault of its text, it gives each fault of a name.

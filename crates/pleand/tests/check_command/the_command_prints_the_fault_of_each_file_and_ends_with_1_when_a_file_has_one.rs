@@ -1,6 +1,9 @@
 use crate::helpers::{
-    fault_of_the_text_in, faults, folder_of_the_test, run, write, FAULT_OF_THE_TEXT, PROJECT,
+    fault_of_the_text_in, faults, folder_of_the_test, lines, name_not_in_reach, run, write,
+    FAULT_OF_THE_TEXT, PROJECT,
 };
+
+const NAME_THAT_IS_NOT_IN_REACH: &str = "let c = lost\n";
 
 #[test]
 fn two_files_with_a_fault_each() {
@@ -29,8 +32,6 @@ fn the_folder_of_the_project_that_cannot_be_listed() {
     use std::fs::{self, Permissions};
     use std::os::unix::fs::PermissionsExt;
 
-    use crate::helpers::lines;
-
     let folder = folder_of_the_test("the_folder_of_the_project_that_cannot_be_listed");
     let shop = folder.join("shop");
     write(&folder, &[("shop/project.pleand", PROJECT)]);
@@ -53,7 +54,7 @@ fn a_file_and_a_folder_that_cannot_be_read() {
     use std::fs::{self, Permissions};
     use std::os::unix::fs::PermissionsExt;
 
-    use crate::helpers::{lines, MODULE};
+    use crate::helpers::MODULE;
 
     let folder = folder_of_the_test("a_file_and_a_folder_that_cannot_be_read");
     write(
@@ -82,4 +83,104 @@ fn a_file_and_a_folder_that_cannot_be_read() {
             " --> main.pleand",
         ]))
     );
+}
+
+#[test]
+fn faults_of_names_in_two_files() {
+    let folder = folder_of_the_test("faults_of_names_in_two_files");
+    write(
+        &folder,
+        &[
+            ("project.pleand", PROJECT),
+            ("catalog/tees.pleand", "let a = missing\nlet b = gone\n"),
+            ("main.pleand", NAME_THAT_IS_NOT_IN_REACH),
+        ],
+    );
+    assert_eq!(
+        run(&folder, &["check"]),
+        faults(&format!(
+            "{}{}{}",
+            name_not_in_reach("catalog/tees.pleand:1:9", "let a = missing", "missing"),
+            name_not_in_reach("catalog/tees.pleand:2:9", "let b = gone", "gone"),
+            name_not_in_reach("main.pleand:1:9", "let c = lost", "lost"),
+        ))
+    );
+}
+
+#[test]
+fn a_fault_of_a_file_without_a_place_comes_before_its_faults_of_names() {
+    let folder =
+        folder_of_the_test("a_fault_of_a_file_without_a_place_comes_before_its_faults_of_names");
+    write(
+        &folder,
+        &[
+            ("project.pleand", PROJECT),
+            ("catalog/my-tees.pleand", "let a = missing\n"),
+        ],
+    );
+    assert_eq!(
+        run(&folder, &["check"]),
+        faults(&format!(
+            "{}{}",
+            lines(&[
+                "error: a part of the path of a module is a name that starts with a lower-case letter, and is no keyword: `my-tees` is none",
+                " --> catalog/my-tees.pleand",
+            ]),
+            name_not_in_reach("catalog/my-tees.pleand:1:9", "let a = missing", "missing"),
+        ))
+    );
+}
+
+#[test]
+fn a_fault_of_another_kind_keeps_the_names_from_being_checked() {
+    let folder = folder_of_the_test("a_fault_of_another_kind_keeps_the_names_from_being_checked");
+    for (tees, fault) in [
+        (
+            "let a = @\n",
+            lines(&[
+                "error: `@` starts no word",
+                " --> catalog/tees.pleand:1:9",
+                "let a = @",
+                "        ^",
+            ]),
+        ),
+        (
+            "manage shop { }\n",
+            lines(&[
+                "error: a `manage` block stands in `main.pleand` at the top of the project",
+                " --> catalog/tees.pleand:1:1",
+                "manage shop { }",
+                "^^^^^^",
+            ]),
+        ),
+    ] {
+        write(
+            &folder,
+            &[
+                ("project.pleand", PROJECT),
+                ("main.pleand", NAME_THAT_IS_NOT_IN_REACH),
+                ("catalog/tees.pleand", tees),
+            ],
+        );
+        assert_eq!(run(&folder, &["check"]), faults(&fault));
+    }
+    #[cfg(unix)]
+    {
+        use std::fs::{self, Permissions};
+        use std::os::unix::fs::PermissionsExt;
+
+        let tees = folder.join("catalog/tees.pleand");
+        fs::write(&tees, "let a = 1\n").unwrap();
+        fs::set_permissions(&tees, Permissions::from_mode(0o000)).unwrap();
+        let reason = fs::read(&tees).unwrap_err();
+        let checked = run(&folder, &["check"]);
+        fs::set_permissions(&tees, Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(
+            checked,
+            faults(&lines(&[
+                &format!("error: the file could not be read: {reason}"),
+                " --> catalog/tees.pleand",
+            ]))
+        );
+    }
 }

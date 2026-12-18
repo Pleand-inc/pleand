@@ -14,7 +14,13 @@ pub use tree::{
     PatternKind, Record, Span, Struct, TextPart, Type, TypeKind, UnaryOperator, Use, Variant,
 };
 
+fn starts_of_lines(text: &str) -> Vec<usize> {
+    std::iter::once(0)
+        .chain(text.match_indices('\n').map(|(end, _)| end + 1))
+        .collect()
+}
+
 pub fn read(bytes: &[u8]) -> Result<File, Fault> {
     let text = std::str::from_utf8(bytes).map_err(Fault::NotUtf8)?;
-    parser::Parser::new(lexer::tokens_of(text)).file()
+    parser::Parser::new(lexer::tokens_of(text)).file(starts_of_lines(text))
 }

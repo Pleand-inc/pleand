@@ -61,7 +61,7 @@ pub fn checked(files: &str) -> Run {
     Run {
         status: Some(0),
         out: format!(
-            "checked the text of {files}; their types and their references were not checked\n"
+            "checked the text and the names of {files}; their types, their recursion and their references were not checked\n"
         ),
         err: String::new(),
     }
@@ -89,5 +89,15 @@ pub fn fault_of_the_text_in(file: &str) -> String {
         &format!(" --> {file}:1:1"),
         "@",
         "^",
+    ])
+}
+
+pub fn name_not_in_reach(place: &str, line: &str, name: &str) -> String {
+    let start = line.find(name).unwrap();
+    lines(&[
+        &format!("error: no name `{name}` is in reach"),
+        &format!(" --> {place}"),
+        line,
+        &format!("{}{}", " ".repeat(start), "^".repeat(name.len())),
     ])
 }

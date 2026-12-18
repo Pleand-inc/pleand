@@ -46,12 +46,15 @@ impl Parser {
         }
     }
 
-    pub(crate) fn file(mut self) -> Result<File, Fault> {
+    pub(crate) fn file(mut self, starts_of_lines: Vec<usize>) -> Result<File, Fault> {
         let mut items = Vec::new();
         while !self.is(&Kind::End) {
             items.push(self.item()?);
         }
-        Ok(File { items })
+        Ok(File {
+            items,
+            starts_of_lines,
+        })
     }
 
     fn peek(&self) -> &Token {
