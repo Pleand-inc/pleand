@@ -77,6 +77,7 @@ fn a_migration_that_another_run_wrote_meanwhile() {
         .spawn()
         .unwrap();
     let mut pipe = OpenOptions::new().write(true).open(&snapshot).unwrap();
+    fs::remove_file(&snapshot).unwrap();
     write(
         &folder,
         &[("migrations/0002_next.migration", "of another run")],
@@ -90,8 +91,8 @@ fn a_migration_that_another_run_wrote_meanwhile() {
             " --> migrations/0002_next.migration",
         ]))
     );
-    fs::remove_file(&snapshot).unwrap();
     let after = files_of_the_migrations(&folder);
+    assert!(!after.contains_key("snapshot"));
     assert_eq!(after["0002_next.migration"], "of another run");
     assert_eq!(after["sum"], before["sum"]);
 }
