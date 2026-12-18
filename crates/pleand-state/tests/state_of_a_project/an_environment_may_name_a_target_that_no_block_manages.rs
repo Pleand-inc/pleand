@@ -6,6 +6,7 @@ fn a_target_whose_block_was_taken_out() {
     assert_eq!(
         found(&format!("{TOPS}manage shop {{ tops }}"), project)
             .unwrap()
+            .things
             .len(),
         1
     );

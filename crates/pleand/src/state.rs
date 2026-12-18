@@ -7,7 +7,7 @@ use std::thread;
 
 use pleand_evaluation::{Limits, Program};
 use pleand_names::{names_of, ProjectFile};
-use pleand_state::{things_of, Thing};
+use pleand_state::{project_of, Project};
 use pleand_syntax::{printed, read, File, Placed};
 use pleand_types::Provider;
 
@@ -21,7 +21,7 @@ const STACK_OF_A_CHECK: usize = 16 * 1024 * 1024;
 
 pub struct State {
     pub files: usize,
-    pub things: Vec<Thing>,
+    pub project: Project,
 }
 
 struct Text {
@@ -83,11 +83,11 @@ fn each_printed<F: Placed>(
         .collect()
 }
 
-fn things_of_the_files(
+fn project_of_the_files(
     files: &[ProjectFile],
     providers: &[Provider],
     texts: &HashMap<String, Vec<u8>>,
-) -> Result<Vec<Thing>, Vec<String>> {
+) -> Result<Project, Vec<String>> {
     let names = names_of(files, &names_of_the_types(providers))
         .map_err(|faults| each_printed(&faults, |fault| &fault.file, texts))?;
     let of_the_types = pleand_types::faults_of(files, names.clone(), providers);
@@ -101,21 +101,21 @@ fn things_of_the_files(
     let state = Program::of(files, names, providers)
         .evaluated(Limits::OF_A_PROJECT)
         .map_err(|faults| each_printed(&faults, |fault| &fault.file, texts))?;
-    things_of(state, PROJECT_FILE)
+    project_of(state, PROJECT_FILE)
         .map_err(|faults| each_printed(&faults, |fault| &fault.file, texts))
 }
 
-fn things_of_the_texts(
+fn project_of_the_texts(
     texts: Vec<Text>,
     providers: &[Provider],
-) -> io::Result<Result<Vec<Thing>, Vec<String>>> {
+) -> io::Result<Result<Project, Vec<String>>> {
     let mut files = Vec::new();
     let mut bytes = HashMap::new();
     for text in texts {
         bytes.insert(text.file.path.clone(), text.bytes);
         files.push(text.file);
     }
-    on_the_stack_of_a_check(|| things_of_the_files(&files, providers, &bytes))
+    on_the_stack_of_a_check(|| project_of_the_files(&files, providers, &bytes))
 }
 
 pub fn state_of(folder: &Path, providers: &[Provider]) -> Result<State, Stop> {
@@ -135,8 +135,8 @@ pub fn state_of(folder: &Path, providers: &[Provider]) -> Result<State, Stop> {
     if !faults.is_empty() {
         return Err(Stop::Faults(faults));
     }
-    let things = things_of_the_texts(texts, providers)
+    let project = project_of_the_texts(texts, providers)
         .map_err(Stop::NotStarted)?
         .map_err(Stop::Faults)?;
-    Ok(State { files, things })
+    Ok(State { files, project })
 }
