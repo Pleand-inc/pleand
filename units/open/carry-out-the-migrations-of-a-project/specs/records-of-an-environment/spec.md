@@ -114,6 +114,11 @@ The records hold the name and the hash of each migration from the moment when a 
 - **WHEN** the records hold `0001_first` and `0002_tees`, and the folder holds `0001_first`, `0002_price` and `0003_tees`
 - **THEN** the message says that the environment has `0002_tees` and the folder does not
 
+#### Scenario: Records that lack an earlier migration
+
+- **WHEN** the records hold `0002_tees` alone, and the folder holds `0001_first` before it
+- **THEN** the message says that the environment has `0002_tees` and lacks `0001_first`, which stands before it
+
 #### Scenario: A migration that a cut run had begun
 
 - **WHEN** a run was cut in the step of `0002_tees`, and the folder then holds `0002_tees` with other text
@@ -139,7 +144,7 @@ A row of a thing that no migration makes, a thing that the migrations of the rec
 
 #### Scenario: Rows that a person changed
 
-- **WHEN** a person deletes the row of `shop.shirt` from the records, adds a row of a thing that no migration made, or marks `shop.shirt` as gone
+- **WHEN** a person deletes the row of `shop.shirt` from the records, adds a row of a thing that no migration made, gives a row a migration before the one that made its thing or one that the records do not hold, or marks `shop.shirt` as gone, or as there after its deletion
 - **THEN** each is refused with the address of that thing
 
 #### Scenario: A row that the tool did not write so

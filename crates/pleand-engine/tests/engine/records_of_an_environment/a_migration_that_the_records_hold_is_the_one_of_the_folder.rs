@@ -73,6 +73,19 @@ fn a_migration_of_another_branch_that_was_carried_out_first() {
 }
 
 #[test]
+fn records_that_lack_an_earlier_migration() {
+    let setting = environment_with("earlier", &Migrations::of_the_example());
+    setting
+        .database
+        .execute("delete from pleand.migrations where name = '0001_first'");
+
+    assert_eq!(
+        message_of_the_refusal(setting.read(&Migrations::of_the_example())),
+        "the environment has `0002_tees` and lacks `0001_first`, which stands before it in the folder"
+    );
+}
+
+#[test]
 fn a_migration_that_a_cut_run_had_begun() {
     let mut setting = environment_with("begun", &Migrations::first_of_the_example());
     setting.stopped_at(

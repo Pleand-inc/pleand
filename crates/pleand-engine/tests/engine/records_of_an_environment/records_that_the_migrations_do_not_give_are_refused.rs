@@ -23,12 +23,31 @@ fn rows_that_a_person_changed() {
             "update pleand.things set is_there = false where address = 'shop.shirt'",
             "the records say that `shop.shirt` is gone, and after `0002_tees` it is there",
         ),
+        (
+            "update pleand.things set after = '0001_first' where address = 'shop.tee_S'",
+            "the records hold `shop.tee_S`, which none of their migrations makes",
+        ),
+        (
+            "delete from pleand.migrations where name = '0002_tees';
+             delete from pleand.things where address <> 'shop.shirt'",
+            "the records hold `shop.shirt`, which none of their migrations makes",
+        ),
     ];
     for (place, (change, message)) in changes.into_iter().enumerate() {
         let copy = setting.copy(&place.to_string());
         copy.database.execute(change);
         assert_eq!(message_of_the_refusal(copy.read(&migrations)), message);
     }
+
+    let deleted = migrations.then("deleted", &[]);
+    setting.carry_out(&deleted).unwrap();
+    setting
+        .database
+        .execute("update pleand.things set is_there = true where address = 'shop.shirt'");
+    assert_eq!(
+        message_of_the_refusal(setting.read(&deleted)),
+        "the records say that `shop.shirt` is there, and after `0003_deleted` it is gone"
+    );
 }
 
 #[test]
