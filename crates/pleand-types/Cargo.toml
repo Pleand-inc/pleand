@@ -1,0 +1,11 @@
+[package]
+name = "pleand-types"
+version = "0.1.0"
+edition = "2021"
+description = "Finds which type each value in the files of a pleand project has, and gives the faults of the types"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+pleand-names = { path = "../pleand-names" }
+pleand-syntax = { path = "../pleand-syntax" }

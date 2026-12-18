@@ -1,4 +1,6 @@
-use pleand_syntax::{printed, read};
+use std::fmt;
+
+use pleand_syntax::{printed, read, Placed, Span};
 
 fn printed_lines(text: &[u8]) -> Vec<String> {
     let fault = read(text).unwrap_err();
@@ -61,4 +63,40 @@ fn a_line_that_ends_with_a_carriage_return() {
     let lines = printed_lines(b"let a = 1\r\nlet b = @\r\nlet c = 2");
     assert_eq!(lines[1], " --> main.pleand:2:9");
     assert_eq!(lines[2], "let b = @");
+}
+
+struct FaultOfAValue(Span);
+
+impl fmt::Display for FaultOfAValue {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("the value is a list")
+    }
+}
+
+impl Placed for FaultOfAValue {
+    fn span(&self) -> Option<Span> {
+        Some(self.0)
+    }
+}
+
+#[test]
+fn a_part_that_goes_on_after_its_line() {
+    for end in ["\n", "\r\n"] {
+        let text = ["let a: Int = [", "1", "]", ""].join(end);
+        let fault = FaultOfAValue(Span {
+            start: 13,
+            end: text.len() - end.len(),
+        });
+        let shown = printed(&fault, "main.pleand", text.as_bytes());
+        assert_eq!(
+            shown.lines().collect::<Vec<&str>>(),
+            [
+                "error: the value is a list",
+                " --> main.pleand:1:14",
+                "let a: Int = [",
+                &format!("{}^", " ".repeat(13)),
+            ],
+            "with {end:?}"
+        );
+    }
 }

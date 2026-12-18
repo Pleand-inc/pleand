@@ -52,6 +52,7 @@ pub fn printed(fault: &impl Placed, file: &str, bytes: &[u8]) -> String {
     let line = text_between(bytes, start, end);
     let lead = text_between(bytes, start, span.start);
     let part = text_between(bytes, span.start, span.end.min(end));
+    let part = part.strip_suffix('\r').unwrap_or(&part);
     let marks: String = lead
         .chars()
         .map(|character| if character == '\t' { '\t' } else { ' ' })

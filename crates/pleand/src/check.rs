@@ -6,26 +6,31 @@ use std::panic;
 use std::path::Path;
 use std::thread;
 
-use pleand_names::{names_of, ProjectFile, Provider};
+use pleand_names::{names_of, ProjectFile};
 use pleand_syntax::{printed, read, File};
+use pleand_types::{faults_of, Provider};
 
 use crate::fault::Fault;
 use crate::placement::{first_misplaced, Place};
 use crate::project::{self, entries_of, shown, Entry, Found};
+use crate::providers::names_of_the_types;
 
 const STACK_OF_A_CHECK: usize = 16 * 1024 * 1024;
 
 pub enum Failure {
     Project(project::Failure),
-    NamesNotChecked(io::Error),
+    NamesAndTypesNotChecked(io::Error),
 }
 
 impl fmt::Display for Failure {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Project(failure) => write!(formatter, "{failure}"),
-            Self::NamesNotChecked(cause) => {
-                write!(formatter, "error: the names could not be checked: {cause}")
+            Self::NamesAndTypesNotChecked(cause) => {
+                write!(
+                    formatter,
+                    "error: the names and the types could not be checked: {cause}"
+                )
             }
         }
     }
@@ -80,24 +85,27 @@ fn text_of(folder: &Path, entry: Entry) -> Result<Text, String> {
     }
 }
 
-fn faults_of_the_names(texts: Vec<Text>, providers: &[Provider]) -> io::Result<Vec<String>> {
+fn faults_of_the_names_and_the_types(
+    texts: Vec<Text>,
+    providers: &[Provider],
+) -> io::Result<Vec<String>> {
     let mut files = Vec::new();
     let mut bytes = HashMap::new();
     for text in texts {
         bytes.insert(text.file.path.clone(), text.bytes);
         files.push(text.file);
     }
-    let faults = on_the_stack_of_a_check(|| match names_of(&files, providers) {
-        Ok(_) => Vec::new(),
-        Err(faults) => faults,
-    })?;
-    Ok(faults
-        .iter()
-        .map(|fault| {
-            let text = bytes.get(&fault.file).map(Vec::as_slice);
-            printed(fault, &fault.file, text.unwrap_or_default())
-        })
-        .collect())
+    let text_of = |file: &str| bytes.get(file).map_or(&[][..], Vec::as_slice);
+    on_the_stack_of_a_check(|| match names_of(&files, &names_of_the_types(providers)) {
+        Err(faults) => faults
+            .iter()
+            .map(|fault| printed(fault, &fault.file, text_of(&fault.file)))
+            .collect(),
+        Ok(names) => faults_of(&files, names, providers)
+            .iter()
+            .map(|fault| printed(fault, &fault.file, text_of(&fault.file)))
+            .collect(),
+    })
 }
 
 pub fn outcome_of(folder: &Path, providers: &[Provider]) -> Result<Outcome, Failure> {
@@ -115,7 +123,8 @@ pub fn outcome_of(folder: &Path, providers: &[Provider]) -> Result<Outcome, Fail
         }
     }
     if faults.is_empty() {
-        faults = faults_of_the_names(texts, providers).map_err(Failure::NamesNotChecked)?;
+        faults = faults_of_the_names_and_the_types(texts, providers)
+            .map_err(Failure::NamesAndTypesNotChecked)?;
     }
     Ok(Outcome { files, faults })
 }

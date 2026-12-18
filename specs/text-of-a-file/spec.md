@@ -583,7 +583,7 @@ The reader stops at the first place where the text is not what this spec allows,
 
 ### Requirement: A printed fault shows its line and its column
 
-Printed, a fault with offsets is four lines: `error: <message>`; ` --> <file>:<line>:<column>`; the line of the text; and a line that holds, for each character before the faulty part, a space, or a tab where the text holds a tab, and then one `^` for each character of the part, or one `^` when the part holds no character. The line and the column count from 1, and the column counts characters, not bytes. A fault without offsets is the two lines `error: <message>` and ` --> <file>`.
+Printed, a fault with offsets is four lines: `error: <message>`; ` --> <file>:<line>:<column>`; the line of the text; and a line that holds, for each character before the faulty part, a space, or a tab where the text holds a tab, and then one `^` for each character of the part that stands on that line, or one `^` when no character of it does. The end of a line is no character of it. The line and the column count from 1, and the column counts characters, not bytes. A fault without offsets is the two lines `error: <message>` and ` --> <file>`.
 
 #### Scenario: A fault at the end of a line
 
@@ -604,3 +604,8 @@ Printed, a fault with offsets is four lines: `error: <message>`; ` --> <file>:<l
 
 - **WHEN** the file `main.pleand` is not UTF-8
 - **THEN** the printed fault is `error:` with the message, and ` --> main.pleand`
+
+#### Scenario: A part that goes on after its line
+
+- **WHEN** a fault stands at the value of `let a: Int = [`, `1` and `]`, which are the three lines of `main.pleand`, with `\n` or with `\r\n` at the end of each
+- **THEN** the printed fault is four lines, the third is `let a: Int = [`, and the last is 13 spaces and one `^`

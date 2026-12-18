@@ -61,7 +61,7 @@ pub fn checked(files: &str) -> Run {
     Run {
         status: Some(0),
         out: format!(
-            "checked the text and the names of {files}; their types, their recursion and their references were not checked\n"
+            "checked the text, the names and the types of {files}; their recursion, their references and their environments were not checked\n"
         ),
         err: String::new(),
     }

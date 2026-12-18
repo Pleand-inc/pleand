@@ -1,3 +1,8 @@
 [workspace]
-members = ["crates/pleand", "crates/pleand-names", "crates/pleand-syntax"]
+members = [
+  "crates/pleand",
+  "crates/pleand-names",
+  "crates/pleand-syntax",
+  "crates/pleand-types",
+]
 resolver = "2"
