@@ -351,7 +351,15 @@ module carryingOut {
 
   pure def older(time: int): int = if (time < TIME_OF_A_REQUEST) time + 1 else time
 
+  def aClockGoesOn: bool = or {
+    sinceTheWrite < TIME_OF_A_REQUEST,
+    sinceTheRequest < TIME_OF_A_REQUEST,
+    sinceItLeft < TIME_OF_A_REQUEST,
+    RUNS.exists(who => runs.get(who).age < TIME_TO_GO_OUT),
+  }
+
   action tick = all {
+    aClockGoesOn,
     late != NoRequest implies sinceItLeft < TIME_ON_ITS_WAY,
     sinceTheWrite' = older(sinceTheWrite),
     sinceTheRequest' = older(sinceTheRequest),
