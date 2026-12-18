@@ -63,7 +63,7 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 - A file is a row of items, and each item starts with one of `use`, `let`, `fn`, `struct`, `enum`, `manage` and `environment`. A `let` at the top of a file ends where the next item starts.
 - Entries that stand between two signs are separated by commas, and a comma may follow the last entry: the fields of a record and of a `struct`, the variants of an `enum`, the cases of a `match`, the parameters and the arguments of a function, the values of a list and of a tuple, the names of a `use`, the entries of a `manage` and of an `environment` block, the patterns of a variant, of a tuple and of a list, the types between `<` and `>` and between parentheses, and the parameters between pipes.
 - A text stands between double quotes on one line and holds any character of Unicode. `{expression}` inside a text puts a value in, and that expression holds no text of its own. `\{`, `\}`, `\"` and `\\` stand for the character itself and `\n` for an end of line. A `}` that closes no expression, and `\` before another character, are faults.
-- An expression, a pattern or a type is nested 256 levels deep at most.
+- An expression, a pattern or a type is nested 256 levels deep at most. The levels are counted from the value and from the type that an item holds. A part of a row counts as a level: the left side of an operator, and the value before a call, a field or a function over it. So `a + a + …` holds 256 `+` at most, and a longer sum is written as a list that is folded. A block after `else` and the pattern of a case count as a level too.
 
 ## Types
 
