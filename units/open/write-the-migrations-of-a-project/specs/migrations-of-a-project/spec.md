@@ -98,14 +98,18 @@ Each thing that would be deleted is a question until the person agrees to the de
 - **WHEN** a product is gone, an equal one is new, and the person answered that there is no rename and nothing else
 - **THEN** there is one question, on the deletion
 
-### Requirement: An address keeps its type, and a block keeps its provider
+### Requirement: An address keeps its type
 
-A thing whose address stays and whose type is another one, and a thing of another provider than the things of its block in the snapshot, are faults. Each names the address and both types or both providers, and a block gives one fault of the second kind. There are no operations.
+A thing whose address stays and whose type is another one of the same provider is a fault, that names the address and both types. There are no operations.
 
 #### Scenario: A category at the address of a product
 
 - **WHEN** the snapshot holds the product `shop.sale`, and the project manages the category `shop.sale`
 - **THEN** there is one fault, that names `shop.sale`, `Product` and `Category` and says that a thing of another type gets another name
+
+### Requirement: A block keeps its provider
+
+A block whose things are of another provider than its things in the snapshot gives one fault, that names the block and both providers, and no fault of a type. There are no operations.
 
 #### Scenario: Things of another provider in a block
 

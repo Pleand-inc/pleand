@@ -1,28 +1,32 @@
 ## ADDED Requirements
 
-### Requirement: The command checks the migrations of a project whose state has no fault
+### Requirement: The command checks the folder `migrations` of a project whose state has no fault
 
-When neither the references nor the environments have a fault, the command checks the folder `migrations` as the spec `files-of-migrations` says, and prints its fault. When the folder has none, the command compares the state with the snapshot as the spec `migrations-of-a-project` says, and prints each fault of that comparison, or, when the state differs from the snapshot, one fault of the file `migrations/snapshot` that gives the count of each kind of operation and names `pleand generate`. A question that `pleand generate` would have is no fault of its own. A fault of a migration is printed in the form of the others, without a line when it has no place, and the command ends with 1.
+When neither the references nor the environments have a fault, the command checks the folder `migrations` as the spec `files-of-migrations` says. It prints the fault in the form of the others, without a line when it has no place, and ends with 1.
 
 #### Scenario: A migration that was changed by hand
 
 - **WHEN** `pleand check shop` runs in a copy of the example project in which a price in `migrations/0002_tees.migration` was changed
 - **THEN** the command prints one fault of two lines, the second of which is ` --> migrations/0002_tees.migration`, prints nothing on the standard output, and ends with 1
 
+#### Scenario: A fault of a reference keeps the migrations from being checked
+
+- **WHEN** a migration was changed by hand, and `main.pleand` holds an entry that refers to a thing that no entry holds
+- **THEN** the command prints the one fault of `main.pleand`
+
+### Requirement: The command refuses a state that no migration holds
+
+When the folder `migrations` has no fault, the command compares the state with the snapshot as the spec `migrations-of-a-project` says. It prints each fault of that comparison, as a fault of `main.pleand` without a line. When there is none and the state differs from the snapshot, it prints one fault of the file `migrations/snapshot`, that names `pleand generate`. A question that `pleand generate` would have is no fault of its own. The command ends with 1.
+
 #### Scenario: A state that no migration holds
 
 - **WHEN** `pleand check shop` runs in a copy of the example project in which the price of `shirt` was changed and `tops` is named `top_wear` in the block, and in one without the folder `migrations`
-- **THEN** each prints one fault of two lines, with ` --> migrations/snapshot`, that names `pleand generate`, and ends with 1, and the second one says `5 to make`
+- **THEN** each prints one fault of two lines, with ` --> migrations/snapshot`, that names `pleand generate`, and ends with 1
 
 #### Scenario: A thing of another type at an address
 
 - **WHEN** the snapshot of a project holds the product `shop.sale`, and `main.pleand` manages the category `shop.sale`
 - **THEN** the command prints the one fault that names `shop.sale`, `Product` and `Category`, with ` --> main.pleand`, and ends with 1
-
-#### Scenario: A fault of a reference keeps the migrations from being checked
-
-- **WHEN** a migration was changed by hand, and `main.pleand` holds an entry that refers to a thing that no entry holds
-- **THEN** the command prints the one fault of `main.pleand`
 
 ## MODIFIED Requirements
 

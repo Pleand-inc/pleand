@@ -18,14 +18,19 @@ What `pleand generate` takes, what it prints, what it writes and how it ends.
 - **WHEN** `pleand generate --name next --rename shop.a=shop.b --delete` runs in a project with one rename, one thing that is new, two that are changed and one that is gone
 - **THEN** the line says `1 to rename, 1 to make, 2 to change, 1 to delete`
 
+#### Scenario: A branch that writes its migration again
+
+- **WHEN** two branches each wrote a migration `0003`, the state of the project is the one of both, and the folder `migrations` is as one of the branches has it
+- **THEN** `pleand generate --name winter` writes `0004_winter` with the operations of the other branch alone
+
 ### Requirement: When nothing differs the command writes nothing
 
-It says so on one line and ends with 0, whatever answers it was given.
+It says so on one line and ends with 0, with `--name`, `--delete` and `--no-rename` and without them.
 
 #### Scenario: A second run
 
-- **WHEN** `pleand generate --name again` runs after a migration was written and nothing was changed
-- **THEN** the command prints `nothing to write: the migrations hold the state of the project`, no file of the folder `migrations` is changed, and it ends with 0
+- **WHEN** `pleand generate --name again --delete --no-rename` runs after a migration was written and nothing was changed, and then `pleand generate`
+- **THEN** each prints `nothing to write: the migrations hold the state of the project`, changes no file of the folder `migrations`, and ends with 0
 
 ### Requirement: The command asks nothing, and says each answer that it lacks
 
@@ -55,14 +60,18 @@ The command first does what `pleand check` does up to the references and the env
 - **WHEN** `pleand generate --name next` runs in a project whose `main.pleand` has a reference that finds no entry, in one whose first migration was changed by hand, and, with `--rename shop.a=shop.b`, in one where `shop.a` stays
 - **THEN** each prints one fault on the error output, writes nothing, and ends with 1
 
-### Requirement: A run that cannot write says so and leaves a folder that is told
+### Requirement: A file that cannot be read or written is told
 
-A file that the system does not let the command write is told with the reason of the system, and the command ends with 1. The migration is written first, then the snapshot and then `sum`, and a migration that is there is not written over. So a run that was cut leaves a folder that does not fit `sum`, or one without a change.
+The command prints the path and the reason that the system gives, and ends with 1.
 
 #### Scenario: A folder that cannot be written
 
 - **WHEN** the command may not write into the folder `migrations`
 - **THEN** it prints the path and the reason of the system, and ends with 1
+
+### Requirement: A run that was cut leaves a folder that is told, or no change
+
+The migration is written first, then the snapshot and then `sum`. A migration that is there is not written over.
 
 #### Scenario: A run that was cut after the migration
 

@@ -81,7 +81,7 @@ Each of these is a fault: a migration or a snapshot whose hash is another one, a
 #### Scenario: Two branches that each wrote a migration
 
 - **WHEN** one branch wrote `0003_sale.migration`, another wrote `0003_winter.migration`, and the folder holds both, with a `sum` that has the line of each of them
-- **THEN** there is one fault, at the second of the two, and when the folder is as one of the branches has it, the state of both gives the migration `0004` with the operations of the other branch
+- **THEN** there is one fault, at the second of the two
 
 #### Scenario: A file beside the migrations
 

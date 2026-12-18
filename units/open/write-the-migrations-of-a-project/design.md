@@ -102,6 +102,6 @@ The unit decides at the levels of code and of architecture. It has no screen.
 
 ## Risks / Trade-offs
 
-- [Entries that are named by a count] → `range(0, 100).map(|n| ("p_{n}", …))` gives the second product the address of the first when the first is taken out of the list. The migration is right by its rule and changes 99 products and deletes the last. `docs/language.md` says to name an entry by what the thing is, as the example does with its sizes.
+- [Entries that are named by a count] → `range(0, 100).map(|n| ("p_{n}", …))` gives the second product the address of the first when the first is taken out of the list. The migration is right by its rule and changes 99 products and deletes the last. `docs/language.md` gets a sentence that says to name an entry by what the thing is, as the example does with its sizes.
 - [A migration shows each value] → A text of a product stands in the state file, in the migration and in the snapshot. A repository with 100,000 products gets three copies.
 - [A new dependency] → `sha2` and what it depends on come into the program. `Cargo.lock` holds their versions, and `lock:check` refuses another one.
