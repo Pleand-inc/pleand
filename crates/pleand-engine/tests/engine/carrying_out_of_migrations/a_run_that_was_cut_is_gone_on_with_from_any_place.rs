@@ -36,7 +36,7 @@ fn in_two_steps() -> Migrations {
             &[
                 &category("tops", "윗옷"),
                 &product("shirt", "price: 2, category: shop.tops"),
-                "shop.kept cafe24::Product { price: 1 }",
+                "shop.kept cafe24::Product { price: 2 }",
                 &product("coat", "price: 1, category: shop.tops"),
             ],
         ),

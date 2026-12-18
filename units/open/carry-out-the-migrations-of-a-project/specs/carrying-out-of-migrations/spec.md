@@ -135,7 +135,7 @@ Wherever runs stop, also when the folder gets further migrations between them, t
 
 #### Scenario: A program that ends at each place
 
-- **WHEN** runs over a history in which things are made, changed, renamed and deleted in two steps are cut after each write and after each request, and the next run carries out the rest
+- **WHEN** runs over a history in which things are made, changed, renamed and deleted in two steps, and one thing is renamed and changed in the same step, are cut after each write and after each request, and the next run carries out the rest
 - **THEN** the service and the records are each time as after one run without a cut, and each operation whose result was written is sent once
 
 #### Scenario: Every state of the model
