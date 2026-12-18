@@ -67,7 +67,7 @@ Its first line is `snapshot` and the name of the last migration, and the second 
 
 ### Requirement: `sum` holds a hash for each migration and for the snapshot
 
-It has one line for each migration in the order of their numbers, with its name and a hash, and a last line with `snapshot` and a hash. A hash is the SHA-256 of the hash of the line before it, the name and the bytes of the file, written as 64 digits of base 16. An end of line counts the same when it is written as a carriage return and an end of line, as git writes it on Windows.
+It has one line for each migration in the order of their numbers, with its name and a hash, and a last line with `snapshot` and a hash. A hash is the SHA-256 of three parts, written as 64 digits of base 16: the hash of the line before it, which is empty in the first line, with an end of line; the name with an end of line; and the bytes of the file. An end of line counts the same when it is written as a carriage return and an end of line, as git writes it on Windows.
 
 #### Scenario: The sum of the example project
 
@@ -81,11 +81,11 @@ It has one line for each migration in the order of their numbers, with its name 
 
 ### Requirement: A folder that is not as it was written is a fault
 
-Each of these is a fault: a migration or a snapshot whose hash is another one, a migration that `sum` does not name, a migration that `sum` names and that is not there, a migration, a snapshot or a `sum` without the two others, and a `sum` that cannot be read. Each file whose name ends with `.migration` is a migration. The fault names the first file that does not fit, and no second file is told. It says that a person gives the folder `migrations` the files that git has, takes out of it the files that git does not have, and runs `pleand generate` again. Other files in the folder are not looked at. A folder without a migration, without a snapshot and without a `sum` is as one that is not there.
+Each of these is a fault: a migration or a snapshot whose hash is another one, a migration that `sum` does not name, a migration that `sum` names and that is not there, a migration, a snapshot or a `sum` without the two others, and a `sum` that cannot be read or that holds a line more than these. Each file whose name ends with `.migration` is a migration. The fault names the first file that does not fit, and no second file is told. It says that a person gives the folder `migrations` the files that git has, takes out of it the files that git does not have, and runs `pleand generate` again. Other files in the folder are not looked at. A folder without a migration, without a snapshot and without a `sum` is as one that is not there.
 
 #### Scenario: One change of each kind
 
-- **WHEN** one of these is done to the folder of `examples/shop`: a digit of `0001_first.migration` is changed, a line of `snapshot` is changed, `0002_tees.migration` is taken out, a file `0003_more.migration` is put in, a file `draft.migration` is put in, `sum` is taken out, `snapshot` is taken out, a digit of a hash in `sum` is changed, and `sum` is emptied
+- **WHEN** one of these is done to the folder of `examples/shop`: a digit of `0001_first.migration` is changed, a line of `snapshot` is changed, `0002_tees.migration` is taken out, a file `0003_more.migration` is put in, a file `draft.migration` is put in, `sum` is taken out, `snapshot` is taken out, a digit of a hash in `sum` is changed, a line of `sum` is written twice, and `sum` is emptied
 - **THEN** each gives one fault, that names the file that does not fit and what a person does then, and for a change of `0001_first.migration` it is that file and not `0002_tees.migration`
 
 #### Scenario: One file alone

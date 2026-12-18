@@ -1,70 +1,58 @@
 mod check;
 mod command_line;
+mod comparison;
 mod fault;
+mod generate;
+mod migrations;
 mod placement;
 mod project;
 mod providers;
+mod state;
+mod stop;
 
 use std::env;
 use std::ffi::OsString;
 use std::process::ExitCode;
 
-use crate::check::{outcome_of, Failure, Outcome};
-use crate::command_line::folder_to_check;
+use crate::check::checked;
+use crate::command_line::{command_of, Command};
+use crate::generate::generated;
 use crate::providers::providers;
+use crate::stop::Stop;
 
 const STATUS_OF_A_FAULT: u8 = 1;
 
-const STATUS_OF_A_COMMAND_LINE_THAT_CHECKS_NOTHING: u8 = 2;
+const STATUS_OF_A_COMMAND_LINE_THAT_DOES_NOTHING: u8 = 2;
 
-fn result_line(files: usize, things: usize) -> String {
-    let of_files = if files == 1 {
-        "file, which manages"
-    } else {
-        "files, which manage"
-    };
-    let of_things = if things == 1 { "thing" } else { "things" };
-    format!(
-        "checked the text, the names, the types, the recursion, the values, the references and the environments of {files} {of_files} {things} {of_things}; their migrations were not checked"
-    )
-}
-
-fn status_of(outcome: &Outcome) -> ExitCode {
-    match outcome {
-        Outcome::Checked { files, things } => {
-            println!("{}", result_line(*files, *things));
-            ExitCode::SUCCESS
-        }
-        Outcome::Faulty(faults) => {
-            for fault in faults {
-                eprint!("{fault}");
-            }
-            ExitCode::from(STATUS_OF_A_FAULT)
-        }
-    }
-}
-
-fn status_of_a_failure(failure: &Failure) -> u8 {
-    match failure {
-        Failure::Project(_) => STATUS_OF_A_COMMAND_LINE_THAT_CHECKS_NOTHING,
-        Failure::MeaningNotChecked(_) => STATUS_OF_A_FAULT,
+fn status_of(stop: &Stop) -> u8 {
+    match stop {
+        Stop::NoProject(_) => STATUS_OF_A_COMMAND_LINE_THAT_DOES_NOTHING,
+        Stop::NotStarted(_) | Stop::Faults(_) | Stop::AnswersMissing(_) => STATUS_OF_A_FAULT,
     }
 }
 
 fn main() -> ExitCode {
     let arguments: Vec<OsString> = env::args_os().skip(1).collect();
-    let folder = match folder_to_check(&arguments) {
-        Ok(folder) => folder,
+    let command = match command_of(&arguments) {
+        Ok(command) => command,
         Err(failure) => {
             eprint!("{failure}");
-            return ExitCode::from(STATUS_OF_A_COMMAND_LINE_THAT_CHECKS_NOTHING);
+            return ExitCode::from(STATUS_OF_A_COMMAND_LINE_THAT_DOES_NOTHING);
         }
     };
-    match outcome_of(&folder, &providers()) {
-        Ok(outcome) => status_of(&outcome),
-        Err(failure) => {
-            eprintln!("{failure}");
-            ExitCode::from(status_of_a_failure(&failure))
+    let providers = providers();
+    let result = match &command {
+        Command::Check(folder) => checked(folder, &providers),
+        Command::Generate(generate) => generated(generate, &providers),
+    };
+    match result {
+        Ok(line) => {
+            println!("{line}");
+            ExitCode::SUCCESS
+        }
+        Err(stop) => {
+            eprint!("{stop}");
+            ExitCode::from(status_of(&stop))
         }
     }
 }

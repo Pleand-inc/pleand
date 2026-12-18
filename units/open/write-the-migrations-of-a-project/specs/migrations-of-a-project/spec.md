@@ -34,7 +34,7 @@ A field that the state before did not write, or that the written state leaves ou
 
 ### Requirement: The operations stand in an order in which each can be carried out
 
-The renames come first, in the order of the addresses that are gone, and then what is made, what is changed and what is deleted. A thing is made after each thing that it refers to, and changed after each changed thing that it refers to, directly or through others. A thing is deleted after each thing that referred to it was deleted or changed. Things that are free of each other are made and changed in the order of the entries, and deleted in the order of their addresses. After every operation, each reference of a thing that is there names a thing that is there, and no thing refers to itself through others.
+The renames come first, in the order of the addresses that are gone, and then what is made, what is changed and what is deleted. A thing is made after each thing that it refers to, and changed after each changed thing that it refers to, directly or through others. A thing is deleted after each thing that referred to it was deleted or changed. What is made and what is changed is found by going through the things of the project in the order of the entries, each right after those that it refers to. What is deleted is found by going through the things before in the order of their addresses, each right after those that referred to it. After every operation, each reference of a thing that is there names a thing that is there, and no thing refers to itself through others.
 
 #### Scenario: Things that refer to each other
 

@@ -1,0 +1,17 @@
+#![cfg(test)]
+
+#[path = "../helpers/mod.rs"]
+mod helpers;
+
+mod a_block_keeps_its_provider;
+mod a_change_gives_the_value_before_and_the_value_after;
+mod a_deletion_is_written_only_after_a_person_agreed_to_it;
+mod a_person_may_name_a_rename_whose_two_things_differ;
+mod an_address_keeps_its_type;
+mod an_equal_thing_at_a_new_address_is_a_rename_only_when_a_person_says_so;
+mod carried_out;
+mod differences;
+mod small_states;
+mod the_operations_are_found_for_each_project_that_the_checks_before_accept;
+mod the_operations_are_the_difference_between_two_states_by_address;
+mod the_operations_stand_in_an_order_in_which_each_can_be_carried_out;

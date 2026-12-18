@@ -2,6 +2,7 @@ mod fault;
 mod lexer;
 mod parser;
 mod printed;
+mod snapshot;
 mod token;
 mod tree;
 mod written;
@@ -9,6 +10,9 @@ mod written;
 pub use fault::{Expected, Fault, Problem};
 pub use parser::is_the_name_of_a_value;
 pub use printed::{printed, Placed};
+pub use snapshot::{
+    read_snapshot, Snapshot, WrittenAddress, WrittenField, WrittenThing, WrittenValue,
+};
 pub use token::{Keyword, Sign};
 pub use tree::{
     BinaryOperator, Block, Case, Entry, EntryKind, Enum, Environment, Expr, ExprKind, Field, File,

@@ -10,6 +10,9 @@ pub enum Fault {
     Misplaced { misplaced: Misplaced, span: Span },
     FileNotRead(io::Error),
     FolderNotRead(io::Error),
+    FileNotWritten(io::Error),
+    FolderNotMade(io::Error),
+    ChangesInNoMigration,
 }
 
 impl fmt::Display for Fault {
@@ -21,6 +24,15 @@ impl fmt::Display for Fault {
             Self::FolderNotRead(cause) => {
                 write!(formatter, "the folder could not be read: {cause}")
             }
+            Self::FileNotWritten(cause) => {
+                write!(formatter, "the file could not be written: {cause}")
+            }
+            Self::FolderNotMade(cause) => {
+                write!(formatter, "the folder could not be made: {cause}")
+            }
+            Self::ChangesInNoMigration => formatter.write_str(
+                "the project has changes that no migration holds, and `pleand generate` writes them",
+            ),
         }
     }
 }
@@ -30,7 +42,11 @@ impl Placed for Fault {
         match self {
             Self::Text(fault) => fault.span(),
             Self::Misplaced { span, .. } => Some(*span),
-            Self::FileNotRead(_) | Self::FolderNotRead(_) => None,
+            Self::FileNotRead(_)
+            | Self::FolderNotRead(_)
+            | Self::FileNotWritten(_)
+            | Self::FolderNotMade(_)
+            | Self::ChangesInNoMigration => None,
         }
     }
 }
