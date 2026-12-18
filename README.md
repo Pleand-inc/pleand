@@ -4,7 +4,13 @@ A language for the state of external services.
 
 A person writes the state that a service is to have, such as the products of a shop. The tool compares that state with the one it wrote last, writes the difference as a migration file, and carries the file out as calls of the API of the service, with as few calls as give the same result.
 
-Nothing is built yet. The language is settled as a document first:
+Built so far: `pleand check <folder>` reads the text of each `.pleand` file of a project and prints the first fault of each file. It checks no type and no reference yet, and no command calls a service.
+
+```sh
+cargo run --package pleand -- check examples/shop
+```
+
+The language is settled as a document first:
 
 - [The language](docs/language.md): what a person writes, what the tool writes, and what each command does.
 - [Principles](docs/principles.md): the sentences that are kept whatever is built.
@@ -19,6 +25,10 @@ pnpm install
 pnpm run comments:check
 pnpm run workflows:check
 pnpm run specs:check
+pnpm run format:check
+pnpm run lock:check
+pnpm run lint:check
+pnpm run tests:check
 ```
 
 ## License

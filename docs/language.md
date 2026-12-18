@@ -1,6 +1,6 @@
 # The language
 
-What a person writes in `pleand`, what the tool writes, and what each command does. Nothing of it is built on 2026-12-18: this document states what is to be built. A part that is built has its spec under `specs/`, and where the two differ the spec holds.
+What a person writes in `pleand`, what the tool writes, and what each command does. This document states what is to be built. A part that is built has its spec under `specs/`, and where the two differ the spec holds: the reading of [the text of a file](../specs/text-of-a-file/spec.md), and [`pleand check`](../specs/check-command/spec.md) as far as that text.
 
 The sentences that do not change are in the [principles](principles.md), what is in and out is in the [scope](scope.md), and the reasons are in the [decisions](decisions.md). The folder [`examples/shop`](../examples/shop) holds the state file, the environments and the two migrations of this document. The types `Shop`, `Category` and `Product` of its provider are examples, and the provider of cafe24 sets the real ones.
 
@@ -57,12 +57,13 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 
 ## The text of a file
 
-- Spaces and ends of lines separate words and mean nothing else. `//` starts a comment that ends with the line.
-- A name starts with a letter of ASCII or `_`, and goes on with letters of ASCII, digits and `_`. The name of a value or of a function starts with a lower-case letter or `_`, and the name of a type or of a variant with an upper-case letter.
+- A file is a text of UTF-8. Spaces, tabs, carriage returns and ends of lines separate words and mean nothing else. `//` starts a comment that ends with the line.
+- A name starts with a letter of ASCII or `_`, and goes on with letters of ASCII, digits and `_`. The name of a value, a function, a parameter, a field, an entry, a module, a target or an environment starts with a lower-case letter or `_`, and the name of a type or of a variant with an upper-case letter.
 - These words are no names: `use`, `let`, `fn`, `struct`, `enum`, `match`, `if`, `else`, `manage`, `environment`, `true` and `false`.
 - A file is a row of items, and each item starts with one of `use`, `let`, `fn`, `struct`, `enum`, `manage` and `environment`. A `let` at the top of a file ends where the next item starts.
-- Entries between `{ }`, `[ ]` or `( )` are separated by commas, and a comma may follow the last entry: the fields of a record, the variants of an enum, the cases of a `match`, the parameters of a function, the values of a list, and the entries of a `manage` or an `environment` block.
-- A text stands between double quotes and holds any character of Unicode. `{expression}` inside a text puts a value in, and that expression holds no text of its own. `\{`, `\"` and `\\` stand for the character itself.
+- Entries that stand between two signs are separated by commas, and a comma may follow the last entry: the fields of a record and of a `struct`, the variants of an `enum`, the cases of a `match`, the parameters and the arguments of a function, the values of a list and of a tuple, the names of a `use`, the entries of a `manage` and of an `environment` block, the patterns of a variant, of a tuple and of a list, the types between `<` and `>` and between parentheses, and the parameters between pipes.
+- A text stands between double quotes on one line and holds any character of Unicode. `{expression}` inside a text puts a value in, and that expression holds no text of its own. `\{`, `\}`, `\"` and `\\` stand for the character itself and `\n` for an end of line. A `}` that closes no expression, and `\` before another character, are faults.
+- An expression, a pattern or a type is nested 256 levels deep at most.
 
 ## Types
 
@@ -90,6 +91,8 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
   enum Shipping { Free, Fixed(Int) }
   ```
 
+- A `struct` may have no field. An `enum` has one variant or more.
+- `fn() -> Int` is the type of a function without a parameter.
 - A field of a `struct` whose type is an `Option` may be left out, and is then `None`. What a field that is left out means in a thing is in [Things](#things).
 - `Price { amount: 8000, ..price }` is `price` with another `amount`.
 - A variant is written alone, such as `S`, when one enum in reach has a variant of that name, and with its enum, such as `Size::S`, when two have.
@@ -98,13 +101,13 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 
 ## Expressions
 
-- From the tightest to the loosest: `!` and `-` before one value; `*`; `+` and `-`; `==`, `!=`, `<`, `<=`, `>` and `>=`; `&&`; `||`. `*`, `+`, `-`, `&&` and `||` group from the left, and two comparisons do not stand in a row without parentheses.
+- From the tightest to the loosest: `!` and `-` before one value; `*`; `+` and `-`; `==`, `!=`, `<`, `<=`, `>` and `>=`; `&&`; `||`. `*`, `+`, `-`, `&&` and `||` group from the left, and two comparisons do not stand in a row without parentheses. A call and a field bind tighter than `!` and `-` before the value: `!sizes.contains(S)` negates the result of `contains`.
 - `+`, `-` and `*` take two `Int` or two `Decimal`. `div(a, b)` and `rem(a, b)` take two `Int`: `div` rounds toward zero, and `rem` has the sign of `a`. `round(d, places)` gives a `Decimal` with that many places, and rounds a half away from zero. The language has no other division.
 - A result that leaves the 64 bits of an `Int`, and a division by zero, end the evaluation with an error.
 - Two `Decimal` are equal when they are the same number: `9.90 == 9.9`. In a text a `Decimal` is written without zeros at its end.
 - `==` and `!=` compare two values of one type that holds no function, no `Secret`, no `Records` and no `Later`. `<`, `<=`, `>` and `>=` compare two `Int`, two `Decimal` or two `Text`. `&&`, `||` and `!` take `Bool`.
 - `{expression}` inside a text takes a `Text`, an `Int`, a `Decimal`, or a value of an enum none of whose variants holds a value, which gives the name of its variant.
-- `if` has an `else`, and both sides have one type: `if size == L { 10000 } else { 9000 }`.
+- `if` has an `else`, and both sides have one type: `if size == L { 10000 } else { 9000 }`. Another `if` may follow `else`: `if b { 1 } else if c { 2 } else { 3 }`.
 - `match` covers every case of its value:
 
   ```text
@@ -116,9 +119,10 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
   }
   ```
 
-- A case of a `match` starts with a pattern: `_`, which fits any value; a name, which fits any value and names it; an `Int`, a `Text` or a `Bool`; a variant with a pattern for the value that it holds; a tuple of patterns; and for a list `[]`, `[first, second]` with one pattern for each value, and `[first, ..rest]`, in which `rest` names the list after the first value.
+- A case of a `match` starts with a pattern: `_`, which fits any value; a name, which fits any value and names it; an `Int`, with or without `-` before it, a `Text` without an expression in it, or a `Bool`; a variant, by its name or by a path, with a pattern for each value that it holds; a tuple of patterns; and for a list `[]`, `[first, second]` with one pattern for each value, and `[first, ..rest]`, in which `rest` names the list after the first value.
 - A record between braces that stands in the condition of an `if` or as the value of a `match` is written between parentheses, so that the `{` after the condition opens the block.
-- A block is `let` lines, each ended by `;`, and one last expression, which is its value: `{ let base = 9000; base + fee(shipping) }`.
+- A block is `let` lines, each ended by `;`, and one last expression, which is its value: `{ let base = 9000; base + fee(shipping) }`. A block stands wherever an expression stands.
+- Parentheses around two expressions or more are a tuple. Parentheses around one expression group it and hold no comma.
 - `.` followed by a name and `(` calls a function over a list: `map`, `filter`, `flat_map`, `fold`, `zip`, `contains` and `len`, as in `prices.len()`. `.` followed by a name alone reads a field. `range(1, 4)` is `[1, 2, 3]`.
 
 ## Functions
@@ -148,7 +152,8 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 ## Modules
 
 - Each file is a module, and every name at its top can be used from another file. `catalog/tees.pleand` is the module `catalog::tees`.
-- `use catalog::tees::{tee, tees}` brings names in, and `catalog::tees::tee` names one without a `use`.
+- `use catalog::tees::{tee, tees}` brings names in, and `use catalog::tees::tee` one name. `catalog::tees::tee` names one without a `use`.
+- A file below the top of a project is a module whatever its name: `catalog/main.pleand` is the module `catalog::main`, and holds no `manage` block.
 - A provider is a module that the tool holds: `cafe24`, and later `naver`. No file and no folder at the top of a project bears the name of a provider.
 - A circle of files that use each other is refused.
 
@@ -173,7 +178,7 @@ manage shop {
 ```
 
 - `manage <target> { … }` stands in `main.pleand`, once for each target.
-- An entry is a name with a value. `tops` alone stands for `tops: tops`. `..tees` puts in each pair of a `List<(Text, T)>`, and the text of each pair has the form of a name of a value.
+- An entry is a name with a value. `tops` alone stands for `tops: tops`. `..tees` puts in each pair of a `List<(Text, T)>`, and the text of each pair has the form of a name of a value. A block holds such entries at any place, and as many as it needs.
 - The name of an entry is the address of the thing: `shop.shirt`. No two entries of one block have one name.
 - The value of an entry is a thing of the provider of the target.
 - A field that holds another thing, such as `category: tops`, is a reference. The tool finds the entry of the same block that is equal to it: the same type, with equal written fields, where two `Later` are equal when they read the same field of equal things. When no entry is equal, the check fails and names both things. So that one entry is found, no two entries of one block are equal.
@@ -268,12 +273,13 @@ A command ends with 0 when it did what it was asked and found no fault, and with
 
 ## Faults
 
-A fault names the file, the line and the column, shows the line, and says what was expected:
+A fault says what was expected, names the file, the line and the column, shows the line, and marks the faulty part. The column counts characters.
 
 ```text
 error: `category` takes a Category, and `shirt` is a Product
-  --> main.pleand:9:13
-   |
- 9 |   category: shirt,
-   |             ^^^^^ a Product
+ --> main.pleand:9:13
+  category: shirt,
+            ^^^^^
 ```
+
+`pleand check` gives one fault a file at most, and reads the other files after a fault.

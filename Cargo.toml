@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/pleand", "crates/pleand-syntax"]
+resolver = "2"
