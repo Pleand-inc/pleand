@@ -57,7 +57,6 @@ const FIRST_RUN: i64 = 1;
 #[derive(Debug)]
 pub enum Reason {
     Code(String),
-    ConnectionLost,
     OfTheDriver(postgres::Error),
     NotInJson(serde_json::Error),
 }
@@ -99,7 +98,6 @@ impl From<postgres::Error> for Reason {
     fn from(error: postgres::Error) -> Self {
         match error.code() {
             Some(code) => Self::Code(code.code().to_owned()),
-            None if error.is_closed() => Self::ConnectionLost,
             None => Self::OfTheDriver(error),
         }
     }
@@ -115,7 +113,6 @@ impl fmt::Display for Reason {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Code(code) => write!(formatter, "the database gives the code {code}"),
-            Self::ConnectionLost => formatter.write_str("the connection to the database was lost"),
             Self::OfTheDriver(error) => write!(formatter, "{error}"),
             Self::NotInJson(error) => write!(formatter, "a row has no form in JSON: {error}"),
         }

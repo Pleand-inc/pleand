@@ -99,6 +99,11 @@ It first waits until the request can no longer be on its way. Then it looks at t
 - **WHEN** the service makes a product and its answer is lost, or the request is lost before it reaches the service
 - **THEN** the next run looks for the product, sends no making in the first case and one in the second, the service has it once, and the records hold it with the number that the service gave
 
+#### Scenario: A look long after the request
+
+- **WHEN** a making got no answer, and the next run starts an hour later
+- **THEN** it looks for things that were made since the time at which the request was written down, an hour ago
+
 #### Scenario: A change and a deletion whose answer is lost
 
 - **WHEN** the answer of a change is lost, and later the one of a deletion that the service carried out

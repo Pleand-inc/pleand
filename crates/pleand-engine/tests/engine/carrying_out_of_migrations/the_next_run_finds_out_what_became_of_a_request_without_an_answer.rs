@@ -1,4 +1,6 @@
-use pleand_engine::Value;
+use std::time::{Duration, SystemTime};
+
+use pleand_engine::{Act, Value};
 
 use crate::migrations::Migrations;
 use crate::setting::{sending, waiting, Fate, Setting};
@@ -43,6 +45,24 @@ fn a_making_whose_answer_is_lost() {
         assert_eq!(prices(&setting), [Value::Int(1)]);
         assert_eq!(setting.database.one(NUMBER_OF_THE_PRODUCT), "28");
     }
+}
+
+#[test]
+fn a_look_long_after_the_request() {
+    const HOUR: Duration = Duration::from_hours(1);
+    let mut setting = Setting::new("look_after_an_hour");
+    let begun = SystemTime::now();
+    setting.stopped_at(&made(1), ("create shop.shirt", Fate::WithoutAnAnswer));
+    let stopped = SystemTime::now();
+    setting.database.let_time_pass(HOUR);
+
+    let Act::Look(looking) = setting.begun(&made(1)).next().unwrap() else {
+        panic!("the run does not look");
+    };
+
+    let around = Duration::from_mins(1);
+    assert!(looking.since() + HOUR + around > begun);
+    assert!(looking.since() + HOUR < stopped + around);
 }
 
 #[test]

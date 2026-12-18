@@ -4,6 +4,10 @@ use crate::setting::{Fate, Setting};
 const END_EACH_OTHER_CONNECTION: &str = "select pg_terminate_backend(pid) from pg_stat_activity
 where datname = current_database() and pid <> pg_backend_pid()";
 
+const REASONS: [&str; 2] = ["connection closed", "the database gives the code 57P01"];
+
+const WHAT_FOLLOWS_THE_REASON: &str = ". The service carried out `create shop.tee_S`, and the records do not hold it. The next run finds out what became of it";
+
 #[test]
 fn a_database_that_ends_the_connection_after_an_answer() {
     let mut setting = Setting::new("ends_the_connection");
@@ -21,14 +25,11 @@ fn a_database_that_ends_the_connection_after_an_answer() {
     });
 
     let message = stopped.unwrap_err().message();
+    let reason = message
+        .strip_prefix("the records could not be written: ")
+        .and_then(|rest| rest.strip_suffix(WHAT_FOLLOWS_THE_REASON));
     assert!(
-        message.starts_with("the records could not be written: "),
-        "{message}"
-    );
-    assert!(
-        message.ends_with(
-            ". The service carried out `create shop.tee_S`, and the records do not hold it. The next run finds out what became of it"
-        ),
+        reason.is_some_and(|reason| REASONS.contains(&reason)),
         "{message}"
     );
     assert_eq!(setting.service.received().len(), 3);
