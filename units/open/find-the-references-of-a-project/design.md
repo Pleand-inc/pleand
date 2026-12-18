@@ -27,7 +27,7 @@ The unit decides at the levels of code and of architecture. It has no screen.
 
 ### A crate of its own finds the references, after the evaluation
 
-- `pleand-state` depends on `pleand-evaluation` and `pleand-types`, and gives the things with their addresses.
+- `pleand-state` depends on `pleand-evaluation` and, for the places and the form of a fault, on `pleand-syntax`, and gives the things with their addresses.
 - Reason: the unit of the migrations compares two states of this form, and reads one of them from `migrations/snapshot`, which no evaluation made.
 - Rejected: a part of `pleand-evaluation`. Everything that reads a snapshot would depend on the evaluation.
 

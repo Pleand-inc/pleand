@@ -1,6 +1,6 @@
 # The language
 
-What a person writes in `pleand`, what the tool writes, and what each command does. This document states what is to be built. A part that is built has its spec under `specs/`, and where the two differ the spec holds: the reading of [the text of a file](../specs/text-of-a-file/spec.md), what [the names of a project](../specs/names-of-a-project/spec.md) mean, [the types of a project](../specs/types-of-a-project/spec.md), [the cases of a `match`](../specs/cases-of-a-match/spec.md), and [`pleand check`](../specs/check-command/spec.md) as far as the text, the names and the types.
+What a person writes in `pleand`, what the tool writes, and what each command does. This document states what is to be built. A part that is built has its spec under `specs/`, and where the two differ the spec holds: the reading of [the text of a file](../specs/text-of-a-file/spec.md), what [the names of a project](../specs/names-of-a-project/spec.md) mean, [the types of a project](../specs/types-of-a-project/spec.md), [the cases of a `match`](../specs/cases-of-a-match/spec.md), [the recursion of a project](../specs/recursion-of-a-project/spec.md), [the values of a project](../specs/values-of-a-project/spec.md), [the references of a project](../specs/references-of-a-project/spec.md), [the environments of a project](../specs/environments-of-a-project/spec.md), and [`pleand check`](../specs/check-command/spec.md) as far as the files that a person writes.
 
 The sentences that do not change are in the [principles](principles.md), what is in and out is in the [scope](scope.md), and the reasons are in the [decisions](decisions.md). The folder [`examples/shop`](../examples/shop) holds the state file, the environments and the two migrations of this document. The types `Shop`, `Category` and `Product` of its provider are examples, and the provider of cafe24 sets the real ones.
 
@@ -204,8 +204,8 @@ manage shop {
 - `manage <target> { … }` stands in `main.pleand`, once for each target.
 - An entry is a name with a value. `tops` alone stands for `tops: tops`. `..tees` puts in each pair of a `List<(Text, T)>`, and the text of each pair has the form of a name of a value and is no word of the language. A block holds such entries at any place, and as many as it needs.
 - The name of an entry is the address of the thing: `shop.shirt`. No two entries of one block have one name.
-- The value of an entry is a thing of the provider of the target.
-- A field that holds another thing, such as `category: tops`, is a reference. The tool finds the entry of the same block that is equal to it: the same type, with equal written fields, where two `Later` are equal when they read the same field of equal things. When no entry is equal, the check fails and names both things. So that one entry is found, no two entries of one block are equal.
+- The value of an entry is a thing of the provider of the target, so the things of one block are of one provider.
+- A field that holds another thing, such as `category: tops`, is a reference. The tool finds the entry of the same block that is equal to it: the same type, with equal written fields, where two `Later` are equal when they read the same field of equal things. When no entry is equal, the check fails and names the entry, the field and the thing that was looked for. So that one entry is found, no two entries of one block are equal. Two entries of two blocks may be.
 - The result of a project is its `manage` blocks: for each address, a thing with its written fields. Nothing of a service was read to compute it.
 
 ## Secrets
@@ -229,10 +229,10 @@ environment main {
 ```
 
 - `project.pleand` holds one `environment` block or more, and nothing else.
-- `records` names the store of the environment, a database of PostgreSQL, with `postgres`, which takes the `Secret` of its address. A store holds the name of its environment, and a command that is given another environment refuses it.
+- `records` is written in each environment. It names the store of the environment, a database of PostgreSQL, with `postgres`, which takes the `Secret` of its address. A store holds the name of its environment, and a command that is given another environment refuses it.
 - `on_drift` is `Fail`, `Revert` or `Ignore`, the variants of the built-in type `OnDrift`, and `Fail` when it is left out.
 - No two `environment` blocks have one name, and no two entries of one block.
-- Every other entry is a target, and no target is named `records` or `on_drift`. Each environment names each target that `main.pleand` manages, with the type of target of the same provider.
+- Every other entry is a target, and no target is named `records` or `on_drift`. Each environment names each target that `main.pleand` manages, with the type of target of the provider whose things the block holds. It may name a target that no block manages: the things of a block that was taken out are deleted there.
 - A command calls a target of the environment that it was given, and no other account of any service.
 
 ## Migrations
@@ -309,4 +309,4 @@ error: this place takes `Category`, and the value is `Product`
 
 A part that goes on after its line is marked up to the end of that line. A type is written down to its fourth level, a tuple and the parameters of a function up to the eighth, and `…` stands for the rest.
 
-`pleand check` gives one fault of the text a file at most, and reads the other files after a fault. When no file has a fault of its text, it gives each fault of a name, when no name has one, each fault of a type, when no type has one, each fault of the recursion, and when the recursion has none, the faults of the values. One mistake gives one fault: what follows from a value with a fault is not told. The value of a `let` at the top and of an entry ends at its first fault, and a fault that stands in a function names the `let` or the entry that called it.
+`pleand check` gives one fault of the text a file at most, and reads the other files after a fault. When no file has a fault of its text, it gives each fault of a name, when no name has one, each fault of a type, when no type has one, each fault of the recursion, when the recursion has none, the faults of the values, and when the values have none, the faults of the references and of the environments. One mistake gives one fault: what follows from a value with a fault is not told, and a thing that many entries refer to and no entry holds is told once. The value of a `let` at the top and of an entry ends at its first fault, and a fault that stands in a function names the `let` or the entry that called it.
