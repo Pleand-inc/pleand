@@ -24,7 +24,6 @@ This is the state on 2026-12-18.
 ## Not decided
 
 - The store in which writes of the provider of Naver Commerce are tried. Naver gives no test environment.
-- How a branch of git writes its migration again after another branch added one. A person changes no file of `migrations/`, so a command does it.
 - A reference from a thing of one target to a thing of another. Until it is decided, such a reference is a fault.
 - Types and functions that take a type as a parameter, written by a person. The built-in functions over lists have them.
 - A command that reads the things that a service already holds into a state file.

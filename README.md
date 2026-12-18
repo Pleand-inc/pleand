@@ -4,10 +4,15 @@ A language for the state of external services.
 
 A person writes the state that a service is to have, such as the products of a shop. The tool compares that state with the one it wrote last, writes the difference as a migration file, and carries the file out as calls of the API of the service, with as few calls as give the same result.
 
-Built so far: `pleand check <folder>` reads each `.pleand` file of a project and prints the first fault of the text of each. When the text has none, it prints each name that means nothing, that is given twice or that stands in a circle. When the names have none, it prints each value whose type does not fit its place and each `match` that misses a value, when the types have none, each recursion that may not end, when the recursion has none, each value that cannot be computed, such as a division by zero, and when the values have none, each reference to a thing that the project does not manage and each environment that lacks a name. Without a fault it says how many things the project manages. No command writes a migration or calls a service yet.
+Built so far: `pleand check <folder>` reads each `.pleand` file of a project and prints the first fault of the text of each. When the text has none, it prints each name that means nothing, that is given twice or that stands in a circle. When the names have none, it prints each value whose type does not fit its place and each `match` that misses a value, when the types have none, each recursion that may not end, when the recursion has none, each value that cannot be computed, such as a division by zero, when the values have none, each reference to a thing that the project does not manage and each environment that lacks a name, and when these have none, a migration that was changed after it was written, or that no migration holds the state. Without a fault it says how many things the project manages.
+
+`pleand generate <folder>` compares the state with the one after the last migration and writes the difference as the next migration. It deletes nothing and renames nothing without an option that says so.
+
+No command calls a service yet.
 
 ```sh
 cargo run --package pleand -- check examples/shop
+cargo run --package pleand -- generate examples/shop --name <name>
 ```
 
 The language is settled as a document first:
