@@ -7,6 +7,15 @@ pub struct Span {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct File {
     pub items: Vec<Item>,
+    pub(crate) starts_of_lines: Vec<usize>,
+}
+
+impl File {
+    #[must_use]
+    pub fn line_of(&self, offset: usize) -> usize {
+        self.starts_of_lines
+            .partition_point(|start| *start <= offset)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

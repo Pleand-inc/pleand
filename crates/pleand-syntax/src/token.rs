@@ -52,7 +52,8 @@ impl Keyword {
         }
     }
 
-    pub(crate) fn of(word: &str) -> Option<Self> {
+    #[must_use]
+    pub fn of(word: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|keyword| keyword.word() == word)
     }
 }

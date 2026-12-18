@@ -36,7 +36,12 @@ The tool holds one provider, the module `cafe24`, which gives the types `Shop`, 
 
 ### Requirement: No file at the top of a project bears the name of a provider
 
-At the top of a project, a file whose module is the name of a provider, and a file in a folder of that name, are faults of that file, without a place.
+At the top of a project, a file whose module is the name of a provider, and a file in a folder of that name, are faults of that file, without a place. Such a file is no module, and a `use` or a path that names it finds none.
+
+#### Scenario: A name of a file in a folder that bears the name of a provider
+
+- **WHEN** a project holds `cafe24/items.pleand` with `let item = 1`, and `main.pleand` holds `use cafe24::items::item`
+- **THEN** the check gives, beside the fault of `cafe24/items.pleand`, a fault in `main.pleand` at `cafe24::items` that says that the project holds no such module
 
 #### Scenario: A file at the top that bears the name of a provider
 
@@ -79,8 +84,13 @@ The path of a `use` before its last name, or before its braces, names a module: 
 
 #### Scenario: A module or a variant in the place of a name
 
-- **WHEN** a file holds `use catalog::tees`, where `catalog/tees.pleand` is a file and `catalog.pleand` is none, or `use catalog::tees::Size::S`
-- **THEN** the check gives a fault at `catalog`, or at `catalog::tees::Size`, that says that the project holds no such module, and for the first that `catalog::tees` is a module and that a `use` brings in names of a module
+- **WHEN** a file holds `use catalog::tees`, where `catalog/tees.pleand` is a file and `catalog.pleand` is none
+- **THEN** the check gives a fault at `catalog` that says that the project holds no such module, that `catalog::tees` is a module, and that a `use` brings in names of a module
+
+#### Scenario: A variant in the place of a name
+
+- **WHEN** a file holds `use catalog::tees::Size::S`
+- **THEN** the reader refuses the text at `Size`, as the spec `text-of-a-file` says of an upper-case name where a module is named, and the names are not checked
 
 #### Scenario: A name of the file's own module
 
@@ -180,7 +190,7 @@ A parameter, a `let` line and a name of a pattern take no name that is in reach 
 
 ### Requirement: An upper-case name in an expression or in a pattern means a variant
 
-A name alone that starts with an upper-case letter, with or without values or patterns between parentheses, means the variant of that name of an enum in reach: an enum of the file, one that a `use` brings in, or a built-in one. When no enum in reach has the variant, or more than one has, the check gives a fault at the name. `Enum::Variant` names the variant of that enum, and is a fault at the variant when the enum has none of that name, and at the name of the enum when no enum of that name is in reach.
+A name alone that starts with an upper-case letter, with or without values or patterns between parentheses, means the variant of that name of an enum in reach: an enum of the file, one that a `use` brings in, or a built-in one. When no enum in reach has the variant, or more than one has, the check gives a fault at the name, which names the enums that have it in the order of their names. `Enum::Variant` names the variant of that enum, and is a fault at the variant when the enum has none of that name, and at the name of the enum when no enum of that name is in reach.
 
 #### Scenario: One enum in reach has the variant
 
@@ -190,7 +200,7 @@ A name alone that starts with an upper-case letter, with or without values or pa
 #### Scenario: Two enums in reach have the variant
 
 - **WHEN** a file holds `enum Size { S, M }`, `enum Speed { S, F }`, `enum Maybe { None }`, and one of `let a = S`, `let a = None` and `let a = match b { S => 1, _ => 2 }` with `b` given
-- **THEN** the check gives a fault at that name that names the two enums and says that the variant is written with its enum
+- **THEN** the check gives a fault at that name that names the two enums in the order of their names, `Size` and `Speed`, or `Maybe` and `Option`, and says that the variant is written with its enum
 
 #### Scenario: A variant with its enum
 
@@ -223,7 +233,7 @@ Where a type is written, and before the braces of a record, a name means a built
 
 ### Requirement: A path names a name of a module without a `use`
 
-A path is one name or more that start with a lower-case letter, which name a module, and after them a name that starts with a lower-case letter, which is a value that a `let` or a `fn` gives at the top of that module, or one that starts with an upper-case letter, which is a type that a `struct` or an `enum` gives at its top or that a provider gives, or the name of such an enum, `::` and a variant. A name that the file of the module brings in with a `use` is no name that the module gives. The check gives a fault at the module when no file and no provider is that module or the module is the one of the file, at the name when the module gives none such, and at the whole path when it has another form.
+A path is one name or more that start with a lower-case letter, which name a module, and after them a name that starts with a lower-case letter, which is a value that a `let` or a `fn` gives at the top of that module, or one that starts with an upper-case letter, which is a type that a `struct` or an `enum` gives at its top or that a provider gives, or the name of such an enum, `::` and a variant. A name that the file of the module brings in with a `use` is no name that the module gives. A path that names a type where an expression stands, a value or a variant where a type stands, or a value or a type where a pattern stands is a fault at the whole path that says what was expected. The check gives a fault at the module when no file and no provider is that module or the module is the one of the file, at the name when the module gives none such, and at the whole path when it has another form.
 
 #### Scenario: Each form of a path
 
@@ -239,6 +249,11 @@ A path is one name or more that start with a lower-case letter, which name a mod
 
 - **WHEN** `catalog/tees.pleand` holds `use cafe24::Product`, and `main.pleand` holds `let a: catalog::tees::Product = b` with `b` given
 - **THEN** the check gives a fault at `Product` that says that `catalog::tees` gives no such name
+
+#### Scenario: A path in the wrong place
+
+- **WHEN** `catalog/tees.pleand` holds `fn tee`, `struct Price` and `enum Size { S }`, and `main.pleand` holds one of `let a = catalog::tees::Price`, `let a: catalog::tees::tee = b`, `let a: catalog::tees::Size::S = b`, `let a = match b { catalog::tees::tee => 1, _ => 2 }` and `let a = match b { catalog::tees::Price => 1, _ => 2 }`, with `b` given
+- **THEN** the check gives a fault at the whole path that says that a value was expected, for the next two that no such type is in reach, and for the last two that a pattern names a variant
 
 #### Scenario: A path of another form
 

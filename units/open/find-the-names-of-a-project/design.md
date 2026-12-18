@@ -88,6 +88,16 @@ The unit decides at the level of code and of architecture. It has no screen, and
 
 - Reason: `Fail`, `Revert` and `Ignore` are variants, and a variant belongs to an enum that a person can name when another enum in reach has one of those names.
 
+### The tree of a file gives the line of a place
+
+- `pleand-syntax` keeps the starts of the lines of a file in its tree, and gives the line of an offset.
+- Reason: the fault of a name that is given again names the line of the earlier one, and the crate of the names gets trees and no text.
+
+### The walk follows a row of operators, calls and fields in a loop
+
+- Reason: the reader counts such a row as one level, so a row is as long as its file, and a walk that descends for each part would use the stack for each.
+- Cost: the tree of such a row is still dropped part by part. With 200,000 operators in one row, `pleand check` of a build without optimization ended with an overflow of the stack of its main thread, by a run of 2026-12-18. The limit that takes this away is a change of the spec `text-of-a-file`, and is no part of this unit.
+
 ### No model and no proof for this unit
 
 - Reason: finding a name has no state between calls and no order of steps that a model of Quint describes. Whether cargo-anneal reads the code that walks a tree was not tried.
@@ -131,4 +141,4 @@ Dropped:
 
 - none
 
-Not searched: every scenario and sentence that the rows above and the list under Asked added.
+Not searched: every scenario and sentence that the rows above and the list under Asked added, and what the building added after the search: the order in which the enums of a variant are named, the fault of a path in the wrong place, a file that is no module, and the scenario of a variant in a `use`, which the reader refuses.

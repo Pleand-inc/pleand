@@ -1,0 +1,10 @@
+[package]
+name = "pleand-names"
+version = "0.1.0"
+edition = "2021"
+description = "Finds what each name in the files of a pleand project means, or the faults of the names"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+pleand-syntax = { path = "../pleand-syntax" }

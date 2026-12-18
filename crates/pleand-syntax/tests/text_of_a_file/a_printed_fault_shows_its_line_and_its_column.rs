@@ -48,6 +48,15 @@ fn a_file_that_is_not_utf8() {
 }
 
 #[test]
+fn the_tree_gives_the_line_of_a_place() {
+    let tree = read(b"let a = 1\r\n\nlet b = 2").unwrap();
+    assert_eq!(
+        [0, 9, 10, 11, 12, 21].map(|offset| tree.line_of(offset)),
+        [1, 1, 1, 2, 3, 3]
+    );
+}
+
+#[test]
 fn a_line_that_ends_with_a_carriage_return() {
     let lines = printed_lines(b"let a = 1\r\nlet b = @\r\nlet c = 2");
     assert_eq!(lines[1], " --> main.pleand:2:9");
