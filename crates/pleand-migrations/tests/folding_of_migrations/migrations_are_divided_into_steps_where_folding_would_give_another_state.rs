@@ -1,4 +1,4 @@
-use crate::histories::{category, product, Written};
+use crate::histories::{category, folder_of, plan_of, product, Written};
 
 const SALE: &str = "price: 1";
 
@@ -13,6 +13,28 @@ fn an_address_that_gets_another_thing() {
             ["create shop.sale Product { price: 1 }"]
         ]
     );
+}
+
+#[test]
+fn an_address_that_gets_another_thing_in_one_migration_that_a_person_wrote() {
+    let with_the_price = |price: i64| format!("shop.sale Product {{ price: {price} }}");
+    let made = |price: i64| format!("create {}", with_the_price(price));
+    let deleted = format!("delete {}", with_the_price(1));
+    let migrations = [
+        vec![made(1)],
+        vec![deleted.clone(), made(2)],
+        vec!["update shop.sale { price: 2 => 3 }".to_owned()],
+    ];
+    let folder = folder_of(
+        &migrations,
+        &["shop.sale cafe24::Product { price: 3 }".to_owned()],
+    );
+    let steps = plan_of(&folder, Some("0001_m")).steps;
+    let lines: Vec<Vec<String>> = steps
+        .iter()
+        .map(|step| step.iter().map(ToString::to_string).collect())
+        .collect();
+    assert_eq!(lines, migrations[1..]);
 }
 
 #[test]

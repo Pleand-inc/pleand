@@ -88,12 +88,17 @@ After the renames comes what is made, then what is changed and then what is dele
 
 ### Requirement: Migrations are divided into steps where folding would give another state
 
-Two things divide. One is a thing that was there at the start of a step and is deleted in it, when another thing has at the end the address that it had at the start. The other is a field that is not managed at the end, of a thing that is there at the end, when the last value that the field had in the step is another one than at the start. A step takes migrations up to the last one after which neither is the case, and the next step begins after it.
+Two things divide. One is a thing that was there at the start of a step and is deleted in it, when another thing has at the end the address that it had at the start. The other is a field that is not managed at the end, of a thing that is there at the end, when the last value that the field had in the step is another one than at the start. A step takes one migration at least, and goes up to the last one after which neither is the case. The next step begins after it.
 
 #### Scenario: An address that gets another thing
 
 - **WHEN** the product `shop.sale` was there, one migration deletes it, and the next one makes a product with the same fields at `shop.sale`
 - **THEN** there are two steps, the first deletes the product and the second makes one
+
+#### Scenario: An address that gets another thing in one migration that a person wrote
+
+- **WHEN** a person wrote a migration with a `sum` that fits, which deletes the product `shop.sale` and makes another one at that address, and the next migration changes the `price` of the second one
+- **THEN** the plan has two steps, the deletion with the making and the change
 
 #### Scenario: An address that gets another thing and is left again
 

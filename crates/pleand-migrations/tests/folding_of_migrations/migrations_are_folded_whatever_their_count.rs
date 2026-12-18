@@ -1,47 +1,6 @@
-use pleand_migrations::{Folder, History, MigrationFile, Past, Plan, SNAPSHOT};
-
-use crate::sum::sum_that_fits;
+use crate::histories::{folder_of, plan_of};
 
 const MANY: usize = 100_000;
-
-fn name_of(number: usize) -> String {
-    format!("{number:04}_m")
-}
-
-fn folder_of(migrations: &[Vec<String>], things: &[String]) -> Folder {
-    let mut last = "nothing".to_owned();
-    let mut files = Vec::new();
-    for (place, operations) in migrations.iter().enumerate() {
-        let name = name_of(place + 1);
-        let text = format!(
-            "migration {name}\nafter {last}\n\n{}\n",
-            operations.join("\n")
-        );
-        files.push((name.clone(), text.into_bytes()));
-        last = name;
-    }
-    let snapshot = format!("snapshot {last}\n\n{}\n", things.join("\n"));
-    files.push((SNAPSHOT.to_owned(), snapshot.into_bytes()));
-    let named: Vec<(&str, &[u8])> = files
-        .iter()
-        .map(|(name, bytes)| (name.as_str(), bytes.as_slice()))
-        .collect();
-    let sum = sum_that_fits(&named).into_bytes();
-    let snapshot = files.pop().map(|(_, bytes)| bytes);
-    Folder {
-        migrations: files
-            .into_iter()
-            .map(|(name, bytes)| MigrationFile { name, bytes })
-            .collect(),
-        snapshot,
-        sum: Some(sum),
-    }
-}
-
-fn plan_of(folder: &Folder, after: Option<&str>) -> Plan {
-    let past = Past::of(folder, &History::of(folder).unwrap()).unwrap();
-    past.plan_after(after).unwrap()
-}
 
 fn each(line: impl Fn(usize) -> String) -> Vec<String> {
     (0..MANY).map(line).collect()
