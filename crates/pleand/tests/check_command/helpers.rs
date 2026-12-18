@@ -10,7 +10,7 @@ commands:
   check [<folder>]  checks the text of the project in <folder>, or in the folder where it runs
 ";
 
-pub const PROJECT: &str = "environment develop { }\n";
+pub const PROJECT: &str = "environment develop { records: postgres(secret(\"A\")) }\n";
 
 pub const MODULE: &str = "let a = 1\n";
 
@@ -61,7 +61,7 @@ pub fn checked(files: &str) -> Run {
     Run {
         status: Some(0),
         out: format!(
-            "checked the text, the names, the types, the recursion and the values of {files}; their references and their environments were not checked\n"
+            "checked the text, the names, the types, the recursion, the values, the references and the environments of {files}; their migrations were not checked\n"
         ),
         err: String::new(),
     }

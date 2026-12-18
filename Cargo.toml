@@ -4,6 +4,7 @@ members = [
   "crates/pleand-evaluation",
   "crates/pleand-names",
   "crates/pleand-recursion",
+  "crates/pleand-state",
   "crates/pleand-syntax",
   "crates/pleand-types",
 ]

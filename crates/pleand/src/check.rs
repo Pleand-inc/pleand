@@ -8,12 +8,13 @@ use std::thread;
 
 use pleand_evaluation::{Limits, Program};
 use pleand_names::{names_of, ProjectFile};
+use pleand_state::things_of;
 use pleand_syntax::{printed, read, File, Placed};
 use pleand_types::Provider;
 
 use crate::fault::Fault;
 use crate::placement::{first_misplaced, Place};
-use crate::project::{self, entries_of, shown, Entry, Found};
+use crate::project::{self, entries_of, shown, Entry, Found, PROJECT_FILE};
 use crate::providers::names_of_the_types;
 
 const STACK_OF_A_CHECK: usize = 16 * 1024 * 1024;
@@ -30,7 +31,7 @@ impl fmt::Display for Failure {
             Self::MeaningNotChecked(cause) => {
                 write!(
                     formatter,
-                    "error: the names, the types, the recursion and the values could not be checked: {cause}"
+                    "error: the names, the types, the recursion, the values, the references and the environments could not be checked: {cause}"
                 )
             }
         }
@@ -101,7 +102,7 @@ fn each_printed<F: Placed>(
         .collect()
 }
 
-fn things_of(
+fn count_of_the_things(
     files: &[ProjectFile],
     providers: &[Provider],
     texts: &HashMap<String, Vec<u8>>,
@@ -119,10 +120,12 @@ fn things_of(
     let state = Program::of(files, names, providers)
         .evaluated(Limits::OF_A_PROJECT)
         .map_err(|faults| each_printed(&faults, |fault| &fault.file, texts))?;
-    Ok(state.blocks.iter().map(|block| block.entries.len()).sum())
+    let things = things_of(state, PROJECT_FILE)
+        .map_err(|faults| each_printed(&faults, |fault| &fault.file, texts))?;
+    Ok(things.len())
 }
 
-fn things_of_the_texts(
+fn count_of_the_things_of_the_texts(
     texts: Vec<Text>,
     providers: &[Provider],
 ) -> io::Result<Result<usize, Vec<String>>> {
@@ -132,7 +135,7 @@ fn things_of_the_texts(
         bytes.insert(text.file.path.clone(), text.bytes);
         files.push(text.file);
     }
-    on_the_stack_of_a_check(|| things_of(&files, providers, &bytes))
+    on_the_stack_of_a_check(|| count_of_the_things(&files, providers, &bytes))
 }
 
 pub fn outcome_of(folder: &Path, providers: &[Provider]) -> Result<Outcome, Failure> {
@@ -152,7 +155,8 @@ pub fn outcome_of(folder: &Path, providers: &[Provider]) -> Result<Outcome, Fail
     if !faults.is_empty() {
         return Ok(Outcome::Faulty(faults));
     }
-    let things = things_of_the_texts(texts, providers).map_err(Failure::MeaningNotChecked)?;
+    let things =
+        count_of_the_things_of_the_texts(texts, providers).map_err(Failure::MeaningNotChecked)?;
     Ok(match things {
         Ok(things) => Outcome::Checked { files, things },
         Err(faults) => Outcome::Faulty(faults),

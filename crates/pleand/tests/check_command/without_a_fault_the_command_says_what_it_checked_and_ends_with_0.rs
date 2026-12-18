@@ -21,7 +21,11 @@ fn one_file_and_one_thing_and_two_blocks() {
     );
     let block =
         |target: &str| format!("manage {target} {{ tops: cafe24::Category {{ name: \"A\" }} }}\n");
-    write(&folder, &[("main.pleand", &block("shop"))]);
+    let project = r#"environment develop { records: postgres(secret("A")), shop: cafe24::Shop { mall: "m", app: secret("B") }, other: cafe24::Shop { mall: "n", app: secret("B") } }"#;
+    write(
+        &folder,
+        &[("project.pleand", project), ("main.pleand", &block("shop"))],
+    );
     assert_eq!(
         run(&folder, &["check"]),
         checked("2 files, which manage 1 thing")

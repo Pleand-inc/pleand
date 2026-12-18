@@ -4,6 +4,7 @@ mod parser;
 mod printed;
 mod token;
 mod tree;
+mod written;
 
 pub use fault::{Expected, Fault, Problem};
 pub use parser::is_the_name_of_a_value;
@@ -14,6 +15,7 @@ pub use tree::{
     Function, If, Item, Let, Manage, Match, Name, NamedValue, Parameter, Path, Pattern,
     PatternKind, Record, Span, Struct, TextPart, Type, TypeKind, UnaryOperator, Use, Variant,
 };
+pub use written::written_text;
 
 fn starts_of_lines(text: &str) -> Vec<usize> {
     std::iter::once(0)
