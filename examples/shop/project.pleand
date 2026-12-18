@@ -1,0 +1,10 @@
+environment develop {
+  records:  postgres(secret("DEVELOP_RECORDS_URL")),
+  on_drift: Fail,
+  shop:     cafe24::Shop { mall: "test-mall", app: secret("CAFE24_APP") },
+}
+
+environment main {
+  records: postgres(secret("MAIN_RECORDS_URL")),
+  shop:    cafe24::Shop { mall: "real-mall", app: secret("CAFE24_APP") },
+}

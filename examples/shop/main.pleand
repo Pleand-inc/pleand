@@ -1,0 +1,29 @@
+use cafe24::{Category, Product}
+
+enum Size { S, M, L }
+
+let tops = Category { name: "상의" }
+
+let shirt = Product {
+  code: "SHIRT",
+  name: "기본 셔츠",
+  price: 13000,
+  category: tops,
+}
+
+fn tee(size: Size) -> Product {
+  Product {
+    code: "TEE-{size}",
+    name: "티셔츠 {size}",
+    price: 9000,
+    category: tops,
+  }
+}
+
+let tees = [S, M, L].map(|size| ("tee_{size}", tee(size)))
+
+manage shop {
+  tops,
+  shirt,
+  ..tees,
+}

@@ -1,0 +1,5 @@
+migration 0001_first
+after nothing
+
+create shop.tops Category { name: "상의" }
+create shop.shirt Product { code: "SHIRT", name: "기본 셔츠", price: 12000, category: shop.tops }
