@@ -36,7 +36,7 @@ The unit decides at the levels of code and of architecture. It has no screen.
 ### The order is renames, makings, changes, deletions
 
 - Reason: after the renames, the things that stay have their new addresses. A thing that is made refers only to one that is there or was made before it, because the references of a state form no circle. A change then finds every thing of the new state. What is deleted is referred to only by other things that are deleted.
-- The argument holds for states without a circle and without a rename to an address that is taken. A test carries the operations out for every pair of small states, and looks at the references after each one.
+- A throwaway script carried the operations out one by one for every pair of the 121 states of three addresses, with both answers for the 240 pairs that have a question on a rename. After each operation every reference named a thing that was there, and after the last one the state was the written one. With two kinds of operation changed in their order, or with the deletions in the order of the makings, the same script found pairs that break. The unit gets this trial as a test of its code.
 - Rejected: a model in Quint. It would check a copy of the rule, and the test checks the rule as it runs. Nothing here happens between two calls. The engine, which can be cut, is modelled.
 - Cost: a thing that is made before another one is deleted can meet it at the service, such as two products with one code. The provider of cafe24 says which values a shop wants to be unique, and its unit settles what is done then.
 
@@ -104,4 +104,4 @@ The unit decides at the levels of code and of architecture. It has no screen.
 
 - [Entries that are named by a count] → `range(0, 100).map(|n| ("p_{n}", …))` gives the second product the address of the first when the first is taken out of the list. The migration is right by its rule and changes 99 products and deletes the last. `docs/language.md` gets a sentence that says to name an entry by what the thing is, as the example does with its sizes.
 - [A migration shows each value] → A text of a product stands in the state file, in the migration and in the snapshot. A repository with 100,000 products gets three copies.
-- [A new dependency] → `sha2` and what it depends on come into the program. `Cargo.lock` holds their versions, and `lock:check` refuses another one.
+- [A new dependency] → `sha2` 0.11.3 brings eight other crates into the program, each under MIT or Apache-2.0, as a throwaway build listed them. `Cargo.lock` holds their versions, and `lock:check` refuses another one.
