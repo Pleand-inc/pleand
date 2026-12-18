@@ -66,12 +66,12 @@ For each file whose text has a fault, the command prints that fault on the error
 
 #### Scenario: Faults of the references and of the environments
 
-- **WHEN** an entry of `main.pleand` refers to a thing that no entry holds, and an environment of `project.pleand` names no `records`
-- **THEN** the command prints two faults of four lines each, first the one of `main.pleand` and then the one of `project.pleand`, prints nothing on the standard output, and ends with 1
+- **WHEN** the block of `main.pleand` holds on three lines an entry that refers to a thing that no entry holds, an entry that is equal to an earlier one, and an entry that refers to another thing that no entry holds, and an environment of `project.pleand` names no `records`
+- **THEN** the command prints four faults of four lines each, the three of `main.pleand` in the order of their lines and then the one of `project.pleand`, prints nothing on the standard output, and ends with 1
 
-#### Scenario: A fault of a value keeps the references from being looked for
+#### Scenario: A fault of a value keeps the references and the environments from being checked
 
-- **WHEN** `main.pleand` holds `let a = div(1, 0)` and an entry that refers to a thing that no entry holds
+- **WHEN** `main.pleand` holds `let a = div(1, 0)` and an entry that refers to a thing that no entry holds, and `project.pleand` holds `environment develop { }`
 - **THEN** the command prints the one fault at `div(1, 0)`
 
 ### Requirement: Without a fault the command says what it checked and ends with 0

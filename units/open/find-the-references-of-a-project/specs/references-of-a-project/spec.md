@@ -13,6 +13,11 @@ The address is the name of the block, a point and the name of the entry. The ent
 - **WHEN** `main.pleand` holds `manage shop { tops: cafe24::Category { name: "A" }, shirt: cafe24::Product { code: "S", name: "S", price: 1, category: cafe24::Category { name: "A" } } }`
 - **THEN** the things are `shop.tops`, a `Category` with the `name` `"A"`, and `shop.shirt`, a `Product` with the `code` `"S"`, the `name` `"S"`, the `price` `1` and the `category` `shop.tops`
 
+#### Scenario: Two blocks
+
+- **WHEN** `main.pleand` holds `manage shop { b: cafe24::Category { name: "B" }, a: cafe24::Category { name: "A" } }` and then `manage more { c: cafe24::Category { name: "C" } }`
+- **THEN** the things are `shop.b`, `shop.a` and `more.c`, in that order
+
 ### Requirement: A field that holds a thing refers to the entry of its block that is equal to that thing
 
 Two things are equal when they have one type, write the same fields, and hold equal values in them. Where the thing was made, and whether its entry stands before or after the field, changes nothing.
@@ -32,9 +37,14 @@ Two things are equal when they have one type, write the same fields, and hold eq
 - **WHEN** a block holds a category `all`, a category `tops` whose `parent` is `all`, and a product whose `category` is `tops`
 - **THEN** the `category` refers to `shop.tops` and the `parent` to `shop.all`
 
+#### Scenario: Entries that are nearly equal, and an equal one of another block
+
+- **WHEN** the `category` of a product of the block `shop` is `cafe24::Category { name: "A" }`, the block `more` before it holds that category, and `shop` holds a thing of another type with the `name` `"A"`, a category with the `name` `"A"` and a `parent`, and then the entry `tops` with that category
+- **THEN** the field refers to `shop.tops`
+
 ### Requirement: A thing in a field that no entry of the block is equal to is a fault
 
-The fault stands at the entry that holds the field, and names the address of the entry, the field and the thing. What the missing thing holds is not looked for.
+The fault stands at the entry that holds the field, and names the address of the entry, the field and the thing. For an entry that `..` gives it stands at the list after `..`. What the missing thing holds is not looked for.
 
 #### Scenario: What stands in the place of the entry
 
@@ -51,6 +61,11 @@ The fault stands at the entry that holds the field, and names the address of the
 - **WHEN** the `category` of `shop.shirt` is a category whose `parent` is `all`, and the block holds neither
 - **THEN** the check gives one fault, that names the category of `shirt`
 
+#### Scenario: An entry that `..` gives and whose field finds none
+
+- **WHEN** a block is `manage shop { ..tees }`, and `tees` gives the name `tee_S` to a product whose `category` no entry holds
+- **THEN** the check gives one fault, at `tees`, that names `shop.tee_S`
+
 ### Requirement: One thing that is missing gives one fault for a block
 
 The fault stands at the first entry of the block that refers to the thing.
@@ -60,14 +75,29 @@ The fault stands at the first entry of the block that refers to the thing.
 - **WHEN** 100 entries of a block hold products of the category `A`, one holds a product of the category `B`, and no entry holds either category
 - **THEN** the check gives two faults: at the first of the 100 entries and at the one entry
 
+#### Scenario: Two blocks that lack the same thing
+
+- **WHEN** a product of the block `shop` and one of the block `more` have the same category, and neither block holds it
+- **THEN** the check gives two faults, one at each product
+
 ### Requirement: No two entries of one block are equal
 
-The fault stands at the later entry, or at the list after `..` that gives it, and names the addresses of both.
+Each entry that is equal to an earlier one gives one fault, which stands at the later entry and names its address and that of the first entry of them. One list after `..` gives one fault of this kind at most, which stands at that list. A field that holds a thing of which a block has two entries gives no fault of its own.
 
 #### Scenario: Two entries that are equal
 
 - **WHEN** a block is `manage shop { tops, more: tops }`, or `manage shop { tops, ..[("more", tops)] }`
 - **THEN** the check gives one fault, at `tops` after `more:` or at the list after `..`, that names `shop.more` and `shop.tops`
+
+#### Scenario: Three entries that are equal, and a field that holds their thing
+
+- **WHEN** a block is `manage shop { tops, more: tops, last: tops, shirt: cafe24::Product { code: "S", name: "S", price: 1, category: tops } }`
+- **THEN** the check gives two faults: at the `tops` of `more`, which names `shop.more` and `shop.tops`, and at the `tops` of `last`, which names `shop.last` and `shop.tops`
+
+#### Scenario: A list after `..` that gives equal entries
+
+- **WHEN** a block holds `..range(0, 100).map(|n| ("tee_{n}", tops))`
+- **THEN** the check gives one fault, at that list, that names `shop.tee_1` and `shop.tee_0`
 
 #### Scenario: Entries that differ
 
@@ -88,6 +118,11 @@ How many things a project holds, and how deep a thing holds others, gives no fau
 - **WHEN** a block holds one category and 100,000 products whose `category` is that category
 - **THEN** each field refers to the category
 
+#### Scenario: 100,000 things that each refer to another one
+
+- **WHEN** a block holds 100,000 categories with a name each, and 100,000 products of which each has one of those categories
+- **THEN** each field refers to its own category
+
 #### Scenario: A thing that holds others 100,000 levels deep
 
 - **WHEN** an entry is a category whose `parent` has a `parent`, and so on for 100,000 levels, and the block holds no other entry
@@ -101,3 +136,8 @@ The thing is written as a file writes it, with a thing that it holds as its type
 
 - **WHEN** the missing thing is a category whose `name` has 41 characters and whose `parent` is another category
 - **THEN** the message writes the first 40 characters of the name and `…`, and `parent: Category { … }`
+
+#### Scenario: A value of each other kind
+
+- **WHEN** the missing thing holds a number, the secret `secret("NAME")`, the text `a "b"` and a text of 40 characters
+- **THEN** the message writes the number, `secret("NAME")`, `"a \"b\""` and the whole text of 40 characters

@@ -8,6 +8,7 @@
 - a product of the block `shop` whose category stands in the block `other`;
 - two entries of one block that hold the same thing;
 - a project whose environment names no `records`, or does not name the target that `main.pleand` manages;
+- `manage records { }`, although an environment gives the name `records` to its store;
 - a project without an environment.
 
 `pleand generate` cannot write a migration from such a project. It writes a reference as an address, such as `shop.tops`, so one entry has to be found for it and no second one. `pleand migrate` finds the store and the account of a shop by the names that the environment gives.
@@ -16,6 +17,7 @@
 
 - The repository gets the crate `pleand-state`. It takes the values of a project and gives its things with each reference as the address of an entry, or the faults.
 - A field that holds a thing which no entry of its block is equal to is a fault. So are two entries of one block that are equal, and things of two providers in one block.
+- No `manage` block bears the name `records` or `on_drift`.
 - A project has one environment or more. Each names its `records`, and each target that `main.pleand` manages, with a target of the provider whose things the block holds.
 - `pleand check` does this after the evaluation. Its line of result no longer says that references and environments were not checked, and says that migrations were not.
 - `docs/language.md`, `docs/scope.md` and `README.md` are brought to say this.

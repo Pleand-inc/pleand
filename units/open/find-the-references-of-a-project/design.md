@@ -34,19 +34,42 @@ The unit decides at the levels of code and of architecture. It has no screen.
 ### Equal things get one number
 
 - The store is walked once, and a thing gets the number of the first one that has its type, its fields and its values. A thing that holds another is numbered after it.
-- Reason: the time follows the count of the values. To compare each field with each entry takes the product of both, which is 10,000,000,000 comparisons for 100,000 products in one category each.
+- Reason: the time follows the count of the values. A trial with a throwaway program, built for use, gave these numbers:
+
+  | What a block holds | Evaluation | Numbering | Memory without and with it |
+  | --- | --- | --- | --- |
+  | 100,000 products that share one category | 0.03 s | 0.05 s | 47 MB, 64 MB |
+  | 100,000 products that each make that category anew | 0.03 s | 0.05 s | 52 MB, 76 MB |
+  | 800,000 categories | 0.21 s | 0.20 s | 276 MB, 339 MB |
+  | One category with 1,000,000 parents, each the parent of the one before | 0.07 s | 0.52 s | 53 MB, 330 MB |
+
+- Rejected: to compare each field with each entry. 100,000 products that each have a category of their own take up to 10,000,000,000 comparisons.
 - Reason: the same numbers find two equal entries.
 - The walk keeps what waits in a list of its own, as the evaluation does, because a thing can hold a thing for many levels.
 
 ### The fault stands at the entry
 
 - Reason: a thing may come from a function that many entries call. What a person adds or corrects is an entry.
+- An entry that `..` gives has no place of its own, so the fault stands at the list after `..`, as a name that is given twice does already.
 - The message names the address of the entry, the field and the thing, so that a person who misspelled a name sees it.
 
 ### A thing that is missing gives one fault
 
 - It stands at the first entry that refers to the thing.
 - Reason: 100 products of a category that was left out are one mistake.
+
+### An entry that is equal to an earlier one gives one fault, and the fields that hold its thing give none
+
+- Reason: one mistake gives one fault, as in the evaluation. A person who takes out the second entry has corrected each field too.
+- Rejected: a fault for each pair. A list that gives 100 equal entries would print 4,950.
+
+### A block with things of two providers is not compared with the environments
+
+- Reason: whichever provider an environment names, one of the things would not fit it, and the mistake is the entry.
+
+### `records` and `on_drift` are no names of a block
+
+- Reason: an environment would give one name to its store and to a target. `docs/language.md` forbids it, and nothing checked it until now.
 
 ### An environment may name a target that no block manages
 
@@ -74,3 +97,45 @@ The unit decides at the levels of code and of architecture. It has no screen.
 
 - [Two entries that a person wants to be equal are refused] → A shop that is to hold two things with the same fields cannot be written. The fault names both addresses. The providers of the first two services have a field that differs for each thing, such as the code of a product.
 - [A change in one field of a category breaks each reference that was written out] → The message shows the thing that was looked for. A `let` for the category keeps the two in step.
+
+## Scenario review
+
+One run searched 14 requirements with 37 scenarios: each of the two new specs, and what the delta of `check-command` changes. It returned 51 clauses, 10 clauses that no scenario shows or that the scenarios show in part, and 8 behaviors.
+
+Ended: 2026-12-18T09:27:00Z
+
+Cut:
+
+- "100,000 things that refer to one" was taken out of the requirement on equal things, because no clause of it speaks of a size. The requirement "The references of each project that can be evaluated are found" was written for it, with the scenario "A thing that holds others 100,000 levels deep".
+- The requirements on `records` and on the targets of an environment became one, because one fault names all that an environment lacks.
+- "An environment may name a target that no block manages", "The entries of a block are things of one provider" and "An environment names a target of the provider of the things" were split from the requirement on targets, one behavior each.
+
+Added:
+
+| The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
+| --- | --- | --- |
+| The entries stand in the order of the blocks | none | "Two blocks" |
+| A field refers to an entry of its own block, of its type, with the same written fields | none | "Entries that are nearly equal, and an equal one of another block" |
+| A thing that is missing gives one fault for each block | none | "Two blocks that lack the same thing" |
+| A value of each kind is written as a file writes it, and a text of 40 characters is not cut | none | "A value of each other kind" |
+| The fault of a project without an environment has no place | none | "No environment" |
+| The fault of a target of another provider names the block and both providers | none | "A target of another provider in one environment" |
+| A fault of a value keeps the environments from being checked | none | "A fault of a value keeps the references and the environments from being checked" |
+| The faults of both kinds stand in one order of places | none | "Faults of the references and of the environments" |
+| The fault of an entry that `..` gives stands at the word `manage` | The spec `values-of-a-project`: one list after `..` that gives a name twice is a fault at that list. The requirements now say so for a missing thing and for a second provider | "An entry that `..` gives and whose field finds none" and "A list after `..` that gives a thing of a second provider" |
+| One list that gives 100 equal entries gives 4,950 faults | The spec `values-of-a-project`: a place that is reached from several items gets one fault. The requirement now says how many | "Three entries that are equal, and a field that holds their thing" and "A list after `..` that gives equal entries" |
+| A field that holds the thing of two equal entries is a fault too | The proposal: a field is a fault when no entry is equal to its thing. The requirement now says so | "Three entries that are equal, and a field that holds their thing" |
+| Each field is compared with each entry | No sentence of a spec speaks of the time. The decision "Equal things get one number" settles it | "100,000 things that each refer to another one" |
+| `manage records { }` takes the store for its target | `docs/language.md`: no target is named `records` or `on_drift`. It got a requirement | "A block of each name" |
+| The check reads the variable of a secret | The proposal: no command reads a variable of the environment. It got a requirement | "A variable that holds no address" |
+| A block of two providers gives a second fault at an environment | The spec `values-of-a-project`: one mistake gives one fault. The requirement now says so | "Things of two providers in one block" |
+
+Asked:
+
+- none
+
+Dropped:
+
+- none
+
+Not searched: each scenario that the table names, and the sentences that it says a requirement got.
