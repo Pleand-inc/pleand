@@ -51,7 +51,7 @@ The command reads every file whose name ends with `.pleand` in the folder of the
 
 ### Requirement: The command prints the fault of each file and ends with 1 when a file has one
 
-For each file whose text has a fault, the command prints that fault on the error output, in the form that the spec `text-of-a-file` gives, with the path of the file from the folder of the project as its file. A file or a folder that cannot be read is a fault of its own, with the reason that the system gives. A fault of one file does not keep the others from being read. When no file has a fault of those kinds or of the place of an item, the command checks the names of the project as the spec `names-of-a-project` says, and prints each fault of a name in the same form: the files in the order of their paths, and in one file a fault without a place first and the others in the order of their places. When no name has a fault either, the command checks the types of the project as the specs `types-of-a-project` and `cases-of-a-match` say, and prints each fault of them in that form and that order. When no type has a fault either, the command checks the recursion of the project as the spec `recursion-of-a-project` says, and prints each fault of it in that form and that order. When the recursion has no fault either, the command evaluates the project as the spec `values-of-a-project` says, and prints each fault of it in that form and that order. When a file has a fault the command prints no line of result and ends with 1.
+For each file whose text has a fault, the command prints that fault on the error output, in the form that the spec `text-of-a-file` gives, with the path of the file from the folder of the project as its file. A file or a folder that cannot be read is a fault of its own, with the reason that the system gives. A fault of one file does not keep the others from being read. When no file has a fault of those kinds or of the place of an item, the command checks the names of the project as the spec `names-of-a-project` says, and prints each fault of a name in the same form: the files in the order of their paths, and in one file a fault without a place first and the others in the order of their places. When no name has a fault either, the command checks the types of the project as the specs `types-of-a-project` and `cases-of-a-match` say, and prints each fault of them in that form and that order. When no type has a fault either, the command checks the recursion of the project as the spec `recursion-of-a-project` says, and prints each fault of it in that form and that order. When the recursion has no fault either, the command evaluates the project as the spec `values-of-a-project` says, and prints each fault of it in that form and that order. When no value has a fault either, the command finds the references of the project as the spec `references-of-a-project` says and checks its environments as the spec `environments-of-a-project` says, and prints each fault of both in that form and that order. When a file has a fault the command prints no line of result and ends with 1.
 
 #### Scenario: Two files with a fault each
 
@@ -113,6 +113,16 @@ For each file whose text has a fault, the command prints that fault on the error
 - **WHEN** `catalog/tees.pleand` holds `fn f(n: Int) -> Int { f(n) }`, and `main.pleand` holds `let a = div(1, 0)`
 - **THEN** the command prints the one fault of `catalog/tees.pleand`, and none for `div(1, 0)`
 
+#### Scenario: Faults of the references and of the environments
+
+- **WHEN** the block of `main.pleand` holds on three lines an entry that refers to a thing that no entry holds, an entry that is equal to an earlier one, and an entry that refers to another thing that no entry holds, and an environment of `project.pleand` names no `records`
+- **THEN** the command prints four faults of four lines each, the three of `main.pleand` in the order of their lines and then the one of `project.pleand`, prints nothing on the standard output, and ends with 1
+
+#### Scenario: A fault of a value keeps the references and the environments from being checked
+
+- **WHEN** `main.pleand` holds `let a = div(1, 0)` and an entry that refers to a thing that no entry holds, and `project.pleand` holds `environment develop { }`
+- **THEN** the command prints the one fault at `div(1, 0)`
+
 ### Requirement: A `manage` block stands in `main.pleand`, and an `environment` block in `project.pleand`
 
 In a file whose text has no fault, the command gives one fault, at the first item that stands in the wrong file: a `manage` block in a file other than `main.pleand` at the top of the project, an `environment` block in a file other than `project.pleand` at the top of the project, or an item of that `project.pleand` that is no `environment` block. The fault stands at the first word of the item. A `manage` block in that `project.pleand` gets the fault of an item that is no `environment` block.
@@ -149,16 +159,16 @@ In a file whose text has no fault, the command gives one fault, at the first ite
 
 ### Requirement: Without a fault the command says what it checked and ends with 0
 
-When no file has a fault, the command prints one line on the standard output with the count of the files that it read, the words that their text, their names, their types, their recursion and their values were checked, the count of the things that their `manage` blocks hold together, and that their references and their environments were not checked. It ends with 0.
+When no file has a fault, the command prints one line on the standard output with the count of the files that it read, the words that their text, their names, their types, their recursion, their values, their references and their environments were checked, the count of the things that their `manage` blocks hold together, and that their migrations were not checked. It ends with 0.
 
 #### Scenario: The example project
 
 - **WHEN** `pleand check examples/shop` runs in the repository
-- **THEN** the command prints `checked the text, the names, the types, the recursion and the values of 2 files, which manage 5 things; their references and their environments were not checked`, prints nothing on the error output, and ends with 0
+- **THEN** the command prints `checked the text, the names, the types, the recursion, the values, the references and the environments of 2 files, which manage 5 things; their migrations were not checked`, prints nothing on the error output, and ends with 0
 
 #### Scenario: One file and one thing, and two blocks
 
-- **WHEN** `pleand check` runs in a project that holds `project.pleand` alone, in one whose `main.pleand` manages one thing, and in one whose `main.pleand` holds two `manage` blocks of one thing each
+- **WHEN** `pleand check` runs in a project that holds `project.pleand` alone, with an environment that names `records`, in one whose `main.pleand` manages one thing, and in one whose `main.pleand` holds two `manage` blocks of one thing each, where the environment names each target
 - **THEN** the line of result holds `of 1 file, which manages 0 things`, `of 2 files, which manage 1 thing` and `of 2 files, which manage 2 things`
 
 ### Requirement: Another command line prints the usage and ends with 2
