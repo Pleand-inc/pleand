@@ -54,18 +54,20 @@ The unit decides at the levels of code and of architecture. It has no screen.
 - Reason: a count gives the same answer on each computer, and the principle B-3 asks that a file gives the same state each time. Kubernetes counts [cost units](https://kubernetes.io/docs/reference/using-api/cel/) that are "independent of system load and hardware", and Starlark in [Go](https://github.com/google/starlark-go/blob/master/starlark/eval.go) and in [Rust](https://docs.rs/starlark/latest/starlark/eval/struct.Evaluator.html) has a limit on steps, the latter one on memory beside it.
 - Rejected: a limit on time, such as `--timeout` of [Pkl](https://pkl-lang.org/main/current/pkl-cli/index.html). A project would pass on one computer and fail on another.
 - Rejected: no limit. The system ends the program when the memory is full, and nothing says which line asked for it.
-- Rejected: one limit. A trial with a throwaway program, built for use, gave the numbers below while other programs loaded the computer:
+- Rejected: one limit. The finished program, built for use, gave the numbers below while other programs loaded the computer. The time is that of the processor, and the best of three:
 
-  | What a project computes | Steps | Time | Memory |
-  | --- | --- | --- | --- |
-  | 10,000 products, each with two texts | 486,676 | 0.003 s | 8 MB |
-  | 100,000 products | 5,166,676 | 0.03 s | 48 MB |
-  | 3,000 codes, each looked for in 3,000 | 126,018,004 | 0.16 s | 3 MB |
-  | 5,000 codes, each looked for in 5,000 | 350,030,004 | 0.61 s | 4 MB |
-  | A recursion over 1,000,000 numbers | 10,000,010 | 0.12 s | 150 MB |
-  | A list of 10,000,000 numbers | 10,000,004 | 0.08 s | 307 MB |
+  | What a project computes | Steps | Values | Time | Memory |
+  | --- | --- | --- | --- | --- |
+  | 10,000 products, each with two texts | 240,013 | 120,016 | less than 0.01 s | 9 MB |
+  | 100,000 products | 2,400,013 | 1,200,016 | 0.03 s | 48 MB |
+  | 3,000 codes, each looked for in 3,000 | 72,054,013 | 18,011 | 0.29 s | 3 MB |
+  | 5,000 codes, each looked for in 5,000 | 200,090,013 | 30,011 | 0.80 s | 4 MB |
+  | A recursion over 1,000,000 numbers | 16,000,015 | 8,000,007 | 0.04 s | 203 MB |
+  | A list of 9,000,000 numbers | 9,000,006 | 9,000,003 | less than 0.01 s | 209 MB |
+  | A comparison that passes the limit on steps | 1,000,000,000 | | 4.24 s | 3 MB |
+  | Texts that pass the limit on values | | 10,000,000 | less than 0.01 s | 261 MB |
 
-  A limit on steps that keeps the memory of the last row small refuses the third row, which a person writes to find a price. So steps guard the time, and values guard the memory.
+  A limit on steps that keeps the memory of the list small refuses the third row, which a person writes to find a price. So steps guard the time, and values guard the memory.
 - Cost: a project that is right and passes a limit is refused. It has to look for its values in smaller lists or in fewer.
 - The numbers may be raised later without a change of a file.
 
@@ -116,10 +118,9 @@ The unit decides at the levels of code and of architecture. It has no screen.
 
 ## Risks / Trade-offs
 
-- [The instructions give another value than the expression] → Each form of an expression has a scenario with its value, and the mutants of the crate are run.
+- [The instructions give another value than the expression] → Each form of an expression has a scenario with its value. A test also puts each form between two other parts, because the mutants of the crate showed that a wrong place of a name went unnoticed without it.
 - [A limit is too low for a shop] → The table above gives what common projects need, and the fault names the limit.
-- [A limit is too high for a small computer] → 10,000,000 values took 307 MB in the trial. The memory of the finished program is measured before the merge.
-- [The trial differs from what is built] → The same rows are measured again with the finished program and written here.
+- [A limit is too high for a small computer] → The table above gives the memory of a project at the limit on values and the time of one at the limit on steps, on one computer.
 
 ## Scenario review
 
