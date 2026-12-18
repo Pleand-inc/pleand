@@ -68,3 +68,9 @@ struct Offer { first: Price, second: Price }
 enum Chain { End(Offer, Price), Next(Chain) }";
     assert_no_fault(&[("main.pleand", text)]);
 }
+
+#[test]
+fn a_type_that_needs_itself_beside_another_type() {
+    let text = "struct Price { amount: Int }\nstruct Loop { price: Price, next: Loop }";
+    assert_one_fault(text, following(text, "struct ", "Loop"), &["`Loop`"]);
+}
