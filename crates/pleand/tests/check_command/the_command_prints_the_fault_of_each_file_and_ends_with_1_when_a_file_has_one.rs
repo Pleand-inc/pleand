@@ -184,3 +184,57 @@ fn a_fault_of_another_kind_keeps_the_names_from_being_checked() {
         );
     }
 }
+
+#[test]
+fn faults_of_types_in_two_files() {
+    let folder = folder_of_the_test("faults_of_types_in_two_files");
+    write(
+        &folder,
+        &[
+            ("project.pleand", PROJECT),
+            ("catalog/tees.pleand", "let a: Int = \"1\"\n"),
+            (
+                "main.pleand",
+                "let b = match true { true => 1 }\nlet c: Text = 1\n",
+            ),
+        ],
+    );
+    assert_eq!(
+        run(&folder, &["check"]),
+        faults(&lines(&[
+            "error: this place takes `Int`, and the value is `Text`",
+            " --> catalog/tees.pleand:1:14",
+            "let a: Int = \"1\"",
+            "             ^^^",
+            "error: no case of this `match` takes `false`",
+            " --> main.pleand:1:15",
+            "let b = match true { true => 1 }",
+            "              ^^^^",
+            "error: this place takes `Text`, and the value is `Int`",
+            " --> main.pleand:2:15",
+            "let c: Text = 1",
+            "              ^",
+        ]))
+    );
+}
+
+#[test]
+fn a_fault_of_a_name_keeps_the_types_from_being_checked() {
+    let folder = folder_of_the_test("a_fault_of_a_name_keeps_the_types_from_being_checked");
+    write(
+        &folder,
+        &[
+            ("project.pleand", PROJECT),
+            ("catalog/tees.pleand", "let a = missing\n"),
+            ("main.pleand", "let b: Int = \"1\"\n"),
+        ],
+    );
+    assert_eq!(
+        run(&folder, &["check"]),
+        faults(&name_not_in_reach(
+            "catalog/tees.pleand:1:9",
+            "let a = missing",
+            "missing"
+        ))
+    );
+}

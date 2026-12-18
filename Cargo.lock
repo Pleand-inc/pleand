@@ -8,6 +8,7 @@ version = "0.1.0"
 dependencies = [
  "pleand-names",
  "pleand-syntax",
+ "pleand-types",
 ]
 
 [[package]]
@@ -20,3 +21,11 @@ dependencies = [
 [[package]]
 name = "pleand-syntax"
 version = "0.1.0"
+
+[[package]]
+name = "pleand-types"
+version = "0.1.0"
+dependencies = [
+ "pleand-names",
+ "pleand-syntax",
+]
