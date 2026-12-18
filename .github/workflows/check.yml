@@ -43,4 +43,4 @@ jobs:
       - name: Fail when the lint reports a finding
         run: pnpm run lint:check
       - name: Fail when a test fails
-        run: pnpm run tests:check
+        run: PATH="$JAVA_HOME_21_X64/bin:$PATH" pnpm run tests:check

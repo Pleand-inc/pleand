@@ -8,7 +8,9 @@ Built so far: `pleand check <folder>` reads each `.pleand` file of a project and
 
 `pleand generate <folder>` compares the state with the one after the last migration and writes the difference as the next migration. It deletes nothing and renames nothing without an option that says so.
 
-`pleand plan <folder> --after <migration>` prints what an environment would get whose last migration is that one. It folds the migrations after it: a price that was changed ten times is one change.
+`pleand plan <folder> --after <migration>` prints what an environment would get whose last migration is that one. It folds the migrations after it: a price that was changed ten times is one change. `pleand plan <folder> --env <name>` prints the same from the records of an environment, a database of PostgreSQL whose address stands in the variable that `project.pleand` names.
+
+The engine that carries migrations out, one call after the other, is there as a library with its records, and goes on after a run that was cut without making a thing twice.
 
 No command calls a service yet.
 
@@ -16,6 +18,7 @@ No command calls a service yet.
 cargo run --package pleand -- check examples/shop
 cargo run --package pleand -- generate examples/shop --name <name>
 cargo run --package pleand -- plan examples/shop --after nothing
+cargo run --package pleand -- plan examples/shop --env develop
 ```
 
 The language is settled as a document first:
@@ -38,6 +41,12 @@ pnpm run lock:check
 pnpm run lint:check
 pnpm run tests:check
 ```
+
+The tests need a PostgreSQL 18, Java 21 and the packages of `pnpm install`.
+
+- They start the PostgreSQL by themselves with Docker, as the container `pleand-tests`, and leave it for the next run. `docker rm --force pleand-tests` takes it away.
+- Without Docker, `PLEAND_TEST_DATABASE` gives the address of a role that may make databases and roles on a server that asks for a password. Each test makes a database of its own and takes it away.
+- Java runs the model of `models/`. Quint loads what it needs for that, about 200 MB, at its first run.
 
 ## License
 

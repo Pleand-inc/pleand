@@ -2,7 +2,7 @@
 
 A change of a sentence here changes what `pleand` does next, and not what it is. What does not change is in the [principles](principles.md), the grammar and the commands are in the [language](language.md), and the reasons are in the [decisions](decisions.md).
 
-This is the state on 2026-12-18.
+This is the state on 2026-12-19.
 
 ## What is built first
 
@@ -33,5 +33,4 @@ This is the state on 2026-12-18.
 ## Decided while building
 
 - The fields and the types of the things of each provider, and the field by which a provider finds a thing that it made.
-- The tables of the records.
 - The width at which the formatter breaks a line.

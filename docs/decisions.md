@@ -173,6 +173,47 @@ A sentence of those documents without an entry here was written without a decisi
 - Reason: the records of an environment need a secret, and a pull request from a fork has none.
 - Cost: an option beside `--env`, and a person says which migration is the last one of the environment.
 
-### Carrying out: the result of each operation is written as it comes
+### Carrying out: a run that was cut is planned again, and its plan is not kept
 
-- Reason: a run that was cut is carried on from the first operation without a result, and no operation that ended is sent again.
+- Reason: a service can refuse an operation for good, such as a name that is too long. A later migration corrects it, and only a new plan folds the two. The records hold for each thing the migration whose state it has, so the next run folds from what each thing has.
+- Rejected: the steps of a run in the records, as Atlas keeps the statements of a file. The rest of an old plan would be refused each time.
+- Rejected: one migration for all things in place of one for each. Of the short histories of small states that were cut and gone on with that way, some ended in another state.
+
+### Carrying out: a call stands in the records before it goes out, and its result as it comes
+
+- Reason: no call whose result stands there is sent again. An answer can also be lost, and Naver Commerce takes no key that makes a making happen once. A run that finds a call without an answer waits until it can no longer be on its way, and looks for the thing before it makes it.
+- Rejected: to make the thing again, as Terraform does. A shop would have the product twice.
+- Rejected: to stop until a person has looked, as Pulumi and Crossplane do. The look of a person is the request that the engine can send itself.
+- Cost: a provider has to give a way to find a thing that was made. When two things fit, the run ends and a person decides.
+
+### Carrying out: one run at a time, by a number and without a lock
+
+- Reason: each run takes the next number in the records, and each of its writes asks in the same statement that the number is still the last one. The model breaks without the number, and it does not break without a lock.
+- Rejected: an advisory lock of a session. A database behind a pooler does not hold it for one client.
+- Rejected: a lock that a transaction holds. It needs a second connection that idles for the whole run, and a hosted database ends such a transaction.
+- Cost: after a run that was cut, the next one waits for up to the time that a call can be on its way.
+
+### Carrying out: the result of a call and the call after it are written in one statement
+
+- Reason: one statement to a database in another country took about 0.2 seconds. Two of them for each of 10,000 calls take more than an hour, and one takes half of it.
+
+### Records: they hold the fields for people, and the engine reads none back
+
+- Reason: the plan comes from the migrations of the folder, so a row that a person changed gives no wrong call. A query shows what each thing was last written as.
+- Cost: a row whose fields a person changed is not found. The next call of that thing puts it right.
+
+### Records: a reference holds what the service gave to the thing
+
+- Reason: an address would be wrong after each rename.
+
+### Records: another account under the name of a target is refused
+
+- Reason: a number of one shop names another product in the next shop, so each change after such an edit of `project.pleand` would go to a wrong product.
+- Rejected: to take the other account when nothing of the target is there. A new database is a new environment, and the case is rare.
+
+### Records: TLS with `rustls` and `aws-lc-rs`
+
+- Reason: a program that a person downloads then depends on no library of the system.
+- Rejected: `native-tls`. It needs OpenSSL on Linux.
+- Rejected: `ring` in place of `aws-lc-rs`. `rustls` marks it as deprecated.
+- Cost: a build of the tool needs a compiler of C.
