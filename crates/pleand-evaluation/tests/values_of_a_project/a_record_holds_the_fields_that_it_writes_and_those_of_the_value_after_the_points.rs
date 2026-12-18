@@ -36,3 +36,17 @@ manage shop { tee, more: cafe24::Product { code: "M", stock: 4, ..tee } }"#,
         )])
     );
 }
+
+#[test]
+fn a_record_after_the_points_that_is_not_the_first_one() {
+    assert_values(
+        "struct Price { amount: Int, discount: Option<Int> }
+let prices = [Price { amount: 1 }, Price { amount: 2, discount: Some(3) }]
+let all = prices.map(|price| (7, Price { amount: 4, ..price }, Price { discount: Some(5), ..price }))
+let a = all.map(|sale| match sale { (seven, one, other) => (seven, one.amount, one.discount, other.amount, other.discount) })",
+        &[(
+            "a",
+            "[(7, 4, None, 1, Some(5)), (7, 4, Some(3), 2, Some(5))]",
+        )],
+    );
+}
