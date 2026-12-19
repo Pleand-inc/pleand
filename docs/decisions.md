@@ -36,12 +36,17 @@ A sentence of those documents without an entry here was written without a decisi
 ### C-3 The value that was there is kept before it is written over
 
 - Reason: a person whose work in a service was written over asks where it is, and it can then be found and given back.
+- Rejected: to read every thing at the start of a run alone. A run of 10,000 changes takes more than an hour, and what a person sets in that time would be written over without being kept.
+- Rejected: to read each thing right before its call, always. It doubles the calls of a short run.
+- Cost: what a person changes between the reading and the call is lost. No call of cafe24 or of Naver Commerce was found that goes through only when the value is still the one that was read.
 
 ### C-5 A change made outside the tool is handled as the environment says, and the run fails when the environment says nothing
 
 - Reason: a tool for many users does not write silently over a value that an operator set by hand.
 - Rejected: taking the change back when the environment says nothing.
 - Rejected: no value when the environment says nothing, so that each environment writes one.
+- A value that the service already has as the migrations give it in the end is no change. Compared with the last written value alone, a person who took the value over into the files would get the same failure again.
+- A thing that a person deleted is not made again, also when the environment takes changes back. It would get another number, and its orders, its reviews and the links to it stay with the old one.
 - Cost: after a change by hand, each run fails until a person acts on it.
 
 ### D-1, D-2 A provider is compiled into the tool and sends no request
@@ -182,6 +187,7 @@ A sentence of those documents without an entry here was written without a decisi
 ### Carrying out: a call stands in the records before it goes out, and its result as it comes
 
 - Reason: no call whose result stands there is sent again. An answer can also be lost, and Naver Commerce takes no key that makes a making happen once. A run that finds a call without an answer waits until it can no longer be on its way, and looks for the thing before it makes it.
+- A change or a deletion without an answer is looked at too, and not sent again at once. Otherwise a value that a person set after the call was lost would be written over without being kept.
 - Rejected: to make the thing again, as Terraform does. A shop would have the product twice.
 - Rejected: to stop until a person has looked, as Pulumi and Crossplane do. The look of a person is the request that the engine can send itself.
 - Cost: a provider has to give a way to find a thing that was made. When two things fit, the run ends and a person decides.

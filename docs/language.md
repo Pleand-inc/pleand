@@ -317,11 +317,12 @@ Here `0003_price` changes the price of `shop.shirt` once more, and the two chang
 
 1. It fails before any call when a migration does not fit `sum`, when the records do not fit the project, as the next section says, when an operation needs a target that the environment does not name, or when another run is at work.
 2. It takes the migrations that the records do not hold as carried out, in their order, and folds their operations as the section on folding says.
-3. With `Fail` or `Revert` it reads the managed fields of each managed thing and compares them with what the records hold as last written. With `Fail`, a difference ends the run before any write, and the output names each thing, field and value. With `Revert`, each difference is written back as part of this run. With `Ignore` it reads only the things that this run changes or deletes.
-4. Before it changes a thing, it writes the values that the service holds in the fields that it changes into the records. Before it deletes a thing, it reads the whole thing as the service gives it, and writes that into the records.
+3. With `Fail` or `Revert` it reads the managed fields of each managed thing. A field differs when the service has neither the value that was last written nor the one that the migrations give it in the end. So a run goes on when a person took the value of the service over into the state file, when the files no longer manage the field, and when they delete the thing. With `Fail`, a difference ends the run before any write, and the output names each thing, field and value. With `Revert`, each difference is written back, in one call with a change of the first step or in a call of its own before it. With `Ignore` it reads only the things that this run changes or deletes.
+4. Before it changes a thing, it reads the fields that it changes, and before it deletes one, the whole thing. A reading is used for one call and for a short time, which the provider sets, and then the thing is read again. What the service held stands in the records before the call goes out. What a person changes between the reading and the call is written over and not kept.
 5. It sends the calls in the order of the operations, within the limits of the service, and each one after the answer of the one before it. A call stands in the records before it goes out, and its result before the next one goes out.
 6. A call that the service refuses ends the run with the words of the service. What was carried out before it stays. When a later migration corrects the thing, the next `migrate` folds the two.
-7. A run that was cut is gone on with by the next `migrate`, which folds again from what each thing has. When the answer of the last call is not known, it first waits until that call can no longer be on its way. Then it sends the request with which the provider finds a thing that was made, and makes the thing only when it is not there. A change or a deletion it sends again.
+7. A run that was cut is gone on with by the next `migrate`, which folds again from what each thing has. When the answer of the last call is not known, it first waits until that call can no longer be on its way. Then it sends the request with which the provider finds a thing that was made, and makes the thing only when it is not there. After a change or a deletion it reads the thing, and sends the call again only when the service does not have its result. A change of secrets alone is sent again without a look.
+8. A thing that a person deleted in the service is not made again. With `Fail` and `Revert` the run ends before any write and names it, and with `Ignore` it ends when a change of that thing comes. When the files delete the thing too, the run writes down that it is gone and sends nothing for it.
 
 ### The records
 
@@ -333,9 +334,11 @@ The store of an environment is the schema `pleand` of its database. The first `m
 | `pleand.targets` | Each target with its provider, its type and its fields |
 | `pleand.migrations` | Each migration with its hash, its place in the folder and the time at which it was carried out |
 | `pleand.things` | Each thing with its address, its fields as they were last sent, what the service gave to it, such as its number, the migration whose state it has, and whether it is there |
-| `pleand.request` | The call whose answer is not known |
+| `pleand.request` | The call whose answer is not known, with the values that it writes over |
+| `pleand.kept` | Each value that was written over, with its thing, its field, the migration, the time, and whether the tool had written it. A deleted thing is one row that names no field and holds the whole thing as the service gave it |
 
 - A field that is a reference holds what the service gave to the thing that it refers to, and a secret its name. The row of a deleted thing stays, with `is_there` `false`.
+- A row of `pleand.kept` is never changed or taken out, so the table grows with each change. `null` is a field that was empty in the service. Of a secret the row says only that the field held one. The whole of a thing holds none of the fields that the provider knows as secrets.
 - Records of another environment are refused. So are records with a migration that the folder does not have or has with other text, with a target that is another account, such as another `mall`, and with a row that the migrations do not give. The fields of a row are not compared with the migrations.
 - The records are not asked whether they are the newest. A database that is put back to an older copy, as when a branch of a database is reset, no longer knows what was made after that copy, and the next `migrate` makes it again.
 - The address is that of a PostgreSQL, such as `postgres://role:password@host/database?sslmode=require`. With TLS the certificate and the name of the server are always checked. No message shows a part of the address.
@@ -348,7 +351,7 @@ develop: 1 migration to carry out (0002_tees)
 4 operations -> 3 to send
 the last run did not write that it ended: it is at work, or it was cut. Its last write was 3 minutes ago
 1 thing already has the state of a later migration
-the answer of `create shop.tee_M` is not known, and the next run looks for the thing first
+the answer of `create shop.tee_M` is not known, and the next run looks at the service for what became of it first
   create shop.tee_M Product { code: "TEE-M", name: "티셔츠 M", price: 9000, category: shop.tops }
   create shop.tee_L Product { code: "TEE-L", name: "티셔츠 L", price: 9000, category: shop.tops }
   update shop.shirt { price: 12000 => 13000 }

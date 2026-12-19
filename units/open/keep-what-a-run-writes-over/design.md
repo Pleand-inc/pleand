@@ -44,7 +44,7 @@ The unit decides at the levels of code and of architecture. It has no screen.
 
 - The row of the request gets the names of the fields that are sent and what the service had in them. The result moves it into `pleand.kept`, in the one statement that also writes the thing and the next request.
 - Reason: C-3 asks that a value is in the records before it is written over, and a value that was never written over is not to stand among the kept ones.
-- When the answer is lost, the next run reads the thing. A change is one request and is carried out whole. So it was carried out when a field has the value that was sent and none still has the one that was there, also when a person has changed another field since. Where the service still has every value that was there, the request did not arrive, and nothing is kept. Otherwise the values are kept: the request may have arrived, and a person changed the value after it. The model loses a value of the person without this.
+- When the answer is lost, the next run reads the thing. A change is one request and is carried out whole. So it was carried out when a field has the value that was sent and none still has the one that was there, also when a person has changed another field since. Otherwise each value that the service still has was not written over, and is not kept. Each one that it no longer has is kept: the request may have arrived, and a person changed the value after it. The model loses a value of the person without this.
 
 ### A change without an answer is read and not sent again
 
@@ -86,10 +86,12 @@ The unit decides at the levels of code and of architecture. It has no screen.
 
 ### The model
 
-- A trial of the rules in the scratch folder added to the model a person who changes a value twice at any time, the comparison, the reading before a change, and the kept values. TLC went through all states without a violation: 17,278,708 with `Fail` and 14,033,256 with `Ignore`, with one fault and two changes of the person, and 10,482,020 with `Revert`, with one fault and one change. With `Revert` and two changes the states were not gone through to the end: 34,782,080 of them, with two faults, gave no violation.
-- Each of these rules taken away broke it: the reading before a change, the reading of a change without an answer, and the keeping of a value that may have been written over.
-- The runs took two to five minutes each beside other work. The tests of the repository go through smaller bounds, so that the check on the runner stays within its time, and go along random paths with the larger ones. The bounds are set while building.
-- The model holds no thing that a person deletes, no field beside another one, and no age of a reading. Tests of the engine show these.
+- The model has a person who changes a value at any time, the comparison, the reading before a change, the age of a reading, and the kept values.
+- A test goes through all states for each value of `on_drift`, with one fault, one change of the person and two runs: 755,620 states with `Fail`, 1,007,940 with `Revert` and 670,996 with `Ignore`. It takes about 20 seconds for each. Another test goes along 20,000 random paths for each value, with three faults, two changes and three runs.
+- Once, beside the tests, all states with three runs, one fault and one change were gone through, and none broke a rule: 4,973,416 with `Fail`, 8,356,852 with `Revert` and 3,852,200 with `Ignore`.
+- Each of the nine safeguards taken away breaks a rule. Eight are found on random paths. The keeping of a value that may have been written over needs two changes of the person around one lost request, which 90,000 random paths did not meet, so the test goes through the states until it finds it.
+- The paths that are replayed in the engine use each reading while it is fresh. The engine decides by the clock of the computer when a reading is too old, and a test of its own shows that.
+- The model holds no thing that a person deletes and no field beside another one. Tests of the engine show these.
 
 ## Risks / Trade-offs
 
