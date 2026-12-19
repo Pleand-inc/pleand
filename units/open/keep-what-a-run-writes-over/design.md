@@ -93,6 +93,11 @@ The unit decides at the levels of code and of architecture. It has no screen.
 - The paths that are replayed in the engine use each reading while it is fresh. The engine decides by the clock of the computer when a reading is too old, and a test of its own shows that.
 - The model holds no thing that a person deletes and no field beside another one. Tests of the engine show these.
 
+### What the tests do not tell apart
+
+- `cargo mutants` changed the new code of the engine in 209 ways. After the tests that it called for, one change stays that no test notices: in `Carrying::reading_for`, a reading that holds the fields of a deletion and not the whole counts as enough. The comparison reads a thing for its first work, so it asks for the whole when that work is the deletion, and a thing that the migrations delete in the end has no field to compare. A history that the tool writes and that reuses a reading without the whole for a deletion was not found. The check stays, because without it such a deletion would keep nothing.
+- 17 changes made the tests run past their time instead of failing. The ones that were read make a run read the same thing again without end.
+
 ## Risks / Trade-offs
 
 - [A person changes a value between the reading and the write] → It is written over and not kept. No request of the services closes this. The time of a reading bounds it, and `docs/language.md` says it.

@@ -16,7 +16,7 @@ A run reads a thing after each earlier request for it and before its change or i
 #### Scenario: A reading that is too old
 
 - **WHEN** two products are read together, one to be changed and one to be deleted, and the answer of the change takes longer than the time that the provider gives
-- **THEN** the second one is read again before its deletion goes out, and with a quick answer it is not
+- **THEN** the second one is read again before its deletion goes out, and with a quick answer it is not, and a request that waits longer than that time after its reading does not go out
 
 #### Scenario: A thing that gets two requests in one run
 
@@ -36,6 +36,11 @@ A reading names things of one target and one type, with what the service gave to
 
 - **WHEN** two categories and five products of one target, whose addresses alternate, and one product of another target are compared, and a reading takes three things
 - **THEN** there are four readings: the two categories, three products, two products, and the product of the other target, each thing with the number that the service gave to it
+
+#### Scenario: Things of two types that a step changes
+
+- **WHEN** a run with `Ignore` changes two products and a category of one target in one step
+- **THEN** the two products are read in one reading and the category in another
 
 #### Scenario: Another run beside many readings
 

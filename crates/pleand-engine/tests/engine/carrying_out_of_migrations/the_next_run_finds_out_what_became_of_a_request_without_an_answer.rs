@@ -251,16 +251,21 @@ fn a_change_of_a_secret() {
     let with = |secret: &str| format!("shop.shirt cafe24::Product {{ key: secret(\"{secret}\") }}");
     let first = Migrations::default().then("first", &[&with("OLD")]);
     let changed = first.then("secret", &[&with("NEW")]);
-    let mut setting = Setting::new("secret_lost");
+    let mut setting = Setting::with("secret_lost", OnDrift::Ignore);
     setting.carry_out(&first).unwrap();
     setting.stopped_at(&changed, ("update shop.shirt", Fate::LostOnItsWay));
     assert_eq!(setting.service.changes_of("key"), []);
+    setting.service.forget_what_was_received();
 
     setting.carry_out(&changed).unwrap();
 
     assert_eq!(
         setting.service.changes_of("key"),
         [Value::Secret("NEW".to_owned())]
+    );
+    assert_eq!(
+        setting.service.acts(),
+        ["read shop.shirt 28()", "update shop.shirt"]
     );
 }
 

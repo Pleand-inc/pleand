@@ -1,5 +1,7 @@
 use std::num::NonZeroUsize;
 
+use pleand_state::OnDrift;
+
 use crate::migrations::{product, Migrations};
 use crate::setting::{message_of_the_refusal_to_begin, reading, shop, Fate, Setting, LIMITS};
 
@@ -36,6 +38,34 @@ fn five_products_and_two_categories() {
             "read shop.a 28(price), shop.c 30(price), shop.e 32(price)",
             "read shop.f 33(price), shop.g 34(price)",
             "read warehouse.z 35(price)",
+        ]
+    );
+}
+
+#[test]
+fn things_of_two_types_that_a_step_changes() {
+    let lines = |price: i64| {
+        [
+            product("a", &format!("price: {price}")),
+            format!("shop.b cafe24::Category {{ name: \"{price}\" }}"),
+            product("c", &format!("price: {price}")),
+        ]
+    };
+    let first = Migrations::default().then("first", &lines(1).each_ref().map(String::as_str));
+    let second = first.then("second", &lines(2).each_ref().map(String::as_str));
+    let mut setting = Setting::with("two_types", OnDrift::Ignore);
+    setting.carry_out(&first).unwrap();
+    setting.service.forget_what_was_received();
+
+    setting.carry_out(&second).unwrap();
+
+    let acts = setting.service.acts().iter();
+    let readings: Vec<&String> = acts.filter(|act| act.starts_with("read")).collect();
+    assert_eq!(
+        readings,
+        [
+            "read shop.a 28(price), shop.c 30(price)",
+            "read shop.b 29(name)"
         ]
     );
 }

@@ -82,11 +82,32 @@ fn a_row_that_the_tool_did_not_write_so() {
             "no migration gives the request without an answer",
         ),
     ];
-    for (place, (change, row, reason)) in changes.into_iter().enumerate() {
+    let priced = migrations.then("priced", &[TOPS, &SHIRT.replace("12000", "14000")]);
+    let mut changing = Setting::new("change_not_written_so");
+    changing.carry_out(&migrations).unwrap();
+    changing.stopped_at(&priced, ("update shop.shirt", Fate::CutBefore));
+    let no_request = "no migration gives the request without an answer";
+    let of_a_change = [
+        (
+            "update pleand.request set there = '[]'",
+            "shop.shirt",
+            no_request,
+        ),
+        (
+            "update pleand.request set there = jsonb_set(there, '{0,field}', '\"stock\"')",
+            "shop.shirt",
+            no_request,
+        ),
+    ];
+    let settings = changes.map(|change| (&setting, &migrations, change));
+    let changing = of_a_change.map(|change| (&changing, &priced, change));
+    for (place, (setting, migrations, (change, row, reason))) in
+        settings.into_iter().chain(changing).enumerate()
+    {
         let copy = setting.copy(&place.to_string());
         copy.database.execute(change);
         assert_eq!(
-            message_of_the_refusal(copy.read(&migrations)),
+            message_of_the_refusal(copy.read(migrations)),
             format!("the row of `{row}` in the records is not as this tool writes it: {reason}")
         );
     }

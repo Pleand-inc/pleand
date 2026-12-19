@@ -5,7 +5,7 @@ use pleand_engine::{Act, Limits};
 use pleand_state::OnDrift;
 
 use crate::migrations::{product, Migrations};
-use crate::setting::{self, reading, Fate, Setting};
+use crate::setting::{self, reading, Setting};
 
 const LIMITS: Limits = Limits {
     age_of_a_reading: Duration::from_secs(1),
@@ -55,27 +55,32 @@ fn a_change_a_deletion_and_a_making() {
 #[test]
 fn a_reading_that_is_too_old() {
     let (first, second) = one_to_be_changed_and_one_to_be_deleted();
-    for (name, time, count) in [
-        ("slow_answer", LONGER_THAN_A_READING_LASTS, 1),
-        ("quick_answer", Duration::ZERO, 0),
+    for (name, time, is_read_again) in [
+        ("slow_answer", LONGER_THAN_A_READING_LASTS, true),
+        ("quick_answer", Duration::ZERO, false),
     ] {
         let mut setting = Setting::with(name, OnDrift::Ignore);
         setting.limits = LIMITS;
         setting.carry_out(&first).unwrap();
+        let run = setting.begun(&second);
+        let run = setting.after_one_request(run);
+        let change = setting.read_before_a_request(run);
+        let request = change.request_within_its_time().unwrap().clone();
+        thread::sleep(time);
 
-        setting
-            .carry_out_with(&second, |request| {
-                if request.address.name == "changed" {
-                    thread::sleep(time);
-                }
-                Fate::Answered
-            })
-            .unwrap();
+        let next = change.answered(setting.service.carry_out(&request)).next();
 
-        let again = ["read shop.gone 29(whole price)", "delete shop.gone"];
-        let last = setting.service.acts().last_chunk().unwrap();
-        assert_eq!(usize::from(*last == again), count, "{name}");
+        assert_eq!(matches!(next, Ok(Act::Read(_))), is_read_again, "{name}");
     }
+
+    let mut held = Setting::with("held_too_long", OnDrift::Ignore);
+    held.limits = LIMITS;
+    held.carry_out(&first).unwrap();
+    let run = held.begun(&second);
+    let run = held.after_one_request(run);
+    let change = held.read_before_a_request(run);
+    thread::sleep(LONGER_THAN_A_READING_LASTS);
+    assert!(change.request_within_its_time().is_none());
 }
 
 #[test]
