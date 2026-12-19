@@ -68,7 +68,7 @@ fn a_run_that_was_cut_in_the_second_migration() {
 4 operations -> 3 to send
 the last run did not write that it ended: it is at work, or it was cut. Its last write was 3 minutes ago
 {ONE_AHEAD}
-the answer of `create shop.tee_M` is not known, and the next run looks for the thing first
+the answer of `create shop.tee_M` is not known, and the next run looks at the service for what became of it first
 {OPERATIONS_LEFT}"
         ))
     );
@@ -114,7 +114,7 @@ fn a_change_without_an_answer_that_a_later_migration_takes_back() {
         said(
             "develop: 2 migrations to carry out (0003_price, 0004_price)
 2 operations -> 0 to send
-the answer of `update shop.shirt` is not known, and the next run sends it again first"
+the answer of `update shop.shirt` is not known, and the next run looks at the service for what became of it first"
         )
     );
 }

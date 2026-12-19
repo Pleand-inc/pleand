@@ -1,11 +1,14 @@
+#![cfg(test)]
+
 use std::fs;
 use std::thread;
+
+use pleand_state::OnDrift;
 
 use super::model::{folder, gone_through, quint, shown, simulated};
 use super::replay::{End, Replay};
 use super::trace::Trace;
 use crate::migrations::Migrations;
-use crate::service::in_short;
 use crate::setting::{Fate, Setting};
 
 fn product(name: &str, fields: &str) -> String {
@@ -96,26 +99,40 @@ fn a_program_that_ends_at_each_place() {
             whole.database.rows_without_their_times(),
             "{place}"
         );
-        let mut received: Vec<String> = cut.service.received().iter().map(in_short).collect();
-        if is_sent && !requests[place / 2].starts_with("create") {
-            assert_eq!(received.remove(place / 2), requests[place / 2]);
-        }
-        assert_eq!(in_order(received), in_order(requests.clone()), "{place}");
+        assert_eq!(
+            in_order(cut.service.received_in_short()),
+            in_order(requests.clone()),
+            "{place}"
+        );
     }
+}
+
+fn is_gone_through(module: &str) {
+    let output = gone_through(module);
+    assert!(output.status.success(), "{}", shown(&output));
+    assert!(shown(&output).contains("No violation found"));
 }
 
 #[test]
 fn every_state_of_the_model() {
-    let output = gone_through("asDesigned");
-    assert!(output.status.success(), "{}", shown(&output));
-    assert!(shown(&output).contains("No violation found"));
+    for module in ["fails", "reverts", "ignores"] {
+        is_gone_through(module);
+    }
+}
 
-    let good_ends = simulated("asDesigned", "noRunEndsWellAfterEachFault");
-    assert!(
-        shown(&good_ends).contains("Invariant violated"),
-        "{}",
-        shown(&good_ends)
-    );
+#[test]
+fn paths_of_the_model_with_more_faults_and_more_changes_by_a_person() {
+    for module in ["failsAtMore", "revertsAtMore", "ignoresAtMore"] {
+        let safe = simulated(module, "safe");
+        assert!(safe.status.success(), "{}", shown(&safe));
+
+        let good_ends = simulated(module, "noRunEndsWellAfterEachFault");
+        assert!(
+            shown(&good_ends).contains("Invariant violated"),
+            "{}",
+            shown(&good_ends)
+        );
+    }
 }
 
 #[test]
@@ -127,6 +144,8 @@ fn each_safeguard_taken_away_from_the_model() {
         "withoutTheTime",
         "withoutTheNumber",
         "withoutTheOrder",
+        "withoutTheReading",
+        "withoutTheReadingOfALostChange",
     ];
     for module in modules {
         let output = simulated(module, "safe");
@@ -136,21 +155,27 @@ fn each_safeguard_taken_away_from_the_model() {
             shown(&output)
         );
     }
+    let output = gone_through("withoutWhatMayHaveBeenThere");
+    assert!(
+        shown(&output).contains("found a counterexample"),
+        "{}",
+        shown(&output)
+    );
 }
 
-#[test]
-fn the_paths_of_the_model_in_the_code() {
-    const THREADS: usize = 4;
-    let folder = folder("paths");
+const PATHS: usize = 300;
+
+fn replayed((module, on_drift): (&str, OnDrift)) -> Replay {
+    let folder = folder(module);
     let output = quint(
         &folder,
         "run",
         &[
-            "--main=asDesigned",
+            &format!("--main={module}"),
             "--mbt",
             "--max-samples=5000",
             "--max-steps=40",
-            "--n-traces=1000",
+            &format!("--n-traces={PATHS}"),
             "--seed=1",
             "--out-itf=path_{seq}.itf.json",
         ],
@@ -161,29 +186,29 @@ fn the_paths_of_the_model_in_the_code() {
         .map(|entry| entry.unwrap().path())
         .filter(|path| path.extension().is_some_and(|end| end == "json"))
         .collect();
-    assert_eq!(files.len(), 1000);
+    assert_eq!(files.len(), PATHS);
+    let mut replay = Replay::new(&module.to_lowercase(), on_drift);
+    for file in files {
+        replay.go_through(&Trace::read(&file, module));
+    }
+    replay
+}
 
+#[test]
+fn the_paths_of_the_model_in_the_code() {
+    let modules = [
+        ("failsOnFreshReadings", OnDrift::Fail),
+        ("revertsOnFreshReadings", OnDrift::Revert),
+        ("ignoresOnFreshReadings", OnDrift::Ignore),
+    ];
     let replays = thread::scope(|scope| {
-        let threads: Vec<_> = files
-            .chunks(files.len().div_ceil(THREADS))
-            .enumerate()
-            .map(|(place, files)| {
-                scope.spawn(move || {
-                    let mut replay = Replay::new(&format!("paths_{place}"));
-                    for file in files {
-                        replay.go_through(&Trace::read(file));
-                    }
-                    replay
-                })
-            })
-            .collect();
-        let replays = threads.into_iter().map(|thread| thread.join().unwrap());
-        replays.collect::<Vec<_>>()
+        let replays = modules.map(|module| scope.spawn(move || replayed(module)));
+        replays.map(|replay| replay.join().unwrap())
     });
 
     for act in [
-        "merge", "tick", "arrive", "vanish", "begin", "look", "write", "answer", "refuse", "lose",
-        "cut",
+        "merge", "edit", "tick", "arrive", "vanish", "begin", "look", "compare", "read", "write",
+        "answer", "refuse", "lose", "cut",
     ] {
         let count: usize = replays
             .iter()
@@ -191,12 +216,17 @@ fn the_paths_of_the_model_in_the_code() {
             .sum();
         assert!(count > 20, "{act} happened {count} times");
     }
-    for end in [End::Good, End::Refused, End::WithoutAnAnswer, End::Replaced] {
+    for end in [
+        End::Good,
+        End::Refused,
+        End::WithoutAnAnswer,
+        End::Replaced,
+        End::Differs,
+    ] {
         let count: usize = replays
             .iter()
             .filter_map(|replay| replay.ends.get(&end))
             .sum();
-        println!("{end:?} {count}");
         assert!(count > 5, "{end:?} happened {count} times");
     }
 }

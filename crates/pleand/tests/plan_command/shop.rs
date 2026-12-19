@@ -1,16 +1,17 @@
 #![cfg(test)]
 
 use std::fs;
+use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
 use pleand_engine::{
-    authorities_of_the_web, Act, AddressOfTheRecords, Answer, Assigned, EnvironmentOfTheRecords,
-    Part, Times,
+    authorities_of_the_web, Act, AddressOfTheRecords, Answer, AnswerOfAReading, Assigned,
+    EnvironmentOfTheRecords, Found, Limits, Part, ThingOfTheService, WhatToRead,
 };
 use pleand_migrations::{Folder, History, MigrationFile, Past, SNAPSHOT, SUM};
-use pleand_state::{Environment, FieldOfAThing, Target};
+use pleand_state::{Environment, FieldOfAThing, OnDrift, Target};
 
 use crate::database::Database;
 use crate::helpers::{copy_of_the_example, folder_of_the_test, run, run_of, write};
@@ -18,9 +19,11 @@ use crate::runs::Run;
 
 pub const VARIABLE: &str = "DEVELOP_RECORDS_URL";
 
-const TIMES: Times = Times {
+const LIMITS: Limits = Limits {
     to_go_out: Duration::from_mins(1),
     on_its_way: Duration::from_mins(1),
+    age_of_a_reading: Duration::from_mins(1),
+    things_of_a_reading: NonZeroUsize::MIN,
 };
 
 const STATE_OF_THE_FIRST_MIGRATION: &str = r#"let tops = cafe24::Category { name: "상의" }
@@ -63,6 +66,17 @@ fn past_in(project: &Path) -> Past {
         sum: Some(fs::read(folder.join(SUM)).unwrap()),
     };
     Past::of(&folder, &History::of(&folder).unwrap()).unwrap_or_else(|fault| panic!("{fault}"))
+}
+
+fn as_empty(what: &WhatToRead) -> AnswerOfAReading {
+    let things = what.things.iter().map(|thing| {
+        let empty = |name: &String| (name.clone(), Found::Empty);
+        Some(ThingOfTheService {
+            fields: thing.fields.iter().map(empty).collect(),
+            whole: thing.wants_the_whole.then(|| "{}".to_owned()),
+        })
+    });
+    AnswerOfAReading::Things(things.collect())
 }
 
 fn target(name: &str) -> Target {
@@ -114,6 +128,7 @@ impl Shop {
             environment: Environment {
                 name: "develop".to_owned(),
                 variable_of_the_records: VARIABLE.to_owned(),
+                on_drift: OnDrift::Ignore,
                 targets: targets.iter().map(|name| target(name)).collect(),
             },
             next_number: 1,
@@ -141,10 +156,15 @@ impl Shop {
         let records =
             EnvironmentOfTheRecords::read(store, self.environment.clone(), past_in(project))
                 .unwrap();
-        let mut run = records.begin(TIMES).unwrap();
+        let mut run = records.begin(LIMITS).unwrap();
         loop {
             let sending = match run.next() {
                 Ok(Act::Send(sending)) => sending,
+                Ok(Act::Read(reading)) => {
+                    let answer = as_empty(reading.what());
+                    run = reading.answered(answer);
+                    continue;
+                }
                 Ok(Act::End) => return false,
                 Ok(Act::Wait(_) | Act::Look(_)) => panic!("a run before this one was cut"),
                 Err(_) => return true,

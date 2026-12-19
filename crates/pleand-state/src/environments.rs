@@ -8,6 +8,7 @@ use crate::thing::{provider_and_type, provider_of, FieldOfAThing};
 const RECORDS: &str = "records";
 const ON_DRIFT: &str = "on_drift";
 const NO_RECORDS: &str = "an environment has no records";
+const NO_ON_DRIFT: &str = "an environment does not say what it does with a change by hand";
 const THING_IN_A_TARGET: &str = "a target holds a thing";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -18,15 +19,38 @@ pub struct Target {
     pub fields: Vec<(String, FieldOfAThing)>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OnDrift {
+    Fail,
+    Revert,
+    Ignore,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Environment {
     pub name: String,
     pub variable_of_the_records: String,
+    pub on_drift: OnDrift,
     pub targets: Vec<Target>,
 }
 
 fn names_a_target(name: &str) -> bool {
     name != RECORDS && name != ON_DRIFT
+}
+
+impl OnDrift {
+    fn of(values: &Values, block: &Block) -> Option<Self> {
+        let entry = block.entries.iter().find(|entry| entry.name == ON_DRIFT)?;
+        let Value::Variant { variant, start } = entry.value else {
+            return None;
+        };
+        match values.variant(variant, start).0 {
+            "Fail" => Some(Self::Fail),
+            "Revert" => Some(Self::Revert),
+            "Ignore" => Some(Self::Ignore),
+            _ => None,
+        }
+    }
 }
 
 impl Target {
@@ -63,6 +87,7 @@ impl Environment {
         Ok(Self {
             name: block.name.clone(),
             variable_of_the_records: records.ok_or(NO_RECORDS)?,
+            on_drift: OnDrift::of(values, block).ok_or(NO_ON_DRIFT)?,
             targets: block
                 .entries
                 .iter()

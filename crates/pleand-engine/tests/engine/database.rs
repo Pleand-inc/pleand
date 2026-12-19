@@ -15,7 +15,14 @@ const PASSWORD: &str = "of-the-tests";
 const TIME_TO_START: Duration = Duration::from_secs(90);
 const TIME_BETWEEN_TWO_LOOKS: Duration = Duration::from_millis(100);
 
-pub const TABLES: [&str; 5] = ["environment", "targets", "migrations", "things", "request"];
+pub const TABLES: [&str; 6] = [
+    "environment",
+    "targets",
+    "migrations",
+    "things",
+    "request",
+    "kept",
+];
 
 pub struct Database {
     pub server: Config,

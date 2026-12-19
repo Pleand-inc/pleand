@@ -1,5 +1,5 @@
 use crate::migrations::{Migrations, SHIRT, TOPS};
-use crate::setting::{sending, Fate, Setting};
+use crate::setting::{reading, sending, Fate, Setting};
 
 const CARRIED_OUT: &str =
     "select name from pleand.migrations where carried_out_at is not null order by place";
@@ -97,7 +97,9 @@ fn two_steps() {
     setting.carry_out(&first).unwrap();
     setting.service.forget_what_was_received();
 
-    let deletion = sending(setting.begun(&third));
+    let whole = reading(setting.begun(&third));
+    let answer = setting.service.read(whole.what());
+    let deletion = sending(whole.answered(answer));
     let answer = setting
         .service
         .carry_out(deletion.request_within_its_time().unwrap());

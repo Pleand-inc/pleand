@@ -8,4 +8,5 @@ mod records_that_the_migrations_do_not_give_are_refused;
 mod server_with_tls;
 mod the_records_belong_to_one_environment;
 mod the_records_hold_each_thing_as_it_was_last_written;
+mod the_records_hold_each_value_that_was_written_over;
 mod the_records_stand_in_the_schema_pleand_of_the_database_that_records_names;

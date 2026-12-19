@@ -18,6 +18,18 @@ pub struct Entries<T> {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct Set<T> {
+    #[serde(rename = "#set")]
+    members: Vec<T>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Pair {
+    #[serde(rename = "#tup")]
+    parts: (String, Number),
+}
+
+#[derive(Debug, Deserialize)]
 pub struct Names {
     #[serde(rename = "#set")]
     pub names: Vec<String>,
@@ -35,6 +47,7 @@ pub enum Kind {
 pub struct Request {
     pub thing: String,
     pub kind: Kind,
+    there: Number,
 }
 
 #[derive(Debug, Deserialize)]
@@ -64,6 +77,7 @@ pub struct Records {
     ahead: Entries<Number>,
     made: Names,
     pub request: Note,
+    kept: Set<Pair>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -80,13 +94,13 @@ struct Picks {
 
 #[derive(Debug, Deserialize)]
 pub struct State {
-    #[serde(rename = "asDesigned::carryingOut::migrations")]
+    #[serde(rename = "carryingOut::migrations")]
     migrations: Vec<Entries<Number>>,
-    #[serde(rename = "asDesigned::carryingOut::records")]
+    #[serde(rename = "carryingOut::records")]
     pub records: Records,
-    #[serde(rename = "asDesigned::carryingOut::runs")]
+    #[serde(rename = "carryingOut::runs")]
     runs: Entries<Run>,
-    #[serde(rename = "asDesigned::carryingOut::service")]
+    #[serde(rename = "carryingOut::service")]
     service: Entries<Held>,
     #[serde(rename = "mbt::actionTaken")]
     pub act: String,
@@ -114,9 +128,17 @@ impl<T> Entries<T> {
     }
 }
 
+impl Request {
+    pub fn there(&self) -> Option<i64> {
+        Some(self.there.value()).filter(|value| *value >= 0)
+    }
+}
+
 impl Trace {
-    pub fn read(file: &Path) -> Self {
-        serde_json::from_slice(&fs::read(file).unwrap()).unwrap()
+    pub fn read(file: &Path, module: &str) -> Self {
+        let written = fs::read_to_string(file).unwrap();
+        let of_the_module = format!("\"{module}::carryingOut::");
+        serde_json::from_str(&written.replace(&of_the_module, "\"carryingOut::")).unwrap()
     }
 }
 
@@ -130,6 +152,15 @@ impl State {
 
     pub fn number_of_the_last_run(&self) -> i64 {
         self.records.number.value()
+    }
+
+    pub fn count_of_the_made(&self) -> usize {
+        self.records.made.names.len()
+    }
+
+    pub fn kept(&self) -> impl Iterator<Item = (&str, i64)> {
+        let kept = self.records.kept.members.iter();
+        kept.map(|pair| (pair.parts.0.as_str(), pair.parts.1.value()))
     }
 
     pub fn is_replaced(&self, who: &str) -> bool {

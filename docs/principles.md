@@ -53,6 +53,8 @@ The number of a sentence is not changed. Other documents and checks point to a s
 - B-2: `pleand check` gives each fault of a type, as the specs `types-of-a-project` and `cases-of-a-match` say.
 - B-4: `pleand check` gives each recursion that may not end, as the spec `recursion-of-a-project` says. A test makes projects at random and evaluates them: each one that the check accepts ends far below the limits of an evaluation.
 - C-1: a run ends before its first call when an operation needs a target that the environment does not name, as the spec `carrying-out-of-migrations` says, and when a target is another account than the one that the records know, as the spec `records-of-an-environment` says.
+- C-3: a call goes out after what the service held stands in the records, as the spec `values-of-a-service` says. In each state of the model `models/carrying-out.qnt`, each value of a person that a call wrote over stands there, but for a value that was set between the reading and the call.
 - C-4, the records and the requests: they hold the name of a secret, as the specs `records-of-an-environment` and `carrying-out-of-migrations` say.
+- C-5: a run ends, writes back or looks for nothing, as the spec `values-of-a-service` says, and the same model is gone through with each value of `on_drift`.
 
-Without a check yet: A-1, how few the calls of A-4 are, B-1, B-3, B-5, B-6, C-2, C-3, what C-4 says of the output of a run, C-5, D-1 and D-2.
+Without a check yet: A-1, how few the calls of A-4 are, B-1, B-3, B-5, B-6, C-2, what C-4 says of the output of a run, D-1 and D-2.

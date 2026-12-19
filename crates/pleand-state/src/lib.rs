@@ -7,7 +7,7 @@ mod thing;
 
 use pleand_evaluation::State;
 
-pub use environments::{Environment, Target};
+pub use environments::{Environment, OnDrift, Target};
 pub use fault::{Fault, Problem};
 pub use thing::{Address, FieldOfAThing, Thing};
 

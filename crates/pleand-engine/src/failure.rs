@@ -3,6 +3,8 @@ use std::fmt;
 use pleand_migrations::RecordsDoNotFit;
 use pleand_state::Address;
 
+use crate::comparison::Difference;
+use crate::reading::WhyNotRead;
 use crate::request::Kind;
 use crate::store::Reason;
 
@@ -89,6 +91,12 @@ pub enum Failure {
     MoreThanOneFits {
         address: Address,
         count: usize,
+    },
+    Differs(Vec<Difference>),
+    NotRead {
+        target: String,
+        ty: String,
+        why: Box<WhyNotRead>,
     },
 }
 
@@ -231,6 +239,15 @@ impl fmt::Display for Failure {
                 formatter,
                 "the service has {count} things that fit `{address}`, whose making got no answer, and the records can take one. Delete those that are not wanted there, and start again"
             ),
+            Self::Differs(differences) => {
+                formatter.write_str("the service is not as the tool left it:")?;
+                differences
+                    .iter()
+                    .try_for_each(|difference| write!(formatter, "\n  {difference}"))
+            }
+            Self::NotRead { target, ty, why } => {
+                write!(formatter, "the things of the type `{ty}` in `{target}` could not be read: {why}")
+            }
         }
     }
 }

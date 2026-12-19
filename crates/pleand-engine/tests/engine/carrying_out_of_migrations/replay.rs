@@ -3,21 +3,22 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use pleand_engine::{Act, Answer, Failure, Looking, Request, Run, Sending, Times, Value};
-
+use pleand_engine::{Act, Answer, Failure, Limits, Looking, Reading, Request, Run, Sending, Value};
+use pleand_state::OnDrift;
 use postgres::Client;
 
 use super::trace::{Kind, Note, State, Trace, Values};
 use crate::copies_and_times::statements_that_let_time_pass;
 use crate::migrations::Migrations;
 use crate::service::Service;
-use crate::setting::Setting;
+use crate::setting::{self, Setting};
 
 const TICK: Duration = Duration::from_hours(1);
 
-const TIMES: Times = Times {
+const LIMITS: Limits = Limits {
     to_go_out: TICK,
     on_its_way: Duration::from_mins(90),
+    ..setting::LIMITS
 };
 
 const HELD: &str = "select 'run ' || run || ' ' || has_ended from pleand.environment
@@ -25,13 +26,19 @@ union all
 select 'thing ' || address || ' ' || coalesce(fields ->> 'name', fields ->> 'price')
 from pleand.things where is_there
 union all
-select 'request ' || kind || ' ' || address from pleand.request";
+select concat_ws(' ', 'request', kind, address, coalesce(
+  there -> 0 -> 'value' ->> 'name', there -> 0 -> 'value' ->> 'price', there -> 0 ->> 'value'
+)) from pleand.request
+union
+select 'kept ' || address || ' ' || coalesce(value ->> 'name', value ->> 'price', value #>> '{}')
+from pleand.kept where not is_of_the_tool";
 
 #[derive(Default)]
 enum Phase {
     #[default]
     Idle,
     BetweenTwoActs(Run),
+    Reads(Reading),
     Sends(Sending),
 }
 
@@ -41,6 +48,7 @@ pub enum End {
     Refused,
     WithoutAnAnswer,
     Replaced,
+    Differs,
 }
 
 pub struct Replay {
@@ -83,12 +91,19 @@ fn end_of(failure: &Failure) -> End {
         Failure::AnotherRunTookOver => End::Replaced,
         Failure::Refused { .. } => End::Refused,
         Failure::NotKnown { .. } => End::WithoutAnAnswer,
+        Failure::Differs(_) => End::Differs,
         Failure::Records(_)
         | Failure::RecordsNotRead(_)
         | Failure::RecordsLost { .. }
         | Failure::AnotherRunIsAtWork
-        | Failure::MoreThanOneFits { .. } => panic!("{failure}"),
+        | Failure::MoreThanOneFits { .. }
+        | Failure::NotRead { .. } => panic!("{failure}"),
     }
+}
+
+fn read(reading: Reading, service: &mut Service) -> Run {
+    let answer = service.read(reading.what());
+    reading.answered(answer)
 }
 
 fn looked(looking: Looking, service: &mut Service) -> Run {
@@ -97,9 +112,9 @@ fn looked(looking: Looking, service: &mut Service) -> Run {
 }
 
 impl Replay {
-    pub fn new(name: &str) -> Self {
-        let mut setting = Setting::new(name);
-        setting.times = TIMES;
+    pub fn new(name: &str, on_drift: OnDrift) -> Self {
+        let mut setting = Setting::with(name, on_drift);
+        setting.limits = LIMITS;
         Self {
             client: setting.database.client(),
             setting,
@@ -167,6 +182,14 @@ impl Replay {
                 self.setting.service.carry_out(&late);
             }
             ("vanish", _) => self.late = None,
+            ("edit", _) => self.edit(before, after),
+            ("compare", Some(who)) => {
+                let mut phase = self.phases.remove(who).unwrap_or_default();
+                for _ in 0..before.count_of_the_made() {
+                    phase = self.after_a_reading(phase, before.is_replaced(who));
+                }
+                self.phases.insert(who.to_owned(), phase);
+            }
             (act, Some(who)) => {
                 let phase = self.phases.remove(who).unwrap_or_default();
                 let next = self.next_phase(phase, (act, before.is_replaced(who)));
@@ -176,22 +199,64 @@ impl Replay {
         }
     }
 
+    fn edit(&mut self, before: &State, after: &State) {
+        let things = before.things_of_the_service();
+        for (thing, (_, value)) in after.things_of_the_service() {
+            if things[&thing].1 == value {
+                continue;
+            }
+            let (ty, change) = match thing.as_str() {
+                "category" => ("Category", ("name", Value::Text(value.to_string()))),
+                _ => ("Product", ("price", Value::Int(value))),
+            };
+            let number = self.setting.service.numbers_of(ty)[0];
+            self.setting.service.is_changed_by_a_person(number, change);
+        }
+    }
+
+    fn after_a_reading(&mut self, phase: Phase, is_replaced: bool) -> Phase {
+        let reading = match phase {
+            Phase::Reads(reading) => reading,
+            Phase::BetweenTwoActs(run) => match run.next() {
+                Ok(Act::Read(reading)) => reading,
+                Ok(Act::Look(_) | Act::Wait(_) | Act::Send(_) | Act::End) => {
+                    panic!("the run does not read")
+                }
+                Err(failure) => {
+                    assert!(is_replaced, "{failure}");
+                    return self.ended(end_of(&failure));
+                }
+            },
+            Phase::Idle if is_replaced => return Phase::Idle,
+            Phase::Idle | Phase::Sends(_) => panic!("there is nothing that reads"),
+        };
+        Phase::BetweenTwoActs(read(reading, &mut self.setting.service))
+    }
+
     fn next_phase(&mut self, phase: Phase, (act, is_replaced): (&str, bool)) -> Phase {
         match (act, phase) {
             ("cut", _) => Phase::Idle,
             ("begin", Phase::Idle) => {
                 let records = self.setting.read(self.migrations.last().unwrap()).unwrap();
-                assert_eq!(records.time_to_wait(TIMES), None);
-                Phase::BetweenTwoActs(records.begin(TIMES).unwrap())
+                assert_eq!(records.time_to_wait(LIMITS), None);
+                Phase::BetweenTwoActs(records.begin(LIMITS).unwrap())
             }
             ("look", Phase::BetweenTwoActs(run)) => match run.next() {
                 Ok(Act::Look(looking)) => {
                     Phase::BetweenTwoActs(looked(looking, &mut self.setting.service))
                 }
+                Ok(Act::Read(reading)) => {
+                    Phase::BetweenTwoActs(read(reading, &mut self.setting.service))
+                }
                 Ok(Act::Wait(_) | Act::Send(_) | Act::End) => panic!("the run does not look"),
                 Err(failure) => self.ended(end_of(&failure)),
             },
+            ("read", phase) => self.after_a_reading(phase, is_replaced),
             ("write", Phase::BetweenTwoActs(run)) => self.after_the_write(run, is_replaced),
+            ("write", Phase::Reads(reading)) if is_replaced => {
+                let run = read(reading, &mut self.setting.service);
+                self.after_the_write(run, is_replaced)
+            }
             ("write", Phase::Sends(sending)) => {
                 self.after_the_write(sending.did_not_go_out(), is_replaced)
             }
@@ -211,6 +276,7 @@ impl Replay {
             (act, Phase::Idle) => panic!("a run that is not there does {act}"),
             (act, Phase::BetweenTwoActs(_)) => panic!("a run does {act} between two acts"),
             (act, Phase::Sends(_)) => panic!("a run that sends does {act}"),
+            (act, Phase::Reads(_)) => panic!("a run that reads does {act}"),
         }
     }
 
@@ -222,6 +288,11 @@ impl Replay {
                 let run = looked(looking, &mut self.setting.service);
                 self.after_the_write(run, is_replaced)
             }
+            Ok(Act::Read(reading)) if is_replaced => {
+                let run = read(reading, &mut self.setting.service);
+                self.after_the_write(run, is_replaced)
+            }
+            Ok(Act::Read(reading)) => Phase::Reads(reading),
             Ok(Act::Look(_) | Act::Wait(_)) => panic!("the run writes nothing"),
             Err(failure) => {
                 let end = end_of(&failure);
@@ -267,8 +338,15 @@ impl Replay {
                 Kind::Change(_) => "update",
                 Kind::Deletion(_) => "delete",
             };
-            wanted.push(format!("request {kind} shop.{}", request.thing));
+            let there = request.there().map(|value| format!(" {value}"));
+            let there = there.unwrap_or_default();
+            wanted.push(format!("request {kind} shop.{}{there}", request.thing));
         }
+        wanted.extend(
+            state
+                .kept()
+                .map(|(thing, value)| format!("kept shop.{thing} {value}")),
+        );
         wanted.sort();
         assert_eq!(held, wanted, "{state:?}");
     }

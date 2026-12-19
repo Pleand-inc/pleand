@@ -1,3 +1,4 @@
+use std::num::NonZeroUsize;
 use std::time::Duration;
 
 use pleand_migrations::{Past, Plan};
@@ -11,12 +12,14 @@ use crate::run::{Run, Stage};
 use crate::store::{HeldRecords, HeldRequest, Store};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Times {
+pub struct Limits {
     pub to_go_out: Duration,
     pub on_its_way: Duration,
+    pub age_of_a_reading: Duration,
+    pub things_of_a_reading: NonZeroUsize,
 }
 
-impl Times {
+impl Limits {
     #[must_use]
     pub fn of_a_request(self) -> Duration {
         self.to_go_out.saturating_add(self.on_its_way)
@@ -97,19 +100,19 @@ impl EnvironmentOfTheRecords {
     }
 
     #[must_use]
-    pub fn time_to_wait(&self, times: Times) -> Option<Duration> {
+    pub fn time_to_wait(&self, limits: Limits) -> Option<Duration> {
         match self.last_run() {
             LastRun::None | LastRun::Ended => None,
             LastRun::NotEnded {
                 since_its_last_write,
             } => {
-                let left = times.of_a_request().checked_sub(since_its_last_write)?;
+                let left = limits.of_a_request().checked_sub(since_its_last_write)?;
                 (!left.is_zero()).then_some(left)
             }
         }
     }
 
-    pub fn begin(mut self, times: Times) -> Result<Run, Failure> {
+    pub fn begin(mut self, limits: Limits) -> Result<Run, Failure> {
         let in_flight = self
             .held_request()
             .map(|request| self.memory.in_flight(request))
@@ -119,12 +122,12 @@ impl EnvironmentOfTheRecords {
                 let name = self.memory.name_of_the_environment();
                 self.store.begin_in_a_new_environment(name)?
             }
-            Some(held) => self.store.begin_after(held, times.of_a_request())?,
+            Some(held) => self.store.begin_after(held, limits.of_a_request())?,
         };
-        let carrying = Carrying::begun((self.store, number), times, self.memory);
+        let carrying = Carrying::begun((self.store, number), limits, self.memory);
         let stage = match in_flight {
             Some(in_flight) => Stage::FindsOut(Box::new(in_flight)),
-            None => Stage::GoesOn,
+            None => Stage::of_a_start(),
         };
         Ok(Run::of(Box::new(carrying), stage))
     }

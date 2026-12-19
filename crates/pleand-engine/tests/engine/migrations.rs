@@ -16,6 +16,10 @@ pub const TOPS: &str = "shop.tops cafe24::Category { name: \"상의\" }";
 pub const SHIRT: &str =
     "shop.shirt cafe24::Product { code: \"SHIRT\", name: \"기본 셔츠\", price: 12000, category: shop.tops }";
 
+pub fn product(name: &str, fields: &str) -> String {
+    format!("shop.{name} cafe24::Product {{ {fields} }}")
+}
+
 #[derive(Clone, Default)]
 pub struct Migrations {
     folder: Folder,

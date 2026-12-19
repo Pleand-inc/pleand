@@ -115,11 +115,9 @@ fn line_of_the_things_ahead(count: usize) -> Option<String> {
 }
 
 fn line_of_a_request((kind, address): (Kind, &Address)) -> String {
-    let what_is_next = match kind {
-        Kind::Create => "looks for the thing first",
-        Kind::Update | Kind::Delete => "sends it again first",
-    };
-    format!("the answer of `{kind} {address}` is not known, and the next run {what_is_next}")
+    format!(
+        "the answer of `{kind} {address}` is not known, and the next run looks at the service for what became of it first"
+    )
 }
 
 fn shown_records(records: &EnvironmentOfTheRecords) -> String {

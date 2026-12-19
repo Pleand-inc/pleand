@@ -74,7 +74,7 @@ fn records_that_are_refused_and_a_target_that_is_not_named() {
         );
         for table in TABLES {
             shop.database.execute(&format!(
-                "truncate pleand.{table}; insert into pleand.{table} select * from before.{table}"
+                "truncate pleand.{table}; insert into pleand.{table} overriding system value select * from before.{table}"
             ));
         }
         shop.database.execute("drop schema before cascade");

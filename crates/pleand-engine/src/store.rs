@@ -9,6 +9,7 @@ use postgres::{Client, GenericClient, IsolationLevel, Row, Statement};
 use crate::failure::{Failure, RefusedRecords};
 use crate::request::Kind;
 use crate::rows::{Assigned, TargetRow};
+use crate::there::FieldThatWasThere;
 use crate::write::Write;
 
 const FORM_OF_THE_TABLES: i64 = 1;
@@ -41,7 +42,8 @@ const THINGS: &str = "select made_in, made_at, address, after, is_there, assigne
 from pleand.things order by made_in, made_at";
 
 const REQUEST: &str = "select made_in, made_at, address, after, kind,
-  (extract(epoch from written_at) * 1000000)::bigint
+  (extract(epoch from written_at) * 1000000)::bigint,
+  case when kind = 'update' then there::text else '[]' end
 from pleand.request";
 
 const AGE_OF_THE_REQUEST: &str =
@@ -80,6 +82,7 @@ pub(crate) struct HeldRequest {
     pub(crate) after: String,
     pub(crate) kind: Kind,
     pub(crate) written_at: i64,
+    pub(crate) there: Vec<FieldThatWasThere>,
 }
 
 pub(crate) struct HeldRecords {
@@ -187,12 +190,16 @@ fn request_in(row: &Row) -> Result<HeldRequest, Failure> {
     let kind = Kind::read(&text).ok_or_else(|| {
         RefusedRecords::not_read(&address, &format!("`{text}` is no kind of a request"))
     })?;
+    let there: String = row.try_get(6)?;
+    let there =
+        serde_json::from_str(&there).map_err(|error| RefusedRecords::not_read(&address, &error))?;
     Ok(HeldRequest {
         origin: origin_in(row)?,
         address,
         after: row.try_get(3)?,
         kind,
         written_at: row.try_get(5)?,
+        there,
     })
 }
 
@@ -330,6 +337,7 @@ impl Store {
                     &rows.things,
                     &rows.takes_the_request_out,
                     &rows.request,
+                    &rows.kept,
                 ],
             )?
             .try_get(0)?;

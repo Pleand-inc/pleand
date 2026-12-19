@@ -44,5 +44,21 @@ create table pleand.request (
   address text not null,
   kind text not null,
   after text not null,
+  there jsonb not null,
   written_at timestamptz not null
 );
+
+create table pleand.kept (
+  place bigint generated always as identity primary key,
+  made_in text not null,
+  made_at text not null,
+  address text not null,
+  field text,
+  value jsonb,
+  is_secret boolean not null,
+  is_of_the_tool boolean,
+  migration text not null,
+  written_at timestamptz not null
+);
+
+create index kept_of_a_thing on pleand.kept (made_in, made_at);

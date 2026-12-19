@@ -4,7 +4,7 @@ use pleand_engine::{EnvironmentOfTheRecords, LastRun};
 
 use crate::database::Database;
 use crate::migrations::Migrations;
-use crate::setting::{environment, read_in, store_at, Fate, Setting, TIMES};
+use crate::setting::{environment, read_in, store_at, Fate, Setting, LIMITS};
 
 const ROLE: (&str, &str) = ("pleand_tests_guest", "of-the-guest");
 
@@ -38,7 +38,7 @@ fn a_new_environment_beside_the_tables_of_an_application() {
     assert_eq!(records.last_run(), LastRun::None);
     assert!(!setting.database.has_the_schema());
 
-    let run = read().begin(TIMES).unwrap();
+    let run = read().begin(LIMITS).unwrap();
     setting.go_on(run, |_| Fate::Answered).unwrap();
 
     assert!(setting.database.has_the_schema());
@@ -71,7 +71,7 @@ fn records_that_are_read_while_another_run_makes_them() {
             for _ in 0..8 {
                 scope.spawn(|| reads_until_there_are_records(&setting.database, &migrations));
             }
-            scope.spawn(|| records.begin(TIMES).unwrap());
+            scope.spawn(|| records.begin(LIMITS).unwrap());
         });
     }
 }
