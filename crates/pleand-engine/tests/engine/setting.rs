@@ -1,12 +1,13 @@
 #![cfg(test)]
 
+use std::num::NonZeroUsize;
 use std::time::Duration;
 
 use pleand_engine::{
     authorities_of_the_web, Act, AddressOfTheRecords, Answer, EnvironmentOfTheRecords, Failure,
-    Request, Run, Sending, Store, Times, Waiting,
+    Limits, Reading, Request, Run, Sending, Store, Value, Waiting,
 };
-use pleand_state::{Environment, FieldOfAThing, Target};
+use pleand_state::{Environment, FieldOfAThing, OnDrift, Target};
 
 use crate::database::Database;
 use crate::migrations::Migrations;
@@ -14,10 +15,18 @@ use crate::service::{in_short, Service};
 
 pub const VARIABLE: &str = "DEVELOP_RECORDS_URL";
 
-pub const TIMES: Times = Times {
+pub const LIMITS: Limits = Limits {
     to_go_out: Duration::from_mins(1),
     on_its_way: Duration::from_mins(2),
+    age_of_a_reading: Duration::from_mins(1),
+    things_of_a_reading: NonZeroUsize::new(100).unwrap(),
 };
+
+const KEPT: &str = "select concat_ws(' ', address, field,
+    case when is_secret then 'was a secret' else value::text end,
+    case when is_of_the_tool then 'of the tool' when not is_of_the_tool then 'of a person' end,
+    migration)
+from pleand.kept order by place";
 
 #[derive(Debug)]
 pub enum Fate {
@@ -39,7 +48,7 @@ pub struct Setting {
     pub database: Database,
     pub environment: Environment,
     pub service: Service,
-    pub times: Times,
+    pub limits: Limits,
 }
 
 pub fn shop() -> Target {
@@ -64,6 +73,7 @@ pub fn environment(name: &str) -> Environment {
     Environment {
         name: name.to_owned(),
         variable_of_the_records: VARIABLE.to_owned(),
+        on_drift: OnDrift::Fail,
         targets: vec![shop()],
     }
 }
@@ -97,14 +107,21 @@ impl Stop {
 pub fn sending(run: Run) -> Sending {
     match run.next().unwrap() {
         Act::Send(sending) => sending,
-        Act::Wait(_) | Act::Look(_) | Act::End => panic!("the run sends nothing"),
+        Act::Wait(_) | Act::Look(_) | Act::Read(_) | Act::End => panic!("the run sends nothing"),
     }
 }
 
 pub fn waiting(run: Run) -> Waiting {
     match run.next().unwrap() {
         Act::Wait(waiting) => waiting,
-        Act::Send(_) | Act::Look(_) | Act::End => panic!("the run does not wait"),
+        Act::Send(_) | Act::Look(_) | Act::Read(_) | Act::End => panic!("the run does not wait"),
+    }
+}
+
+pub fn reading(run: Run) -> Reading {
+    match run.next().unwrap() {
+        Act::Read(reading) => reading,
+        Act::Wait(_) | Act::Look(_) | Act::Send(_) | Act::End => panic!("the run reads nothing"),
     }
 }
 
@@ -121,7 +138,7 @@ impl Setting {
             database: Database::named(name),
             environment: environment("develop"),
             service: Service::empty(),
-            times: TIMES,
+            limits: LIMITS,
         }
     }
 
@@ -131,11 +148,69 @@ impl Setting {
 
     pub fn begun(&self, migrations: &Migrations) -> Run {
         let records = self.read(migrations).unwrap();
-        if let Some(time) = records.time_to_wait(self.times) {
+        if let Some(time) = records.time_to_wait(self.limits) {
             self.database.let_time_pass(time);
-            return self.read(migrations).unwrap().begin(self.times).unwrap();
+            return self.read(migrations).unwrap().begin(self.limits).unwrap();
         }
-        records.begin(self.times).unwrap()
+        records.begin(self.limits).unwrap()
+    }
+
+    pub fn with(name: &str, on_drift: OnDrift) -> Self {
+        let mut setting = Self::new(name);
+        setting.environment.on_drift = on_drift;
+        setting
+    }
+
+    fn number_of(&self, address: &str) -> i64 {
+        let query = format!("select assigned ->> 'number' from pleand.things where address = '{address}' and is_there");
+        self.database.one(&query).parse().unwrap()
+    }
+
+    pub fn a_person_sets(&mut self, address: &str, change: (&str, Value)) {
+        let number = self.number_of(address);
+        self.service.is_changed_by_a_person(number, change);
+    }
+
+    pub fn a_person_deletes(&mut self, address: &str) {
+        let number = self.number_of(address);
+        self.service.loses(number);
+    }
+
+    pub fn fields_of(&self, address: &str) -> String {
+        let query = format!("select fields::text from pleand.things where address = '{address}'");
+        self.database.one(&query)
+    }
+
+    pub fn read_before_a_request(&mut self, mut run: Run) -> Sending {
+        loop {
+            run = match run.next().unwrap() {
+                Act::Read(reading) => {
+                    let answer = self.service.read(reading.what());
+                    reading.answered(answer)
+                }
+                Act::Send(sending) => return sending,
+                Act::Wait(_) | Act::Look(_) | Act::End => panic!("the run sends nothing"),
+            }
+        }
+    }
+
+    pub fn after_one_request(&mut self, run: Run) -> Run {
+        let sending = self.read_before_a_request(run);
+        let request = sending.request_within_its_time().unwrap().clone();
+        sending.answered(self.service.carry_out(&request))
+    }
+
+    pub fn starts_at_once(&self, migrations: &Migrations) {
+        let records = self.read(migrations).unwrap();
+        assert_eq!(records.time_to_wait(self.limits), None);
+    }
+
+    pub fn message_of_a_run(&mut self, migrations: &Migrations) -> String {
+        self.carry_out(migrations).unwrap_err().message()
+    }
+
+    pub fn kept(&self) -> Vec<String> {
+        self.database.column(KEPT)
     }
 
     pub fn carry_out(&mut self, migrations: &Migrations) -> Result<(), Stop> {
@@ -156,7 +231,7 @@ impl Setting {
             database: self.database.copy(name),
             environment: self.environment.clone(),
             service: self.service.clone(),
-            times: self.times,
+            limits: self.limits,
         }
     }
 
@@ -188,6 +263,10 @@ impl Setting {
                 Act::Look(looking) => {
                     let found = self.service.look(looking.request(), looking.since());
                     looking.found(found)
+                }
+                Act::Read(reading) => {
+                    let answer = self.service.read(reading.what());
+                    reading.answered(answer)
                 }
                 Act::Send(sending) => {
                     let Some(request) = sending.request_within_its_time().cloned() else {

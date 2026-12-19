@@ -24,7 +24,7 @@ pub use folder::{FaultOfTheFolder, Folder, History, MigrationFile, NewFile, Prob
 pub use misfit::{Misfit, OtherValue};
 pub use operation::{Change, Migration, Operation, ThingOfAMigration};
 pub use past::Past;
-pub use plan::{FieldOfAPlan, OperationOfAPlan, Origin, Plan, StepOfAPlan};
+pub use plan::{FieldOfAPlan, OperationOfAPlan, Origin, Plan, StateOfAThing, StepOfAPlan};
 pub use snapshot::SNAPSHOT;
 pub use standing::{
     MigrationOfTheRecords, RecordsDoNotFit, RecordsOfAnEnvironment, Standing, ThingOfTheRecords,

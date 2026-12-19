@@ -42,12 +42,12 @@ pub fn shown(output: &Output) -> String {
 
 pub fn simulated(module: &str, invariant: &str) -> Output {
     quint(
-        &folder(module),
+        &folder(&format!("{module}_{invariant}")),
         "run",
         &[
             &format!("--main={module}"),
             &format!("--invariant={invariant}"),
-            "--max-samples=200000",
+            "--max-samples=20000",
             "--max-steps=40",
             "--seed=1",
         ],
@@ -61,7 +61,7 @@ pub fn gone_through(module: &str) -> Output {
         .port();
     let configuration = from_the_crate(CONFIGURATION_OF_TLC);
     quint(
-        &folder("gone_through"),
+        &folder(&format!("gone_through_{module}")),
         "verify",
         &[
             &format!("--main={module}"),

@@ -28,6 +28,13 @@ pub struct OperationOfAPlan {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StateOfAThing {
+    pub address: Address,
+    pub ty: String,
+    pub fields: Vec<(String, FieldOfAPlan)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StepOfAPlan {
     pub migrations: Vec<String>,
     pub operations: Vec<OperationOfAPlan>,

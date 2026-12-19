@@ -4,6 +4,9 @@ use pleand_state::{Address, FieldOfAThing};
 use serde::{Deserialize, Serialize, Serializer};
 
 use crate::request::Value;
+use crate::there::WhatWasThere;
+
+const NULL_CHARACTER: char = '\0';
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -69,7 +72,7 @@ pub(crate) struct ThingRow {
     pub(crate) is_there: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub(crate) struct RequestRow {
     pub(crate) made_in: String,
     #[serde(serialize_with = "in_writing")]
@@ -78,6 +81,11 @@ pub(crate) struct RequestRow {
     pub(crate) address: Address,
     pub(crate) kind: String,
     pub(crate) after: String,
+    pub(crate) there: WhatWasThere,
+}
+
+pub(crate) fn is_kept(text: &str) -> bool {
+    !text.contains(NULL_CHARACTER)
 }
 
 impl MigrationRow {

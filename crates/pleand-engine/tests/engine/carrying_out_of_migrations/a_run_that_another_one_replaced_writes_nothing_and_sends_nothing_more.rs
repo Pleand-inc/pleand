@@ -3,20 +3,20 @@
 use std::thread;
 use std::time::Duration;
 
-use pleand_engine::{Run, Sending, Times};
+use pleand_engine::{Limits, Run, Sending};
 
 use crate::migrations::Migrations;
 use crate::setting::{message_of_the_end, sending, Setting};
 
 type Sleep = fn((&mut Setting, Sending)) -> Run;
 
-const SHORT: Times = Times {
+const SHORT: Limits = Limits {
     to_go_out: Duration::from_millis(50),
-    on_its_way: Duration::from_mins(1),
+    ..crate::setting::LIMITS
 };
 
 fn sleeps_before_the_request_goes_out((setting, sending): (&mut Setting, Sending)) -> Run {
-    thread::sleep(setting.times.to_go_out);
+    thread::sleep(setting.limits.to_go_out);
     assert!(sending.request_within_its_time().is_none());
     sending.did_not_go_out()
 }
@@ -36,13 +36,13 @@ fn a_run_that_was_asleep() {
     ];
     for (name, sleeps) in places {
         let mut setting = Setting::new(name);
-        let usual = setting.times;
+        let usual = setting.limits;
         if name == "asleep_before" {
-            setting.times = SHORT;
+            setting.limits = SHORT;
         }
         let first = sending(setting.begun(&migrations));
         let asleep = sleeps((&mut setting, first));
-        setting.times = usual;
+        setting.limits = usual;
         setting.carry_out(&migrations).unwrap();
         let rows = setting.database.every_row();
 

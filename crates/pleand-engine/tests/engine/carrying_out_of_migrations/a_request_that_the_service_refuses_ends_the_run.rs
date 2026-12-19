@@ -1,5 +1,5 @@
 use crate::migrations::{Migrations, SHIRT, TOPS};
-use crate::setting::{Fate, Setting, TIMES};
+use crate::setting::{Fate, Setting, LIMITS};
 
 const WORDS: &str = "the name is too long";
 const MESSAGE: &str = "the service refused `create shop.tee_M`: the name is too long";
@@ -57,8 +57,8 @@ fn a_refusal_that_stays() {
     setting.stopped_at(&migrations, ("create shop.tee_M", Fate::Refused(WORDS)));
 
     let records = setting.read(&migrations).unwrap();
-    assert_eq!(records.time_to_wait(TIMES), None);
-    let run = records.begin(TIMES).unwrap();
+    assert_eq!(records.time_to_wait(LIMITS), None);
+    let run = records.begin(LIMITS).unwrap();
     let mut requests = Vec::new();
     let again = setting.go_on(run, |request| {
         requests.push(request.address.to_string());

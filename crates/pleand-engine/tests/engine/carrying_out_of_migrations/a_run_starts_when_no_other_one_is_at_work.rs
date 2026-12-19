@@ -8,7 +8,7 @@ use crate::database::Database;
 use crate::migrations::Migrations;
 use crate::service::Service;
 use crate::setting::{
-    environment, message_of_the_refusal_to_begin, read_in, sending, Fate, Setting, TIMES,
+    environment, message_of_the_refusal_to_begin, read_in, sending, Fate, Setting, LIMITS,
 };
 
 const AT_WORK: &str = "another run is at work in this environment";
@@ -24,33 +24,33 @@ fn after_a_run_that_ended_and_after_one_that_was_cut() {
         .carry_out(&Migrations::first_of_the_example())
         .unwrap();
     let after_a_good_end = setting.read(&migrations).unwrap();
-    assert_eq!(after_a_good_end.time_to_wait(TIMES), None);
+    assert_eq!(after_a_good_end.time_to_wait(LIMITS), None);
     drop(after_a_good_end);
 
     setting.stopped_at(&migrations, ("create shop.tee_S", Fate::Refused("no")));
     let after_a_refusal = setting.read(&migrations).unwrap();
-    assert_eq!(after_a_refusal.time_to_wait(TIMES), None);
-    drop(after_a_refusal.begin(TIMES).unwrap());
+    assert_eq!(after_a_refusal.time_to_wait(LIMITS), None);
+    drop(after_a_refusal.begin(LIMITS).unwrap());
 
     let after_a_cut = setting.read(&migrations).unwrap();
-    let time = after_a_cut.time_to_wait(TIMES).unwrap();
-    let whole = TIMES.to_go_out + TIMES.on_its_way;
+    let time = after_a_cut.time_to_wait(LIMITS).unwrap();
+    let whole = LIMITS.to_go_out + LIMITS.on_its_way;
     let rest = Duration::from_secs(30);
     let nearly = whole.checked_sub(rest).unwrap();
     assert!(time <= whole && time > nearly, "{time:?}");
 
     setting.database.let_time_pass(nearly);
     let before_its_time = setting.read(&migrations).unwrap();
-    assert!(before_its_time.time_to_wait(TIMES).is_some());
+    assert!(before_its_time.time_to_wait(LIMITS).is_some());
     assert_eq!(
-        message_of_the_refusal_to_begin(before_its_time.begin(TIMES)),
+        message_of_the_refusal_to_begin(before_its_time.begin(LIMITS)),
         AT_WORK
     );
 
     setting.database.let_time_pass(rest);
     let in_its_time = setting.read(&migrations).unwrap();
-    assert_eq!(in_its_time.time_to_wait(TIMES), None);
-    let run = in_its_time.begin(TIMES).unwrap();
+    assert_eq!(in_its_time.time_to_wait(LIMITS), None);
+    let run = in_its_time.begin(LIMITS).unwrap();
     setting.go_on(run, |_| Fate::Answered).unwrap();
 }
 
@@ -60,7 +60,7 @@ fn beside_a_run_that_is_at_work() {
     let migrations = Migrations::of_the_example();
     let at_work = sending(setting.begun(&migrations));
     let beside = setting.read(&migrations).unwrap();
-    let time = beside.time_to_wait(TIMES).unwrap();
+    let time = beside.time_to_wait(LIMITS).unwrap();
 
     let answer = setting
         .service
@@ -70,7 +70,7 @@ fn beside_a_run_that_is_at_work() {
     let rows = setting.database.every_row();
 
     assert_eq!(
-        message_of_the_refusal_to_begin(beside.begin(TIMES)),
+        message_of_the_refusal_to_begin(beside.begin(LIMITS)),
         AT_WORK
     );
     assert_eq!(setting.database.every_row(), rows);
@@ -85,7 +85,9 @@ fn goes_to_its_end(mut run: Run, service: &Sender<Received>) -> Result<(), Failu
     loop {
         run = match run.next()? {
             Act::End => return Ok(()),
-            Act::Wait(_) | Act::Look(_) => panic!("a new environment holds no request"),
+            Act::Wait(_) | Act::Look(_) | Act::Read(_) => {
+                panic!("a new environment holds no request")
+            }
             Act::Send(sending) => {
                 let request = sending.request_within_its_time().unwrap().clone();
                 let (answer, answers) = mpsc::channel();
@@ -104,7 +106,7 @@ fn runs_at_once(database: &Database) -> (Service, Vec<Result<(), Failure>>) {
         let runs = [0, 1].map(|_| {
             let records = read_in(database, environment("develop"), &migrations).unwrap();
             let service = sender.clone();
-            scope.spawn(move || goes_to_its_end(records.begin(TIMES)?, &service))
+            scope.spawn(move || goes_to_its_end(records.begin(LIMITS)?, &service))
         });
         drop(sender);
         let mut service = Service::empty();

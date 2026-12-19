@@ -1,5 +1,5 @@
 use crate::migrations::Migrations;
-use crate::setting::{message_of_the_refusal_to_begin, Fate, Setting, TIMES};
+use crate::setting::{message_of_the_refusal_to_begin, Fate, Setting, LIMITS};
 
 const END_EACH_OTHER_CONNECTION: &str = "select pg_terminate_backend(pid) from pg_stat_activity
 where datname = current_database() and pid <> pg_backend_pid()";
@@ -54,7 +54,7 @@ fn a_database_that_takes_no_writes() {
     let records = setting.read(&Migrations::of_the_example()).unwrap();
 
     assert_eq!(
-        message_of_the_refusal_to_begin(records.begin(TIMES)),
+        message_of_the_refusal_to_begin(records.begin(LIMITS)),
         "the records could not be written: the database gives the code 25006"
     );
 }

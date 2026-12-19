@@ -3,9 +3,13 @@
 use std::collections::BTreeMap;
 use std::time::{Duration, SystemTime};
 
-use pleand_engine::{Answer, Assigned, Body, Part, Request, Value};
+use pleand_engine::{
+    Answer, AnswerOfAReading, Assigned, Body, Found, Part, Request, ThingOfTheService, Value,
+    WhatToRead,
+};
 
 const NUMBER: &str = "number";
+const FIELD_OF_A_SECRET: &str = "key";
 const FIRST_NUMBER: i64 = 28;
 const MOST_BETWEEN_TWO_CLOCKS: Duration = Duration::from_mins(1);
 const A_LONG_TIME: Duration = Duration::from_hours(7 * 24);
@@ -16,12 +20,14 @@ pub type Fields = BTreeMap<String, Value>;
 struct Held {
     ty: String,
     fields: Fields,
+    made_with: Fields,
     made_at: SystemTime,
 }
 
 #[derive(Debug, Clone)]
 pub struct Service {
     things: BTreeMap<i64, Held>,
+    acts: Vec<String>,
     next_number: i64,
     received: Vec<Request>,
     looks: usize,
@@ -29,6 +35,45 @@ pub struct Service {
 
 pub fn in_short(request: &Request) -> String {
     format!("{} {}", request.kind(), request.address)
+}
+
+fn reading_in_short(what: &WhatToRead) -> String {
+    let things = what.things.iter().map(|thing| {
+        let whole = thing.wants_the_whole.then_some("whole");
+        let fields = thing.fields.iter().map(String::as_str);
+        let parts: Vec<&str> = whole.into_iter().chain(fields).collect();
+        format!(
+            "{} {}({})",
+            thing.address,
+            number_of(&thing.assigned),
+            parts.join(" ")
+        )
+    });
+    things.collect::<Vec<_>>().join(", ")
+}
+
+fn found_in(value: Option<&Value>) -> Found {
+    match value {
+        None => Found::Empty,
+        Some(Value::Text(text)) => Found::Text(text.clone()),
+        Some(Value::Int(number)) => Found::Int(*number),
+        Some(Value::Thing(assigned)) => Found::Thing(assigned.clone()),
+        Some(Value::Secret(name)) => panic!("the secret {name} was asked for"),
+    }
+}
+
+fn whole_of(fields: &Fields) -> String {
+    let shown = fields.iter().filter(|(name, _)| *name != FIELD_OF_A_SECRET);
+    let shown = shown.map(|(name, value)| {
+        let written = match value {
+            Value::Text(text) => format!("\"{text}\""),
+            Value::Int(number) => number.to_string(),
+            Value::Thing(assigned) => number_of(assigned).to_string(),
+            Value::Secret(name) => panic!("the secret {name} is shown"),
+        };
+        format!("\"{name}\": {written}")
+    });
+    format!("{{{}}}", shown.collect::<Vec<_>>().join(", "))
 }
 
 pub fn numbered(number: i64) -> Assigned {
@@ -70,6 +115,7 @@ impl Service {
             things: BTreeMap::new(),
             next_number: FIRST_NUMBER,
             received: Vec::new(),
+            acts: Vec::new(),
             looks: 0,
         }
     }
@@ -89,11 +135,13 @@ impl Service {
         self.put(Held {
             ty: request.ty.clone(),
             fields: fields_of_a_making(request),
+            made_with: fields_of_a_making(request),
             made_at: SystemTime::now() - A_LONG_TIME,
         })
     }
 
     pub fn carry_out(&mut self, request: &Request) -> Answer {
+        self.acts.push(in_short(request));
         self.received.push(request.clone());
         match &request.body {
             Body::Create { fields } => self.make(&request.ty, with_names(fields)),
@@ -113,6 +161,7 @@ impl Service {
         }
         let number = self.put(Held {
             ty: ty.to_owned(),
+            made_with: fields.clone(),
             fields,
             made_at: SystemTime::now(),
         });
@@ -148,10 +197,55 @@ impl Service {
         let wanted = fields_of_a_making(request);
         self.things
             .iter()
-            .filter(|(_, held)| held.ty == request.ty && held.fields == wanted)
+            .filter(|(_, held)| held.ty == request.ty && held.made_with == wanted)
             .filter(|(_, held)| held.made_at + MOST_BETWEEN_TWO_CLOCKS >= since)
             .map(|(number, _)| numbered(*number))
             .collect()
+    }
+
+    pub fn gets_of_a_person(&mut self, ty: &str, fields: &[(&str, Value)]) -> i64 {
+        let fields = fields.iter();
+        let fields: Fields = fields
+            .map(|(name, value)| ((*name).to_owned(), value.clone()))
+            .collect();
+        self.put(Held {
+            ty: ty.to_owned(),
+            made_with: fields.clone(),
+            fields,
+            made_at: SystemTime::now(),
+        })
+    }
+
+    pub fn is_changed_by_a_person(&mut self, number: i64, (field, value): (&str, Value)) {
+        let held = self.things.get_mut(&number).unwrap();
+        held.fields.insert(field.to_owned(), value);
+    }
+
+    pub fn numbers_of(&self, ty: &str) -> Vec<i64> {
+        let held = self.things.iter().filter(|(_, held)| held.ty == ty);
+        held.map(|(number, _)| *number).collect()
+    }
+
+    pub fn loses(&mut self, number: i64) {
+        self.things.remove(&number).unwrap();
+    }
+
+    pub fn read(&mut self, what: &WhatToRead) -> AnswerOfAReading {
+        self.acts.push(format!("read {}", reading_in_short(what)));
+        let things = what.things.iter().map(|asked| {
+            let held = self.things.get(&number_of(&asked.assigned))?;
+            assert_eq!(held.ty, what.ty);
+            let found = |name: &String| (name.clone(), found_in(held.fields.get(name)));
+            Some(ThingOfTheService {
+                fields: asked.fields.iter().map(found).collect(),
+                whole: asked.wants_the_whole.then(|| whole_of(&held.fields)),
+            })
+        });
+        AnswerOfAReading::Things(things.collect())
+    }
+
+    pub fn acts(&self) -> &[String] {
+        &self.acts
     }
 
     pub fn looks(&self) -> usize {
@@ -162,12 +256,23 @@ impl Service {
         &self.received
     }
 
+    pub fn changes_of(&self, field: &str) -> Vec<Value> {
+        let changes = self.received.iter().filter_map(|request| {
+            let Body::Update { fields, .. } = &request.body else {
+                return None;
+            };
+            with_names(fields).remove(field)
+        });
+        changes.collect()
+    }
+
     pub fn received_in_short(&self) -> Vec<String> {
         self.received.iter().map(in_short).collect()
     }
 
     pub fn forget_what_was_received(&mut self) {
         self.received.clear();
+        self.acts.clear();
         self.looks = 0;
     }
 

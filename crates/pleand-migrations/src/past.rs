@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use crate::folder::{FaultOfTheFolder, Folder, History, MigrationFile, Problem};
 use crate::folding::{Folded, Folding};
 use crate::lives::{Lives, Value};
-use crate::plan::{FieldOfAPlan, OperationOfAPlan, Origin, Plan, StepOfAPlan};
+use crate::plan::{FieldOfAPlan, OperationOfAPlan, Origin, Plan, StateOfAThing, StepOfAPlan};
 use crate::reading::{operations_in, OperationInAFile};
 use crate::snapshot::SNAPSHOT;
 use crate::standing::{
@@ -11,6 +11,7 @@ use crate::standing::{
 };
 use crate::starts::Starts;
 use crate::sum::Line;
+use crate::timeline::Step;
 
 struct Entry {
     line: Line,
@@ -237,6 +238,32 @@ impl Past {
         self.operation_of_a_plan(&folding, folding.operation_on(&self.lives, id)?)
     }
 
+    #[must_use]
+    pub fn state_of(&self, thing: &Origin, after: &str) -> Option<StateOfAThing> {
+        let made = self.moment_after(&thing.migration)?;
+        let id = self.lives.id_made_at(&thing.address, made)?;
+        let moment = self.moment_after(after)?;
+        let life = self.lives.life(id)?;
+        Some(StateOfAThing {
+            address: life.addresses.at(moment)?.clone(),
+            ty: life.ty.clone(),
+            fields: self.fields_in(
+                id,
+                Step {
+                    start: moment,
+                    end: moment,
+                },
+            )?,
+        })
+    }
+
+    fn fields_in(&self, id: usize, step: Step) -> Option<Vec<(String, FieldOfAPlan)>> {
+        let values = self.lives.life(id)?.values_in(step);
+        values
+            .map(|(name, value)| Some((name.clone(), self.field_of_a_plan(value)?)))
+            .collect()
+    }
+
     fn origin_of(&self, id: usize) -> Option<Origin> {
         let moment = self.lives.moment_of_the_making_of(id)?;
         Some(Origin {
@@ -252,15 +279,11 @@ impl Past {
     ) -> Option<OperationOfAPlan> {
         let life = self.lives.life(id)?;
         let step = folding.step_of(id);
-        let fields = life
-            .values_in(step)
-            .map(|(name, value)| Some((name.clone(), self.field_of_a_plan(value)?)))
-            .collect::<Option<Vec<_>>>()?;
         Some(OperationOfAPlan {
             thing: self.origin_of(id)?,
             address: life.address_in(step)?.clone(),
             ty: life.ty.clone(),
-            fields,
+            fields: self.fields_in(id, step)?,
             operation,
         })
     }

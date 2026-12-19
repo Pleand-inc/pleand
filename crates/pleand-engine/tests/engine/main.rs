@@ -9,3 +9,4 @@ mod migrations;
 mod records_of_an_environment;
 mod service;
 mod setting;
+mod values_of_a_service;

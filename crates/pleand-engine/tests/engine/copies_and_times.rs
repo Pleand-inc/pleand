@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use crate::database::Database;
 
-const COLUMNS_WITHOUT_A_TIME: [(&str, &str); 5] = [
+const COLUMNS_WITHOUT_A_TIME: [(&str, &str); 6] = [
     ("environment", "name, form, has_ended"),
     ("targets", "name, provider, type, fields"),
     (
@@ -15,7 +15,11 @@ const COLUMNS_WITHOUT_A_TIME: [(&str, &str); 5] = [
         "things",
         "made_in, made_at, address, provider, type, fields, assigned, after, is_there",
     ),
-    ("request", "made_in, made_at, address, kind, after"),
+    ("request", "made_in, made_at, address, kind, after, there"),
+    (
+        "kept",
+        "made_in, made_at, address, field, value, is_secret, is_of_the_tool, migration",
+    ),
 ];
 
 pub fn statements_that_let_time_pass(time: Duration) -> String {
