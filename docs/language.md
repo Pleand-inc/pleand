@@ -392,6 +392,8 @@ the answer of `create shop.tee_M` is not known, and the next run looks at the se
 
 A command ends with 0 when it did what it was asked and found no fault, and with another status otherwise. `drift` ends with 1 when a field differs.
 
+A program that holds the texts of a project in memory gets the faults, the things, the next migration and the plan after a migration without a folder and without a command. The spec on [a project in memory](../specs/project-in-memory/spec.md) says what a program in Rust gets, and the one on [the module for JavaScript](../specs/module-for-javascript/spec.md) the shape of each answer there.
+
 ## Faults
 
 A fault says what was expected, names the file, the line and the column, shows the line, and marks the faulty part. The column counts characters. A fault of a whole file or folder names its path alone.

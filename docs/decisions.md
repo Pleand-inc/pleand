@@ -78,6 +78,27 @@ A sentence of those documents without an entry here was written without a decisi
 
 - Reason: not recorded.
 
+### S-9 A program that holds the texts of a project calls the tool without a folder
+
+- Reason: a program that keeps the state of a shop has the texts in memory, and in a browser it cannot write a folder. The order of the checks and the making of a migration stand in one crate, `pleand-project`, which the commands go through too, so a caller and a command do not come to differ.
+- Rejected: to start the command from the other program. It needs a folder, a process and a program for each system, and gives lines in place of data.
+- Rejected: a library beside the program in the crate `pleand`. It would depend on the engine, which does not build for WebAssembly.
+- Cost: each call checks the whole project again, and a call blocks the program until it answers. A program that takes the texts of others calls the module in a worker, which it can end.
+
+### S-9 The module for JavaScript is written with `wasm-bindgen`
+
+- Reason: the lint of the repository forbids unsafe code, and an interface of C, which also ran in Node, needs it. `wasm-bindgen` was in the lock file already. It writes the module for the target `web`, so the same two files run in Node, in a browser and in a worker.
+- Rejected: the target `nodejs`. Its module runs in Node alone.
+- Rejected: the targets `bundler` and `module`. Both need a runtime or a tool that imports a `.wasm` file.
+- Cost: a program gives the bytes to the module in one more call before the first one, and the first build installs `wasm-bindgen-cli`, which took 3 minutes on 4 cores.
+
+### S-9 An `Int` is given to JavaScript as a text of its digits
+
+- Reason: a number of JavaScript holds whole numbers exactly up to 9,007,199,254,740,991, and an `Int` has 64 bits. A price that was rounded on the way would be shown and compared wrongly without a word.
+- Rejected: a `BigInt`. `JSON.stringify` throws at one, so a server could not hand an answer on.
+- Rejected: a number, with a fault for a larger one. The plan of a project that the command accepts would fail in the module.
+- Cost: a program that computes with a price turns the text into a number itself.
+
 ### The name `pleand`
 
 - Reason: not recorded.

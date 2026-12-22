@@ -670,6 +670,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "pleand-javascript"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "pleand-migrations",
+ "pleand-project",
+ "pleand-state",
+ "pleand-syntax",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "pleand-migrations"
 version = "0.1.0"
 dependencies = [

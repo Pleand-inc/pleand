@@ -2,7 +2,7 @@
 
 A change of a sentence here changes what `pleand` does next, and not what it is. What does not change is in the [principles](principles.md), the grammar and the commands are in the [language](language.md), and the reasons are in the [decisions](decisions.md).
 
-This is the state on 2026-12-19.
+This is the state on 2026-12-22.
 
 ## What is built first
 
@@ -15,6 +15,10 @@ This is the state on 2026-12-19.
 - S-4 The first provider is of cafe24, and the second is of Naver Commerce. Both write the products of a shop first.
 - S-5 Providers are compiled into the tool. A provider that another person writes comes in through this repository.
 - S-6 Out for now: a provider as a separate program, as a WebAssembly module or as data.
+
+## Callers
+
+- S-9 A program that holds the texts of a project calls the tool without a folder: from Rust through the crate `pleand-project`, and from JavaScript through a module of WebAssembly. It gets the faults, the things, the files of the next migration and the plan after a migration. It gets no records and no call of a service.
 
 ## Publishing
 

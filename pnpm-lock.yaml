@@ -194,12 +194,24 @@ importers:
       '@informalsystems/quint':
         specifier: 0.35.0
         version: 0.35.0
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
       code-checks:
         specifier: workspace:*
         version: link:code-checks
       husky:
         specifier: 9.1.7
         version: 9.1.7
+      oxfmt:
+        specifier: 0.81.0
+        version: 0.81.0
+      oxlint:
+        specifier: 1.96.0
+        version: 1.96.0
+      tsrs:
+        specifier: 7.1.0-rc.1
+        version: 7.1.0-rc.1
 
   code-checks:
     dependencies:
