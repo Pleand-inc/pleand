@@ -1,55 +1,42 @@
 use std::path::Path;
 
-use pleand_migrations::{Difference, Folder, History, SNAPSHOT};
-use pleand_state::Environment;
-use pleand_syntax::printed;
-use pleand_types::Provider;
+use pleand_migrations::Past;
+use pleand_project::{state_in, Comparison, Texts};
 
-use crate::fault::Fault;
-use crate::migrations::{history_in, FolderOfMigrations};
-use crate::project::{FOLDER_OF_MIGRATIONS, MAIN_FILE};
-use crate::state::{state_of, State};
+use crate::migrations::add_the_migrations;
+use crate::project::files_of;
 use crate::stop::Stop;
 
-pub struct Comparison {
+pub struct ComparisonOfAFolder {
     pub files: usize,
-    pub things: usize,
-    pub folder: Folder,
-    pub history: History,
-    pub environments: Vec<Environment>,
-    pub difference: Difference,
+    pub comparison: Comparison,
+    texts: Texts,
 }
 
-pub fn comparison_of(folder: &Path, providers: &[Provider]) -> Result<Comparison, Stop> {
-    let State { files, project } = state_of(folder, providers)?;
-    let folder = FolderOfMigrations::of(folder).read()?;
-    let history = history_in(&folder)?;
-    let things = project.things.len();
-    let difference =
-        Difference::between(history.things_after_the_last(), project.things, providers).map_err(
-            |faults| {
-                let printed = faults.iter().map(|fault| printed(fault, MAIN_FILE, &[]));
-                Stop::Faults(printed.collect())
-            },
-        )?;
-    Ok(Comparison {
-        files,
-        things,
-        folder,
-        history,
-        environments: project.environments,
-        difference,
-    })
-}
-
-pub fn comparison_without_changes(
-    folder: &Path,
-    providers: &[Provider],
-) -> Result<Comparison, Stop> {
-    let comparison = comparison_of(folder, providers)?;
-    if comparison.difference.is_empty() {
-        return Ok(comparison);
+impl ComparisonOfAFolder {
+    pub fn read(folder: &Path) -> Result<Self, Stop> {
+        let (mut texts, not_read) = files_of(folder).map_err(Stop::NoProject)?;
+        let files = texts.len();
+        let state = state_in(&texts, not_read).map_err(|faults| Stop::at_each(&faults, &texts))?;
+        add_the_migrations(&mut texts, folder)?;
+        let comparison =
+            Comparison::of(state, &texts).map_err(|faults| Stop::at_each(&faults, &texts))?;
+        Ok(Self {
+            files,
+            comparison,
+            texts,
+        })
     }
-    let snapshot = format!("{FOLDER_OF_MIGRATIONS}/{SNAPSHOT}");
-    Err(Stop::at(&snapshot, &Fault::ChangesInNoMigration))
+
+    pub fn without_changes(&self) -> Result<&Comparison, Stop> {
+        self.comparison
+            .without_changes()
+            .map_err(|faults| Stop::at_each(&faults, &self.texts))
+    }
+
+    pub fn past_without_changes(&self) -> Result<Past, Stop> {
+        self.comparison
+            .past_without_changes()
+            .map_err(|faults| Stop::at_each(&faults, &self.texts))
+    }
 }

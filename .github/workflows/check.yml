@@ -21,7 +21,7 @@ jobs:
           submodules: true
       - name: Put Rust on the runner
         run: |
-          rustup toolchain install "$RUST_RELEASE" --profile minimal --component rustfmt --component clippy
+          rustup toolchain install "$RUST_RELEASE" --profile minimal --component rustfmt --component clippy --target wasm32-unknown-unknown
           rustup default "$RUST_RELEASE"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -36,11 +36,17 @@ jobs:
         run: pnpm run workflows:check
       - name: Fail when the specs or an open unit hold a fault
         run: pnpm run specs:check
-      - name: Fail when a Rust file is not in the format of cargo fmt
+      - name: Fail when a Rust file is not in the format of cargo fmt, or another one not in that of Oxfmt
         run: pnpm run format:check
       - name: Fail when the lock file does not fit the manifests
         run: pnpm run lock:check
       - name: Fail when the lint reports a finding
         run: pnpm run lint:check
+      - name: Fail when a TypeScript file holds a fault of its types
+        run: pnpm run types:check
       - name: Fail when a test fails
         run: PATH="$JAVA_HOME_21_X64/bin:$PATH" pnpm run tests:check
+      - name: Fail when the module for JavaScript cannot be built or a test that calls it fails
+        run: pnpm run javascript:check
+      - name: Fail when a script of the module does not do what its spec says
+        run: pnpm run javascript:scripts:check

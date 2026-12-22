@@ -1,10 +1,10 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use pleand_migrations::{Answers, Migration, Open, Operation, Questions, RefusedRename};
-use pleand_types::Provider;
+use pleand_migrations::{Answers, Operation, Questions, RefusedRename};
+use pleand_project::{MissingAnswers, NameOfAMigration, NewMigration, NextMigration};
 
-use crate::comparison::{comparison_of, Comparison};
-use crate::migrations::FolderOfMigrations;
+use crate::comparison::ComparisonOfAFolder;
+use crate::migrations::write_the_migration;
 use crate::stop::Stop;
 
 const MOST_ADDRESSES_IN_A_MESSAGE: usize = 10;
@@ -15,7 +15,7 @@ const KINDS: [&str; 4] = ["rename", "make", "change", "delete"];
 
 pub struct Generate {
     pub folder: PathBuf,
-    pub name: Option<String>,
+    pub name: Option<NameOfAMigration>,
     pub answers: Answers,
 }
 
@@ -46,11 +46,16 @@ fn deletions_in_short(questions: &Questions) -> String {
     }
 }
 
-fn missing(is_without_a_name: bool, questions: &Questions) -> Stop {
+fn missing(
+    MissingAnswers {
+        needs_a_name,
+        questions,
+    }: &MissingAnswers,
+) -> Stop {
     let mut lines = vec![String::from(
         "error: nothing was written, because answers are missing",
     )];
-    if is_without_a_name {
+    if *needs_a_name {
         lines.push(String::from(
             "  --name <name>: the name of the migration, such as `first`",
         ));
@@ -98,31 +103,25 @@ fn counts_of(operations: &[Operation]) -> String {
     counts.join(", ")
 }
 
-fn written(command: &Generate, migration: &Migration, after: &Comparison) -> Result<String, Stop> {
-    let files = after.history.files_with(migration, &after.difference);
-    let path = FolderOfMigrations::of(&command.folder).write(&files)?;
+fn written(
+    folder: &Path,
+    NewMigration { migration, files }: &NewMigration,
+) -> Result<String, Stop> {
+    write_the_migration(folder, files)?;
+    let [file, ..] = files;
     Ok(format!(
-        "wrote {path}: {}",
+        "wrote {}: {}",
+        file.name,
         counts_of(&migration.operations)
     ))
 }
 
-pub fn generated(command: &Generate, providers: &[Provider]) -> Result<String, Stop> {
-    let comparison = comparison_of(&command.folder, providers)?;
-    match (
-        comparison.difference.operations(&command.answers),
-        &command.name,
-    ) {
-        (Err(Open::Refused(renames)), _) => Err(refused(&renames)),
-        (Err(Open::Questions(questions)), name) => Err(missing(name.is_none(), &questions)),
-        (Ok(operations), _) if operations.is_empty() => Ok(NOTHING_TO_WRITE.to_owned()),
-        (Ok(_), None) => Err(missing(true, &Questions::default())),
-        (Ok(operations), Some(name)) => {
-            let migration = Migration {
-                name: comparison.history.name_of_the_next(name),
-                operations,
-            };
-            written(command, &migration, &comparison)
-        }
+pub fn generated(command: &Generate) -> Result<String, Stop> {
+    let ComparisonOfAFolder { comparison, .. } = ComparisonOfAFolder::read(&command.folder)?;
+    match comparison.next_migration(command.name.as_ref(), &command.answers) {
+        NextMigration::Refused(renames) => Err(refused(&renames)),
+        NextMigration::AnswersMissing(answers) => Err(missing(&answers)),
+        NextMigration::NothingDiffers => Ok(NOTHING_TO_WRITE.to_owned()),
+        NextMigration::Written(migration) => written(&command.folder, &migration),
     }
 }

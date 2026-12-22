@@ -3,8 +3,7 @@ use std::fmt;
 use std::path::PathBuf;
 
 use pleand_migrations::{Answers, Rename};
-use pleand_state::Address;
-use pleand_syntax::is_the_name_of_a_value;
+use pleand_project::{address_of, NameOfAMigration, NotOfItsForm};
 
 use crate::generate::Generate;
 use crate::plan::{PlanOf, Start};
@@ -56,7 +55,7 @@ pub enum Failure {
     NoValue(&'static str),
     Twice(&'static str),
     SecondFolder(&'static str, OsString),
-    NoName(OsString),
+    NoName(NotOfItsForm),
     NoAddresses(OsString),
 }
 
@@ -89,11 +88,7 @@ impl fmt::Display for Failure {
                 "error: `{command}` takes one folder, and `{}` is the second",
                 folder.to_string_lossy()
             )?,
-            Self::NoName(name) => writeln!(
-                formatter,
-                "error: `{}` is no name of a migration: it starts with a lower-case letter or `_`, holds letters of ASCII, digits and `_` only, and is no keyword",
-                name.to_string_lossy()
-            )?,
+            Self::NoName(failure) => writeln!(formatter, "error: {failure}")?,
             Self::NoAddresses(value) => writeln!(
                 formatter,
                 "error: `{}` is not two addresses, such as `shop.old=shop.new`",
@@ -108,25 +103,12 @@ fn is_an_option(argument: &OsStr) -> bool {
     argument.as_encoded_bytes().starts_with(b"-")
 }
 
-fn address_of(written: &str) -> Option<Address> {
-    let (target, name) = written.split_once('.')?;
-    (is_the_name_of_a_value(target) && is_the_name_of_a_value(name)).then(|| Address {
-        target: target.to_owned(),
-        name: name.to_owned(),
-    })
-}
-
 fn rename_of(value: &OsStr) -> Option<Rename> {
     let (old, new) = value.to_str()?.split_once('=')?;
-    Some(Rename {
-        from: address_of(old)?,
-        to: address_of(new)?,
-    })
-}
-
-fn name_of(value: &OsStr) -> Option<String> {
-    let name = value.to_str().filter(|name| is_the_name_of_a_value(name))?;
-    Some(name.to_owned())
+    match (address_of(old), address_of(new)) {
+        (Ok(from), Ok(to)) => Some(Rename { from, to }),
+        (Err(_), _) | (_, Err(_)) => None,
+    }
 }
 
 fn say_once(said: &mut bool, option: &'static str) -> Result<(), Failure> {
@@ -148,7 +130,7 @@ fn generate_of(arguments: &[OsString]) -> Result<Generate, Failure> {
             if name.is_some() {
                 return Err(Failure::Twice(NAME));
             }
-            name = Some(name_of(value).ok_or_else(|| Failure::NoName(value.clone()))?);
+            name = Some(NameOfAMigration::read(&value.to_string_lossy()).map_err(Failure::NoName)?);
         } else if argument == RENAME {
             let value = rest.next().ok_or(Failure::NoValue(RENAME))?;
             let rename = rename_of(value).ok_or_else(|| Failure::NoAddresses(value.clone()))?;

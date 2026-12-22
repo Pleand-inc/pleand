@@ -12,6 +12,8 @@ Built so far: `pleand check <folder>` reads each `.pleand` file of a project and
 
 The engine that carries migrations out, one call after the other, is there as a library with its records, and goes on after a run that was cut without making a thing twice.
 
+A program that holds the texts of a project in memory gets the same answers as data: from Rust through the crate `pleand-project`, and from JavaScript through [a module of WebAssembly](#the-module-for-javascript).
+
 No command calls a service yet.
 
 ```sh
@@ -29,6 +31,39 @@ The language is settled as a document first:
 - [Decisions](docs/decisions.md): the reasons.
 - [`examples/shop`](examples/shop): the files of one project.
 
+## The module for JavaScript
+
+```sh
+rustup target add wasm32-unknown-unknown
+pnpm run javascript:build
+```
+
+The second command writes the module `pleand.js`, `pleand_bg.wasm` and their declarations of types into `target/javascript/`. The first time it also installs `wasm-bindgen-cli` into `target/`, which takes some minutes. The module is not in a registry of packages, and the shapes of its answers may change with each version.
+
+This program prints what an environment would get whose last migration is `0001_first`:
+
+```js
+import { globSync, readFileSync } from "node:fs";
+
+import { initSync, planAfter } from "./target/javascript/pleand.js";
+
+initSync({ module: readFileSync("target/javascript/pleand_bg.wasm") });
+
+const paths = globSync("{*.pleand,migrations/*}", { cwd: "examples/shop" });
+const files = Object.fromEntries(
+  paths.map((path) => [path, readFileSync(`examples/shop/${path}`, "utf8")]),
+);
+
+const plan = planAfter(files, "0001_first");
+for (const { kind, address } of plan.operations ?? []) {
+  console.log(kind, address);
+}
+```
+
+- `things(files)` gives the managed things, `generate(files, answers)` the files of the next migration, and `planAfter(files, migration)` the plan. The `kind` of an answer says which one it is, and is `faults` when the project has a fault. The [spec](specs/module-for-javascript/spec.md) gives each shape.
+- The module uses nothing that Node alone gives. In a browser, the program fetches the bytes of `pleand_bg.wasm` itself.
+- A call blocks the program until it answers, and a project can ask for so much that this takes some 20 seconds. A program that takes the texts of others calls the module in a worker, which it can end.
+
 ## Checks
 
 ```sh
@@ -39,10 +74,15 @@ pnpm run specs:check
 pnpm run format:check
 pnpm run lock:check
 pnpm run lint:check
+pnpm run types:check
 pnpm run tests:check
+pnpm run javascript:check
+pnpm run javascript:scripts:check
 ```
 
-The tests need a PostgreSQL 18, Java 21 and the packages of `pnpm install`.
+`pnpm run check` runs them all in this order. The last two need the target `wasm32-unknown-unknown` of Rust. The last one tries the scripts that build and check the module, in a copy of the repository, and takes several minutes.
+
+The tests of `pnpm run tests:check` need a PostgreSQL 18, Java 21 and the packages of `pnpm install`.
 
 - They start the PostgreSQL by themselves with Docker, as the container `pleand-tests`, and leave it for the next run. `docker rm --force pleand-tests` takes it away.
 - Without Docker, `PLEAND_TEST_DATABASE` gives the address of a role that may make databases and roles on a server that asks for a password. Each test makes a database of its own and takes it away.

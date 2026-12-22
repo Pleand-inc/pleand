@@ -2,22 +2,34 @@
   "name": "pleand",
   "private": true,
   "type": "module",
+  "exports": {
+    "./crates/*": "./crates/*.ts"
+  },
   "scripts": {
     "prepare": "husky",
+    "check": "pnpm run comments:check && pnpm run workflows:check && pnpm run specs:check && pnpm run format:check && pnpm run lock:check && pnpm run lint:check && pnpm run types:check && pnpm run tests:check && pnpm run javascript:check && pnpm run javascript:scripts:check",
     "comments:check": "node code-checks/scripts/find-comments.ts",
-    "format:check": "cargo fmt --all --check",
-    "lint:check": "node code-checks/scripts/lint-rust.ts --manifest-path Cargo.toml",
+    "format:check": "cargo fmt --all --check && oxfmt --check",
+    "javascript:build": "node scripts/build-javascript.ts",
+    "javascript:check": "node scripts/build-javascript.ts && node --experimental-vm-modules --test \"crates/pleand-javascript/tests/module-for-javascript/*.test.ts\"",
+    "javascript:scripts:check": "node --test \"crates/pleand-javascript/tests/scripts-of-the-module/*.test.ts\"",
+    "lint:check": "node code-checks/scripts/lint-rust.ts --manifest-path Cargo.toml && oxlint --deny-warnings",
     "lock:check": "cargo fetch --locked",
     "specs:check": "cargo run --quiet --release --locked --manifest-path spec-units/Cargo.toml -- check",
     "tests:check": "cargo test --workspace --locked",
+    "types:check": "tsrs --noEmit",
     "workflows:check": "node code-checks/scripts/check-workflows.ts --runner ubuntu-24.04"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@informalsystems/quint": "0.35.0",
+    "@types/node": "26.6.11",
     "code-checks": "workspace:*",
-    "husky": "9.1.7"
+    "husky": "9.1.7",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
+    "tsrs": "7.1.0-rc.1"
   },
   "devEngines": {
     "packageManager": {

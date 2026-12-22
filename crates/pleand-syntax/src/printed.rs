@@ -42,15 +42,34 @@ impl Placed for Fault {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LineAndColumn {
+    pub line: usize,
+    pub column: usize,
+}
+
+fn text_before_on_its_line(bytes: &[u8], offset: usize) -> String {
+    text_between(bytes, line_start(bytes, offset), offset)
+}
+
+#[must_use]
+pub fn line_and_column_of(fault: &impl Placed, bytes: &[u8]) -> Option<LineAndColumn> {
+    let offset = fault.span()?.start;
+    Some(LineAndColumn {
+        line: line_number(bytes, offset),
+        column: text_before_on_its_line(bytes, offset).chars().count() + 1,
+    })
+}
+
 #[must_use]
 pub fn printed(fault: &impl Placed, file: &str, bytes: &[u8]) -> String {
-    let Some(span) = fault.span() else {
+    let (Some(span), Some(place)) = (fault.span(), line_and_column_of(fault, bytes)) else {
         return format!("error: {fault}\n --> {file}\n");
     };
     let start = line_start(bytes, span.start);
     let end = line_end(bytes, span.start);
     let line = text_between(bytes, start, end);
-    let lead = text_between(bytes, start, span.start);
+    let lead = text_before_on_its_line(bytes, span.start);
     let part = text_between(bytes, span.start, span.end.min(end));
     let part = part.strip_suffix('\r').unwrap_or(&part);
     let marks: String = lead
@@ -60,8 +79,8 @@ pub fn printed(fault: &impl Placed, file: &str, bytes: &[u8]) -> String {
         .collect();
     format!(
         "error: {fault}\n --> {file}:{}:{}\n{}\n{marks}\n",
-        line_number(bytes, span.start),
-        lead.chars().count() + 1,
+        place.line,
+        place.column,
         line.strip_suffix('\r').unwrap_or(&line),
     )
 }
