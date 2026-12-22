@@ -292,6 +292,7 @@ impl Past {
         Some(match value {
             Value::Text(text) => FieldOfAPlan::Text(text.clone()),
             Value::Int(number) => FieldOfAPlan::Int(*number),
+            Value::Bool(value) => FieldOfAPlan::Bool(*value),
             Value::Secret(name) => FieldOfAPlan::Secret(name.clone()),
             Value::Thing(id) => FieldOfAPlan::Thing(self.origin_of(*id)?),
         })

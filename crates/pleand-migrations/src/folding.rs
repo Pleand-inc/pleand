@@ -44,7 +44,9 @@ impl Life {
             .iter()
             .filter_map(move |(_, values)| match values.at(moment) {
                 Some(Value::Thing(id)) => Some(*id),
-                Some(Value::Text(_) | Value::Int(_) | Value::Secret(_)) | None => None,
+                Some(Value::Text(_) | Value::Int(_) | Value::Bool(_) | Value::Secret(_)) | None => {
+                    None
+                }
             })
     }
 }

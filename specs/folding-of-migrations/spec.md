@@ -30,6 +30,11 @@ A step is a row of migrations that are folded together. Its operations lead from
 - **WHEN** a product was there with the `price` `1`, and migrations change the price to `2` and then delete the product
 - **THEN** the step deletes it with the `price` `1`, and nothing else
 
+#### Scenario: A sale that is stopped and opened again
+
+- **WHEN** a product was there with `selling` `true`, one migration changes it to `false`, and the next one changes it back to `true`
+- **THEN** the step has no operation, and when the first one also changes `display` from `unmanaged` to `false`, the step changes `display` alone
+
 ### Requirement: The renames of a step are carried out at once
 
 A thing that was there and has another address at the end is renamed once, from the address at the start to the one at the end. The renames come first, in the order of the addresses at the start, and every other operation names the addresses at the end. A thing that is deleted is not renamed, and every operation names it by its address at the start.

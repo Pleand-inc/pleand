@@ -2,7 +2,7 @@ use pleand_engine::Value;
 use pleand_state::OnDrift;
 
 use crate::migrations::{product, Migrations};
-use crate::setting::Setting;
+use crate::setting::{Fate, Setting};
 
 const OF_THE_PRODUCT: &str =
     "select concat_ws(' ', address, field, value::text, is_of_the_tool::text, migration)
@@ -78,4 +78,46 @@ fn a_thing_that_was_renamed() {
             "shop.b price 2 true 0004_third",
         ]
     );
+}
+
+#[test]
+fn two_deleted_products_of_which_a_person_changed_one() {
+    let products = ["a", "b"].map(|name| product(name, "price: 12000, selling: true"));
+    let first = Migrations::default().then("first", &products.each_ref().map(String::as_str));
+    let mut setting = Setting::new("two_deleted");
+    setting.carry_out(&first).unwrap();
+    setting.a_person_sets("shop.b", ("selling", Value::Bool(false)));
+
+    setting.carry_out(&first.then("deleted", &[])).unwrap();
+
+    let mut kept = setting.kept();
+    kept.sort();
+    assert_eq!(
+        kept,
+        [
+            "shop.a {\"price\": 12000, \"selling\": true} of the tool 0002_deleted",
+            "shop.b {\"price\": 12000, \"selling\": false} of a person 0002_deleted",
+        ]
+    );
+}
+
+#[test]
+fn a_sale_that_a_person_stopped_and_a_run_that_was_cut() {
+    let on_sale = Migrations::default().then("first", &[&product("a", "selling: true")]);
+    let mut setting = Setting::with("stopped_and_cut", OnDrift::Revert);
+    setting.carry_out(&on_sale).unwrap();
+    setting.a_person_sets("shop.a", ("selling", Value::Bool(false)));
+    setting.stopped_at(&on_sale, ("update shop.a", Fate::CutBefore));
+
+    setting.carry_out(&on_sale).unwrap();
+
+    let products = setting.service.fields_of_each("Product");
+    assert_eq!(products[0]["selling"], Value::Bool(true));
+    assert_eq!(setting.fields_of("shop.a"), "{\"selling\": true}");
+    assert_eq!(
+        setting.kept(),
+        ["shop.a selling false of a person 0001_first"]
+    );
+    let kind = "select jsonb_typeof(value) from pleand.kept";
+    assert_eq!(setting.database.one(kind), "boolean");
 }

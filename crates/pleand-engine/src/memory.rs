@@ -67,7 +67,10 @@ fn field_in(fields: &[(String, FieldOfAPlan)], name: &str) -> Option<FieldOfAPla
 fn is_a_secret(field: &FieldOfAPlan) -> bool {
     match field {
         FieldOfAPlan::Secret(_) => true,
-        FieldOfAPlan::Text(_) | FieldOfAPlan::Int(_) | FieldOfAPlan::Thing(_) => false,
+        FieldOfAPlan::Text(_)
+        | FieldOfAPlan::Int(_)
+        | FieldOfAPlan::Bool(_)
+        | FieldOfAPlan::Thing(_) => false,
     }
 }
 
@@ -128,7 +131,7 @@ impl Memory {
     pub(crate) fn can_carry_out(&self, plan: &Plan) -> Result<(), RefusedRecords> {
         for target in self.named_targets.values() {
             let with_a_null = target.fields.iter().find(|(_, field)| match field {
-                FieldOfATarget::Int(_) => false,
+                FieldOfATarget::Int(_) | FieldOfATarget::Bool(_) => false,
                 FieldOfATarget::Text(text) | FieldOfATarget::Secret { secret: text } => {
                     !is_kept(text)
                 }
@@ -149,7 +152,7 @@ impl Memory {
     fn can_be_carried_out(&self, planned: &OperationOfAPlan) -> Result<(), RefusedRecords> {
         self.target_of(&planned.address)?;
         let with_a_null = planned.fields.iter().find(|(_, field)| match field {
-            FieldOfAPlan::Int(_) | FieldOfAPlan::Thing(_) => false,
+            FieldOfAPlan::Int(_) | FieldOfAPlan::Bool(_) | FieldOfAPlan::Thing(_) => false,
             FieldOfAPlan::Text(text) | FieldOfAPlan::Secret(text) => !is_kept(text),
         });
         match with_a_null {
@@ -230,6 +233,7 @@ impl Memory {
         Ok(match field {
             FieldOfAPlan::Text(text) => Value::Text(text.clone()),
             FieldOfAPlan::Int(number) => Value::Int(*number),
+            FieldOfAPlan::Bool(value) => Value::Bool(*value),
             FieldOfAPlan::Secret(name) => Value::Secret(name.clone()),
             FieldOfAPlan::Thing(origin) => Value::Thing(self.assigned_to(origin)?.clone()),
         })
@@ -360,6 +364,7 @@ impl Memory {
         Some(match field {
             FieldOfAPlan::Text(text) => Found::Text(text.clone()),
             FieldOfAPlan::Int(number) => Found::Int(*number),
+            FieldOfAPlan::Bool(value) => Found::Bool(*value),
             FieldOfAPlan::Thing(origin) => Found::Thing(self.things.get(origin)?.assigned.clone()),
             FieldOfAPlan::Secret(_) => return None,
         })

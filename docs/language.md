@@ -2,7 +2,7 @@
 
 What a person writes in `pleand`, what the tool writes, and what each command does. This document states what is to be built. A part that is built has its spec under `specs/`, and where the two differ the spec holds: the reading of [the text of a file](../specs/text-of-a-file/spec.md), what [the names of a project](../specs/names-of-a-project/spec.md) mean, [the types of a project](../specs/types-of-a-project/spec.md), [the cases of a `match`](../specs/cases-of-a-match/spec.md), [the recursion of a project](../specs/recursion-of-a-project/spec.md), [the values of a project](../specs/values-of-a-project/spec.md), [the references of a project](../specs/references-of-a-project/spec.md), [the environments of a project](../specs/environments-of-a-project/spec.md), [the migrations of a project](../specs/migrations-of-a-project/spec.md), [the files of migrations](../specs/files-of-migrations/spec.md), [the folding of migrations](../specs/folding-of-migrations/spec.md), [the records of an environment](../specs/records-of-an-environment/spec.md), [the carrying out of migrations](../specs/carrying-out-of-migrations/spec.md), [`pleand check`](../specs/check-command/spec.md), [`pleand generate`](../specs/generate-command/spec.md) and [`pleand plan`](../specs/plan-command/spec.md).
 
-The sentences that do not change are in the [principles](principles.md), what is in and out is in the [scope](scope.md), and the reasons are in the [decisions](decisions.md). The folder [`examples/shop`](../examples/shop) holds the state file, the environments and the two migrations of this document. The types `Shop`, `Category` and `Product` of its provider are examples, and the provider of cafe24 sets the real ones.
+The sentences that do not change are in the [principles](principles.md), what is in and out is in the [scope](scope.md), and the reasons are in the [decisions](decisions.md). The folder [`examples/shop`](../examples/shop) holds the state file, the environments and the two migrations of this document. Its types `Shop`, `Category` and `Product` are those of the provider `cafe24`, which [Things](#things) describes.
 
 ## The files of a project
 
@@ -177,18 +177,27 @@ Every thing is a value. `let` gives a value a name, `fn` computes one, and `mana
 - A `use` and a path name what a `let`, a `fn`, a `struct` or an `enum` gives at the top of a module, or a type of a provider. They name no module, and no name that the module itself brings in. A `use` brings in no variant; a path names one after its enum, as in `catalog::tees::Size::S`.
 - Each part of the path of a file is a name that starts with a lower-case letter: `catalog/my-tees.pleand` is refused.
 - A file below the top of a project is a module whatever its name: `catalog/main.pleand` is the module `catalog::main`, and holds no `manage` block.
-- A provider is a module that the tool holds: `cafe24`, and later `naver`. No file and no folder at the top of a project bears the name of a provider.
+- A provider is a module that the tool holds. There are two: `cafe24`, and `naver` for Naver Commerce. No `.pleand` file at the top of a project bears the name of a provider, and a folder there that bears one holds no `.pleand` file.
+- A `use` brings one name in once, so a file that uses the products of both providers writes `cafe24::Product` and `naver::Product`.
 - A circle of files that use each other is refused.
 
 ## Things
 
-- A provider gives the types of its things, such as `cafe24::Product`, and the type of its target, such as `cafe24::Shop`.
+- A provider gives the types of its things and the type of its target. `cafe24` gives the things `Category` and `Product` and the target `Shop`, and `naver` the thing `Product` and the target `Store`. The spec on [the types of a project](../specs/types-of-a-project/spec.md) holds the fields of each.
 - A field of a thing is required, optional or assigned.
   - A required field is written.
-  - An optional field that is left out is not managed, whatever its type: the tool does not write it, and the service keeps what it has. An optional field whose type is an `Option` and that is written as `None` is managed, and the service is to hold no value in it.
+  - An optional field that is left out is not managed, whatever its type: the tool does not write it, and the service keeps what it has. An optional field whose type is an `Option` and that is written as `None` is managed, and the service is to hold no value in it. A `Bool` that is left out is not `false`: a product without `selling` is not one that is off sale, and to take `selling: false` out of a file does not put the product on sale.
   - An assigned field, such as the number that a shop gives a product, is never written.
 - Reading an optional field gives an `Option<T>`, because the field may have been left out. `shirt.stock` is an `Option<Int>`, and a `match` gives what holds without it.
 - Reading an assigned field gives a `Later<T>`: `shirt.number` is the number of the managed thing that is equal to `shirt`, found as a reference is. A field of another thing takes a `Later` when that is its type. Nothing is computed from one: no text, no comparison, no operator and no `if` takes it, and no pattern but `_` and a name fits it.
+- A field that both providers have has one name, and means the same in both. These need a word:
+
+  | Field | What it says |
+  | --- | --- |
+  | `selling` | Whether the seller sells the product. A product of `naver` that is sold out, and whose sale the seller did not stop, has `true` |
+  | `display` | Whether the shop shows the product, which `cafe24` holds apart from its sale. `naver::Product` has no such field |
+  | `stock` | How many are left. Each order changes it in the service, so a `stock` that is written is a difference after each sale, which `on_drift` handles. Left out, it is not managed |
+  | `number` | The number that the service gives the product. For `naver` it is that of the origin product, `originProductNo`, and not the one that the seller centre shows |
 
 ## `manage`
 
@@ -204,7 +213,18 @@ manage shop {
 - `manage <target> { … }` stands in `main.pleand`, once for each target.
 - An entry is a name with a value. `tops` alone stands for `tops: tops`. `..tees` puts in each pair of a `List<(Text, T)>`, and the text of each pair has the form of a name of a value and is no word of the language. A block holds such entries at any place, and as many as it needs.
 - The name of an entry is the address of the thing: `shop.shirt`. No two entries of one block have one name. Name an entry by what the thing is, such as `tee_S`. When entries are named by their place in a list and one is taken out, each thing after it gets the address of the one before it, and the migration changes all of them.
-- The value of an entry is a thing of the provider of the target, so the things of one block are of one provider.
+- The value of an entry is a thing of the provider of the target, so the things of one block are of one provider. A project that keeps the products of both services has a block for each:
+
+  ```text
+  manage shop {
+    shirt: cafe24::Product { code: "SHIRT", name: "기본 셔츠", price: 12000, selling: true },
+  }
+
+  manage store {
+    shirt: naver::Product { code: "SHIRT", name: "기본 셔츠", price: 12000, selling: false },
+  }
+  ```
+
 - A field that holds another thing, such as `category: tops`, is a reference. The tool finds the entry of the same block that is equal to it: the same type, with equal written fields, where two `Later` are equal when they read the same field of equal things. When no entry is equal, the check fails and names the entry, the field and the thing that was looked for. So that one entry is found, no two entries of one block are equal. Two entries of two blocks may be.
 - The result of a project is its `manage` blocks: for each address, a thing with its written fields. Nothing of a service was read to compute it.
 
@@ -252,7 +272,7 @@ update shop.shirt { price: 12000 => 13000 }
 - A migration holds only operations of the tool, with plain values. It holds no function and no request of a service.
 - The first line is `migration` and the name of the file without `.migration`: a number of four digits, or of more after `9999`, which counts up from `0001`, `_`, and the name that `--name` gives. The second line is `after` and the migration before it, or `after nothing` in the first migration. Without a `migrations/snapshot`, the state before is empty.
 - The operations are `create <address> <type> { fields }`, `update <address> { field: old => new }`, `delete <address> <type> { fields }` and `rename <address> => <address>`. A field that starts or stops being managed has `unmanaged` on one side: `update shop.shirt { stock: unmanaged => 40 }`.
-- The fields of a thing stand in the order in which its type has them, whatever the order in the state file. A reference is written as an address, such as `shop.tops`, a `Later` as an address with its field, such as `shop.shirt.number`, and a secret as `secret("NAME")`.
+- The fields of a thing stand in the order in which its type has them, whatever the order in the state file. A reference is written as an address, such as `shop.tops`, a `Later` as an address with its field, such as `shop.shirt.number`, a secret as `secret("NAME")`, and a `Bool` as `true` or `false`, as in `update shop.shirt { selling: true => false }`.
 - The operations stand in an order in which each can be carried out: the renames, what is made, what is changed, and what is deleted. A thing is made after the things that it refers to, changed after the changed ones among them, and deleted after the things that referred to it.
 - An address keeps its type, and a block keeps its provider: a thing of another type gets another name, and things of another provider get a block of another name. After a migration that deleted the thing of an address, the next one may make a thing of any type there.
 - When nothing differs, `generate` writes nothing and says so.
@@ -337,7 +357,7 @@ The store of an environment is the schema `pleand` of its database. The first `m
 | `pleand.request` | The call whose answer is not known, with the values that it writes over |
 | `pleand.kept` | Each value that was written over, with its thing, its field, the migration, the time, and whether the tool had written it. A deleted thing is one row that names no field and holds the whole thing as the service gave it |
 
-- A field that is a reference holds what the service gave to the thing that it refers to, and a secret its name. The row of a deleted thing stays, with `is_there` `false`.
+- A field that is a reference holds what the service gave to the thing that it refers to, a secret its name, and a `Bool` a boolean of JSON. The row of a deleted thing stays, with `is_there` `false`.
 - A row of `pleand.kept` is never changed or taken out, so the table grows with each change. `null` is a field that was empty in the service. Of a secret the row says only that the field held one. The whole of a thing holds none of the fields that the provider knows as secrets.
 - Records of another environment are refused. So are records with a migration that the folder does not have or has with other text, with a target that is another account, such as another `mall`, and with a row that the migrations do not give. The fields of a row are not compared with the migrations.
 - The records are not asked whether they are the newest. A database that is put back to an older copy, as when a branch of a database is reset, no longer knows what was made after that copy, and the next `migrate` makes it again.

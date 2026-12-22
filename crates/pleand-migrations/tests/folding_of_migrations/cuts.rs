@@ -33,7 +33,10 @@ pub enum End {
 fn things_in(fields: &Fields) -> impl Iterator<Item = &Origin> {
     fields.values().filter_map(|field| match field {
         FieldOfAPlan::Thing(origin) => Some(origin),
-        FieldOfAPlan::Text(_) | FieldOfAPlan::Int(_) | FieldOfAPlan::Secret(_) => None,
+        FieldOfAPlan::Text(_)
+        | FieldOfAPlan::Int(_)
+        | FieldOfAPlan::Bool(_)
+        | FieldOfAPlan::Secret(_) => None,
     })
 }
 

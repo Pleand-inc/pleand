@@ -33,3 +33,22 @@ pub fn name_not_in_reach(place: &str, line: &str, name: &str) -> String {
         &format!("{}{}", " ".repeat(start), "^".repeat(name.len())),
     ])
 }
+
+pub fn checked_with(test: &str, main: &str) -> Run {
+    let folder = folder_of_the_test(test);
+    write(
+        &folder,
+        &[("project.pleand", PROJECT), ("main.pleand", main)],
+    );
+    run(&folder, &["check"])
+}
+
+pub fn fault_at((line, before): (&str, &str), part: &str, message: &str) -> Run {
+    let start = line.find(&format!("{before}{part}")).unwrap() + before.len();
+    faults(&lines(&[
+        &format!("error: {message}"),
+        &format!(" --> main.pleand:1:{}", start + 1),
+        line,
+        &format!("{}{}", " ".repeat(start), "^".repeat(part.len())),
+    ]))
+}

@@ -11,6 +11,7 @@ use crate::timeline::Timeline;
 pub(crate) enum Value {
     Text(String),
     Int(i64),
+    Bool(bool),
     Secret(String),
     Thing(usize),
 }
@@ -38,6 +39,7 @@ impl Value {
         Some(match self {
             Self::Text(text) => FieldOfAThing::Text(text.clone()),
             Self::Int(number) => FieldOfAThing::Int(*number),
+            Self::Bool(value) => FieldOfAThing::Bool(*value),
             Self::Secret(name) => FieldOfAThing::Secret(name.clone()),
             Self::Thing(id) => FieldOfAThing::Reference(address_of(*id)?),
         })
@@ -157,6 +159,7 @@ impl Lives {
         Ok(match given {
             FieldOfAThing::Text(text) => Value::Text(text.clone()),
             FieldOfAThing::Int(number) => Value::Int(*number),
+            FieldOfAThing::Bool(value) => Value::Bool(*value),
             FieldOfAThing::Secret(name) => Value::Secret(name.clone()),
             FieldOfAThing::Reference(address) => Value::Thing(
                 self.id_now_at(address)

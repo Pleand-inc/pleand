@@ -103,7 +103,7 @@ Each entry that is equal to an earlier one gives one fault, which stands at the 
 
 #### Scenario: Entries that differ
 
-- **WHEN** a block holds two products of which one writes `stock: 0` and the other leaves it out, with the same values in the other fields
+- **WHEN** a block holds two products of which one writes `stock: 0` and the other leaves it out, two of which one writes `selling: false`, or `display: false`, and the other leaves it out, or two of which one writes `selling: true`, or `display: true`, and the other `false` in that field, with the same values in the other fields
 - **THEN** the check gives no fault
 
 #### Scenario: Equal entries of two blocks
@@ -141,5 +141,5 @@ The thing is written as a file writes it, with a thing that it holds as its type
 
 #### Scenario: A value of each other kind
 
-- **WHEN** the missing thing holds a number, the secret `secret("NAME")`, the text `a "b"` and a text of 40 characters
-- **THEN** the message writes the number, `secret("NAME")`, `"a \"b\""` and the whole text of 40 characters
+- **WHEN** the missing thing holds a number, the `Bool` `true`, the secret `secret("NAME")`, the text `a "b"` and a text of 40 characters
+- **THEN** the message writes the number, `true`, `secret("NAME")`, `"a \"b\""` and the whole text of 40 characters

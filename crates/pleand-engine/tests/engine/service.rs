@@ -57,6 +57,7 @@ fn found_in(value: Option<&Value>) -> Found {
         None => Found::Empty,
         Some(Value::Text(text)) => Found::Text(text.clone()),
         Some(Value::Int(number)) => Found::Int(*number),
+        Some(Value::Bool(value)) => Found::Bool(*value),
         Some(Value::Thing(assigned)) => Found::Thing(assigned.clone()),
         Some(Value::Secret(name)) => panic!("the secret {name} was asked for"),
     }
@@ -68,6 +69,7 @@ fn whole_of(fields: &Fields) -> String {
         let written = match value {
             Value::Text(text) => format!("\"{text}\""),
             Value::Int(number) => number.to_string(),
+            Value::Bool(value) => value.to_string(),
             Value::Thing(assigned) => number_of(assigned).to_string(),
             Value::Secret(name) => panic!("the secret {name} is shown"),
         };
@@ -94,7 +96,7 @@ fn number_of(assigned: &Assigned) -> i64 {
 fn number_referred_to(value: &Value) -> Option<i64> {
     match value {
         Value::Thing(assigned) => Some(number_of(assigned)),
-        Value::Text(_) | Value::Int(_) | Value::Secret(_) => None,
+        Value::Text(_) | Value::Int(_) | Value::Bool(_) | Value::Secret(_) => None,
     }
 }
 

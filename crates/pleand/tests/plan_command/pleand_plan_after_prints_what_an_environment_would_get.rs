@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::Command;
 
 use crate::helpers::{
-    copy_of_the_example, folder_of_the_test, generate, repository, run, run_of, said,
+    copy_of_the_example, folder_of_the_test, generate, repository, run, run_of, said, write,
 };
 
 const TEES: &str = r#"  create shop.tee_S Product { code: "TEE-S", name: "티셔츠 S", price: 9000, category: shop.tops }
@@ -120,4 +120,44 @@ fn the_files_and_the_variables() {
     assert_eq!(with.status, Some(0));
     assert!(!with.out.contains("a value of a secret"));
     assert_eq!(files_in(&folder), files);
+}
+
+fn write_the_sale_in_two_services(folder: &Path, (shop, store): (&str, &str)) {
+    let project = r#"environment develop {
+  records: postgres(secret("RECORDS")),
+  shop: cafe24::Shop { mall: "test-mall", app: secret("CAFE24_APP") },
+  store: naver::Store { account: "test-store", app: secret("NAVER_APP") },
+}
+"#;
+    let main = format!(
+        r#"manage shop {{ shirt: cafe24::Product {{ code: "SHIRT", name: "기본 셔츠", {shop} }} }}
+manage store {{ shirt: naver::Product {{ code: "SHIRT", name: "기본 셔츠", {store} }} }}
+"#
+    );
+    write(
+        folder,
+        &[("project.pleand", project), ("main.pleand", &main)],
+    );
+}
+
+#[test]
+fn the_sale_of_a_product_in_two_services() {
+    let folder = folder_of_the_test("the_sale_of_a_product_in_two_services");
+    let on_sale = "price: 12000, selling: true";
+    let stopped = "price: 12000, selling: false";
+    let back = "price: 13000, selling: true";
+    for (name, sales) in [
+        ("first", (on_sale, on_sale)),
+        ("stop", (stopped, stopped)),
+        ("back", (stopped, back)),
+    ] {
+        write_the_sale_in_two_services(&folder, sales);
+        let run = run(&folder, &["generate", "--name", name]);
+        assert_eq!(run.status, Some(0), "{}", run.err);
+    }
+    let plan = "2 migrations to carry out (0002_stop, 0003_back)
+3 operations -> 2 to send
+  update shop.shirt { selling: true => false }
+  update store.shirt { price: 12000 => 13000 }";
+    assert_eq!(run(&folder, &["plan", "--after", "0001_first"]), said(plan));
 }

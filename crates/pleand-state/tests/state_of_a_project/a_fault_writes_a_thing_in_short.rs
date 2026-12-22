@@ -28,7 +28,9 @@ fn a_thing_that_holds_a_thing_and_a_long_text() {
 #[test]
 fn a_value_of_each_other_kind() {
     let text = "가".repeat(40);
-    let fields = format!(r#"width: -4, key: secret("NAME"), title: "a \"b\"", note: "{text}""#);
+    let fields = format!(
+        r#"width: -4, is_wide: true, key: secret("NAME"), title: "a \"b\"", note: "{text}""#
+    );
     assert_written(
         "banner",
         &format!("cafe24::Banner {{ {fields} }}"),

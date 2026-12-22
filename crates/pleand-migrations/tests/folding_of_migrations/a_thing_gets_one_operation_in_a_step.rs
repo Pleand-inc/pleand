@@ -54,3 +54,20 @@ fn a_thing_that_was_there_and_is_changed_and_then_deleted() {
         .then(&[]);
     assert_eq!(written.only_step(), ["delete shop.a Product { price: 1 }"]);
 }
+
+#[test]
+fn a_sale_that_is_stopped_and_opened_again() {
+    for (while_stopped, once_open, step) in [
+        ("selling: false", "selling: true", &[][..]),
+        (
+            "selling: false, display: false",
+            "selling: true, display: false",
+            &["update shop.a { display: unmanaged => false }"],
+        ),
+    ] {
+        let written = Written::with(&[product("a", "selling: true")])
+            .then(&[product("a", while_stopped)])
+            .then(&[product("a", once_open)]);
+        assert_eq!(written.only_step(), step);
+    }
+}

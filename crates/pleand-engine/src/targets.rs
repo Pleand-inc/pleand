@@ -8,6 +8,7 @@ use crate::rows::{FieldOfATarget, TargetRow};
 fn shown(field: &FieldOfATarget) -> String {
     match field {
         FieldOfATarget::Int(number) => number.to_string(),
+        FieldOfATarget::Bool(value) => value.to_string(),
         FieldOfATarget::Text(text) => text.clone(),
         FieldOfATarget::Secret { secret } => format!("secret({secret})"),
     }

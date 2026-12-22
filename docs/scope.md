@@ -27,6 +27,7 @@ This is the state on 2026-12-19.
 - A reference from a thing of one target to a thing of another. Until it is decided, such a reference is a fault.
 - Types and functions that take a type as a parameter, written by a person. The built-in functions over lists have them.
 - A command that reads the things that a service already holds into a state file.
+- What the making of a product holds beyond the fields of its type. A service asks for more than those fields when a product is made, such as a category, images and a description.
 - The form of a provider of a service that is not a shop.
 - Support in editors: highlighting and a language server.
 

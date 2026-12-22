@@ -58,9 +58,23 @@ fn a_list_after_the_points_that_gives_equal_entries() {
 
 #[test]
 fn entries_that_differ() {
-    let (one, two) = (product("S", ""), product("S", ", stock: 0"));
-    let main = format!("manage shop {{ one: {one}, two: {two} }}");
-    assert_eq!(things_in(&main).len(), 2);
+    for (one, two) in [
+        ("", ", stock: 0"),
+        ("", ", selling: false"),
+        ("", ", display: false"),
+        (", selling: true", ", selling: false"),
+        (", display: true", ", display: false"),
+    ] {
+        let main = format!(
+            "manage shop {{ one: {}, two: {} }}",
+            product("S", one),
+            product("S", two)
+        );
+        let shown = |name: &str, rest: &str| {
+            format!("shop.{name} cafe24::Product {{ code: \"S\", price: 1{rest} }}")
+        };
+        assert_eq!(things_in(&main), [shown("one", one), shown("two", two)]);
+    }
 }
 
 #[test]

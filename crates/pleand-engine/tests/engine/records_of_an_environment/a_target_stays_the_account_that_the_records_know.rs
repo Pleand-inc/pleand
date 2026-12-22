@@ -1,6 +1,6 @@
 use pleand_state::{FieldOfAThing, Target};
 
-use crate::migrations::Migrations;
+use crate::migrations::{Migrations, TOPS};
 use crate::setting::{message_of_the_refusal, Setting};
 
 fn mall(name: &str) -> (String, FieldOfAThing) {
@@ -76,4 +76,56 @@ fn a_secret_with_another_name() {
             .one("select fields ->> 'app' from pleand.targets"),
         "{\"secret\": \"NEW_APP\"}"
     );
+}
+
+#[test]
+fn a_secret_with_another_name_and_a_run_without_a_step_of_its_target() {
+    let of_the_shop = Migrations::default().then("first", &[TOPS]);
+    let tops_of_another = TOPS.replace("shop.", "other.");
+    let of_another = of_the_shop.then("other", &[TOPS, &tops_of_another]);
+    let mut setting = Setting::new("secret_not_used");
+    let with = |name| {
+        let other = Target {
+            name: "other".to_owned(),
+            ..account("one", "Shop", vec![mall("second"), app("OTHER_APP")])
+        };
+        vec![
+            account("one", "Shop", vec![mall("first"), app(name)]),
+            other,
+        ]
+    };
+    setting.environment.targets = with("APP");
+    setting.carry_out(&of_the_shop).unwrap();
+
+    setting.environment.targets = with("NEW_APP");
+    setting.carry_out(&of_another).unwrap();
+
+    assert_eq!(
+        setting.database.column(
+            "select name || ' ' || (fields -> 'app' ->> 'secret') from pleand.targets order by name"
+        ),
+        ["other OTHER_APP", "shop APP"]
+    );
+}
+
+#[test]
+fn a_bool_in_a_target() {
+    let mut setting = Setting::new("bool_in_a_target");
+    let with = |is_test| {
+        let is_test = ("is_test".to_owned(), FieldOfAThing::Bool(is_test));
+        vec![account("one", "Shop", vec![mall("first"), is_test])]
+    };
+    let migrations = Migrations::first_of_the_example();
+    setting.environment.targets = with(false);
+    setting.carry_out(&migrations).unwrap();
+
+    setting.environment.targets = with(true);
+    let refusal = message_of_the_refusal(setting.read(&migrations));
+    setting.environment.targets = with(false);
+
+    assert_eq!(
+        refusal,
+        "the target `shop` is another account: the records hold `false` as its `is_test`, and the environment names `true`"
+    );
+    assert!(setting.read(&migrations).is_ok());
 }
