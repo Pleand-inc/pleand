@@ -39,7 +39,7 @@ fn target(name: &str, field_of_its_account: &str) -> TypeOfAProvider {
         kind: Kind::Target,
         fields: vec![
             required(field_of_its_account, TypeOfAField::Text),
-            field("key", TypeOfAField::Secret, Presence::Optional),
+            field("app", TypeOfAField::Secret, Presence::Optional),
             field("place", TypeOfAField::Int, Presence::Optional),
             field("is_test", TypeOfAField::Bool, Presence::Optional),
         ],
@@ -97,6 +97,14 @@ fn providers() -> Vec<Provider> {
             types: vec![
                 target("Store", "store"),
                 thing("Item", vec![required("name", TypeOfAField::Text)]),
+                thing(
+                    "Product",
+                    vec![
+                        required("code", TypeOfAField::Text),
+                        required("name", TypeOfAField::Text),
+                        required("price", TypeOfAField::Int),
+                    ],
+                ),
             ],
         },
     ]

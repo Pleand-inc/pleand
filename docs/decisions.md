@@ -109,6 +109,36 @@ A sentence of those documents without an entry here was written without a decisi
 
 - Reason: a person sees a mistake in the line where it was made, and not in the week in which something uses it.
 
+### Things: whether a product is on sale is a `Bool`
+
+- Reason: the seller sets one of two values, and a text lets any word through: `selling: "stop"` would pass each check and be refused at the call.
+- Rejected: a fixed set of values that a provider gives. It is a larger change of the language for the same two values.
+- Cost: a status with a third value, such as a product that waits for an inspection, has no place in the field.
+
+### Things: `selling` says what the seller wants, and not whether the stock is gone
+
+- Reason: Naver Commerce gives a product whose stock is 0 a status of its own, whatever is sent, unless its sale is stopped. If that status were `false`, each product that is sold out would be a difference that nobody made, and a run with `Fail` would end on it.
+
+### Things: a field that both providers have has one name
+
+- Reason: one thing has one name, so a person writes a field that both services have in the same way for both.
+
+### Things: the `number` of a `naver::Product` is that of the origin product
+
+- Reason: the name, the price, the stock and the sale belong to the origin product, and the change of several products takes its number.
+- Rejected: the number of the channel product, which the seller centre shows. A product has one for each channel, and a channel product adds what the type does not have.
+- Cost: a person who looks for the number of the records in the seller centre does not find it there.
+
+### Things: the `stock` of a product is optional
+
+- Reason: each order changes the stock outside the tool. A `stock` that is managed is a difference after each sale and ends a run with `Fail`, and a person who leaves it out keeps the rest of the product managed.
+- Rejected: no `stock` in `naver::Product`. A person whose stock changes by hand alone has a use for it, and `cafe24::Product` has it.
+
+### Things: `naver::Product` has no `category` and no `display`
+
+- Reason: Naver makes the categories, and no request writes one, so a person cannot manage one, and a reference needs an entry of the block. The display status belongs to the channel product, and every field of the type to the origin product.
+- Neither is ruled out: another optional field refuses no project.
+
 ### Environments: the things are written only to a target that the environment names
 
 - Reason: a tool that knows no account cannot hold a list of the accounts that it must not touch. The one who uses it names the targets, and the tool refuses the rest before a call.
@@ -211,6 +241,11 @@ A sentence of those documents without an entry here was written without a decisi
 ### Records: a reference holds what the service gave to the thing
 
 - Reason: an address would be wrong after each rename.
+
+### Records: a `Bool` is a boolean of JSON
+
+- Reason: a query of a person compares it with `true`.
+- Rejected: the texts `"true"` and `"false"`. The name of a product can be the text `true`, and the row would not say which of the two it is.
 
 ### Records: another account under the name of a target is refused
 

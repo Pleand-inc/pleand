@@ -21,3 +21,20 @@ fn a_block_without_an_entry() {
     let project = found("manage shop { }", TWO_ENVIRONMENTS).unwrap();
     assert_eq!(project.things, []);
 }
+
+#[test]
+fn a_product_of_naver_in_the_block_of_a_shop_of_cafe24() {
+    let main = r#"manage shop { shirt: naver::Product { code: "SHIRT", name: "기본 셔츠", price: 12000 } }"#;
+    let shop = r#"cafe24::Shop { mall: "test-mall", app: secret("CAFE24_APP") }"#;
+    let project =
+        format!(r#"environment develop {{ records: postgres(secret("A")), shop: {shop} }}"#);
+    assert_faults(
+        main,
+        &project,
+        &[(
+            PROJECT,
+            following(&project, "shop: ", shop),
+            &["`shop` is a target of `cafe24`", "are of `naver`"],
+        )],
+    );
+}

@@ -1,23 +1,4 @@
-use crate::helpers::{checked, faults, folder_of_the_test, lines, run, said, write, Run, PROJECT};
-
-fn checked_with(test: &str, main: &str) -> Run {
-    let folder = folder_of_the_test(test);
-    write(
-        &folder,
-        &[("project.pleand", PROJECT), ("main.pleand", main)],
-    );
-    run(&folder, &["check"])
-}
-
-fn fault_at((line, before): (&str, &str), part: &str, message: &str) -> Run {
-    let start = line.find(&format!("{before}{part}")).unwrap() + before.len();
-    faults(&lines(&[
-        &format!("error: {message}"),
-        &format!(" --> main.pleand:1:{}", start + 1),
-        line,
-        &format!("{}{}", " ".repeat(start), "^".repeat(part.len())),
-    ]))
-}
+use crate::helpers::{checked, checked_with, fault_at, folder_of_the_test, run, said, write};
 
 #[test]
 fn each_field_that_is_written() {

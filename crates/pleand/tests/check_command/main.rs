@@ -5,6 +5,7 @@ mod helpers;
 mod runs;
 
 mod a_manage_block_stands_in_main_pleand_and_an_environment_block_in_project_pleand;
+mod a_provider_is_a_module_that_the_tool_holds;
 mod another_command_line_prints_the_usage_and_ends_with_2;
 mod pleand_check_takes_the_folder_of_a_project;
 mod the_check_reads_no_variable_of_the_environment;
@@ -17,4 +18,5 @@ mod the_command_reads_each_pleand_file_of_the_project;
 mod the_command_refuses_a_state_that_no_migration_holds;
 mod the_program_reads_each_file_on_a_thread_whose_stack_it_sets_to_16_mb;
 mod the_provider_cafe24_gives_the_fields_of_its_types;
+mod the_provider_naver_gives_the_fields_of_its_types;
 mod without_a_fault_the_command_says_what_it_checked_and_ends_with_0;

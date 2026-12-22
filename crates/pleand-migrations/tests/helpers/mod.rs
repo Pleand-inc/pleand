@@ -56,10 +56,17 @@ pub fn providers() -> Vec<Provider> {
         },
         Provider {
             name: "naver".to_owned(),
-            types: vec![thing_of_a_provider(
-                "Item",
-                vec![field("name", TypeOfAField::Text)],
-            )],
+            types: vec![
+                thing_of_a_provider("Item", vec![field("name", TypeOfAField::Text)]),
+                thing_of_a_provider(
+                    "Product",
+                    vec![
+                        field("code", TypeOfAField::Text),
+                        field("name", TypeOfAField::Text),
+                        field("price", TypeOfAField::Int),
+                    ],
+                ),
+            ],
         },
     ]
 }
