@@ -24,6 +24,7 @@ impl fmt::Display for Address {
 pub enum FieldOfAThing {
     Text(String),
     Int(i64),
+    Bool(bool),
     Secret(String),
     Reference(Address),
 }
@@ -57,6 +58,7 @@ fn in_short(values: &Values, held: Held) -> Result<String, &'static str> {
     Ok(match held {
         Held::Text(text) => shortened(values.text(text)),
         Held::Int(number) => number.to_string(),
+        Held::Bool(value) => value.to_string(),
         Held::Secret(name) => format!("secret({})", written_text(values.text(name))),
         Held::Thing(thing) => {
             format!("{} {{ … }}", provider_and_type(thing.type_in(values))?.1)

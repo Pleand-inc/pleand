@@ -76,7 +76,9 @@ fn value_of(value: &Value) -> i64 {
     match value {
         Value::Text(text) => text.parse().unwrap(),
         Value::Int(number) => *number,
-        Value::Secret(_) | Value::Thing(_) => panic!("{value:?} is no value of the model"),
+        Value::Bool(_) | Value::Secret(_) | Value::Thing(_) => {
+            panic!("{value:?} is no value of the model")
+        }
     }
 }
 

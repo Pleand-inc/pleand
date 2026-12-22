@@ -61,6 +61,7 @@ impl Target {
             let field = match held {
                 Held::Text(text) => FieldOfAThing::Text(values.text(text).to_owned()),
                 Held::Int(number) => FieldOfAThing::Int(number),
+                Held::Bool(value) => FieldOfAThing::Bool(value),
                 Held::Secret(secret) => FieldOfAThing::Secret(values.text(secret).to_owned()),
                 Held::Thing(_) => return Err(THING_IN_A_TARGET),
             };

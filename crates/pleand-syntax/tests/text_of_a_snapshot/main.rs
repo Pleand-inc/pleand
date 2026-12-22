@@ -102,6 +102,13 @@ fn a_text_and_a_secret_hold_their_characters() {
 }
 
 #[test]
+fn a_bool_is_one_of_two_words() {
+    let values = values_in("a: true, b: false");
+    let words: Vec<WrittenValue> = values.into_iter().map(|(_, value)| value).collect();
+    assert_eq!(words, [true, false].map(WrittenValue::Bool));
+}
+
+#[test]
 fn a_target_may_have_the_name_secret() {
     let values = values_in("a: secret.b");
     assert!(
@@ -168,6 +175,16 @@ fn the_first_fault_is_given_with_its_place() {
             "snapshot 0001_a shop.a cafe24::A { a: +",
             expected(Expected::PlainValue),
             "+",
+        ),
+        (
+            "snapshot 0001_a shop.a cafe24::A { a: True",
+            Problem::LowerCase,
+            "True",
+        ),
+        (
+            "snapshot 0001_a shop.a cafe24::A { a: yes }",
+            expected(Expected::Address),
+            "}",
         ),
         (
             "snapshot 0001_a shop.a cafe24::A { a: secret(4",

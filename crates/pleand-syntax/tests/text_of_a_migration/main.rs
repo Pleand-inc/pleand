@@ -105,6 +105,16 @@ fn a_side_that_is_not_managed_and_a_target_of_that_name() {
 }
 
 #[test]
+fn a_side_that_is_a_bool() {
+    let kinds = kinds_in("update shop.a { b: true => false }");
+    let [KindOfAnOperation::Update { changes, .. }] = kinds.as_slice() else {
+        panic!("{kinds:?}");
+    };
+    assert_eq!(changes[0].before, Some(WrittenValue::Bool(true)));
+    assert_eq!(changes[0].after, Some(WrittenValue::Bool(false)));
+}
+
+#[test]
 fn the_first_fault_is_given_with_its_place() {
     let expected = Problem::Expected;
     let first_line = expected(Expected::FirstLineOfAMigration);

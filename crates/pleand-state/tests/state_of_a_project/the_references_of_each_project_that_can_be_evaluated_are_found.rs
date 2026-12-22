@@ -12,7 +12,10 @@ fn names_referred_to(main: &str) -> Vec<String> {
         .flat_map(|thing| &thing.fields)
         .filter_map(|(_, value)| match value {
             FieldOfAThing::Reference(address) => Some(address.name.clone()),
-            FieldOfAThing::Text(_) | FieldOfAThing::Int(_) | FieldOfAThing::Secret(_) => None,
+            FieldOfAThing::Text(_)
+            | FieldOfAThing::Int(_)
+            | FieldOfAThing::Bool(_)
+            | FieldOfAThing::Secret(_) => None,
         })
         .collect()
 }

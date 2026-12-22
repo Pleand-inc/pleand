@@ -17,6 +17,7 @@ const HOLDS_A_NULL_CHARACTER: &str = "it holds the character U+0000";
 #[serde(untagged)]
 pub enum Found {
     Int(i64),
+    Bool(bool),
     Text(String),
     Thing(Assigned),
     Empty,
@@ -110,6 +111,7 @@ impl Found {
         match value {
             Value::Text(text) => Some(Self::Text(text.clone())),
             Value::Int(number) => Some(Self::Int(*number)),
+            Value::Bool(value) => Some(Self::Bool(*value)),
             Value::Thing(assigned) => Some(Self::Thing(assigned.clone())),
             Value::Secret(_) => None,
         }
@@ -118,7 +120,7 @@ impl Found {
     fn is_kept(&self) -> bool {
         match self {
             Self::Text(text) => is_kept(text),
-            Self::Int(_) | Self::Thing(_) | Self::Empty => true,
+            Self::Int(_) | Self::Bool(_) | Self::Thing(_) | Self::Empty => true,
         }
     }
 }
@@ -192,6 +194,7 @@ impl fmt::Display for Found {
         match self {
             Self::Empty => formatter.write_str("nothing"),
             Self::Int(number) => write!(formatter, "{number}"),
+            Self::Bool(value) => write!(formatter, "{value}"),
             Self::Text(text) => write!(formatter, "{text:?}"),
             Self::Thing(Assigned(parts)) => {
                 let parts: Vec<String> = parts

@@ -13,6 +13,7 @@ pub(crate) struct StoredThing {
 pub(crate) enum Held {
     Text(Slice),
     Int(i64),
+    Bool(bool),
     Secret(Slice),
     Thing(StoredThing),
 }
@@ -22,10 +23,10 @@ impl Held {
         match value {
             Value::Text(text) => Some(Self::Text(text)),
             Value::Int(number) => Some(Self::Int(number)),
+            Value::Bool(value) => Some(Self::Bool(value)),
             Value::Secret(name) => Some(Self::Secret(name)),
             Value::Record { ty, start } => Some(Self::Thing(StoredThing { ty, start })),
             Value::Decimal(_)
-            | Value::Bool(_)
             | Value::List(_)
             | Value::Tuple(_)
             | Value::Variant { .. }
@@ -39,7 +40,7 @@ impl Held {
     pub(crate) fn thing(self) -> Option<StoredThing> {
         match self {
             Self::Thing(thing) => Some(thing),
-            Self::Text(_) | Self::Int(_) | Self::Secret(_) => None,
+            Self::Text(_) | Self::Int(_) | Self::Bool(_) | Self::Secret(_) => None,
         }
     }
 }

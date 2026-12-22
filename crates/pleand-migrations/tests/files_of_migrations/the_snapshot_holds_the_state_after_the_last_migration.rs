@@ -59,6 +59,8 @@ fn a_snapshot_that_is_read_back() {
             vec![
                 ("parent", FieldOfAThing::Reference(address("shop.secret"))),
                 ("place", FieldOfAThing::Int(0)),
+                ("is_new", FieldOfAThing::Bool(true)),
+                ("is_old", FieldOfAThing::Bool(false)),
             ],
         ),
     ];
@@ -149,7 +151,7 @@ fn things_with_a_fault() -> Vec<(String, &'static str, &'static str)> {
         (
             "shop.a cafe24::Category { place: - 1 }\n".to_owned(),
             "-",
-            "expected a text, a number, `secret(\"NAME\")` or an address",
+            "expected a text, a number, `true`, `false`, `secret(\"NAME\")` or an address",
         ),
         (
             "shop.a cafe24::Category { name: \"A {1}\" }\n".to_owned(),
@@ -159,7 +161,7 @@ fn things_with_a_fault() -> Vec<(String, &'static str, &'static str)> {
         (
             "shop.a cafe24::Category { key: secret(1) }\n".to_owned(),
             "1",
-            "expected a text, a number, `secret(\"NAME\")` or an address",
+            "expected a text, a number, `true`, `false`, `secret(\"NAME\")` or an address",
         ),
         (
             "shop.a cafe24::Category { key: secret(\"A\" }\n".to_owned(),

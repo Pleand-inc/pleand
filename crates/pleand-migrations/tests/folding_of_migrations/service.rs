@@ -30,7 +30,10 @@ pub struct Service {
 fn reference(field: &FieldOfAThing) -> Option<&Address> {
     match field {
         FieldOfAThing::Reference(address) => Some(address),
-        FieldOfAThing::Text(_) | FieldOfAThing::Int(_) | FieldOfAThing::Secret(_) => None,
+        FieldOfAThing::Text(_)
+        | FieldOfAThing::Int(_)
+        | FieldOfAThing::Bool(_)
+        | FieldOfAThing::Secret(_) => None,
     }
 }
 

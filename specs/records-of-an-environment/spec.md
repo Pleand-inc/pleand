@@ -73,12 +73,12 @@ They hold the name of the environment for which they were made. For another name
 
 ### Requirement: The records hold each thing as it was last written
 
-A thing has one row, with its address, its provider, its type, its fields, what the service gave to it, whether it is there, and the migration whose state it has. A field holds the value that was sent: a text or a number, for a reference what the service gave to the thing that it refers to, and for a secret its name. A field that is no longer managed is left out. The row of a deleted thing stays and says that it is gone.
+A thing has one row, with its address, its provider, its type, its fields, what the service gave to it, whether it is there, and the migration whose state it has. A field holds the value that was sent: a text, a number, or `true` or `false` as JSON has them, for a reference what the service gave to the thing that it refers to, and for a secret its name. A field that is not managed, or no longer, is left out. The row of a deleted thing stays and says that it is gone.
 
 #### Scenario: A product in a category
 
 - **WHEN** a run carries out both migrations of the example project together, and the service gives the number `28` to `shop.tops`
-- **THEN** a query of the database finds one row of `shop.shirt`, which is there, with the provider `cafe24`, the type `Product`, the migration `0002_tees`, the number that the service gave, and the fields `name` `"기본 셔츠"`, `price` `13000` and `category` `{"number": 28}`
+- **THEN** a query of the database finds one row of `shop.shirt`, which is there, with the provider `cafe24`, the type `Product`, the migration `0002_tees`, the number that the service gave, and the fields `name` `"기본 셔츠"`, `price` `13000` and `category` `{"number": 28}`, and neither `display` nor `selling`, which the product leaves out
 
 #### Scenario: A thing that is renamed, changed and deleted
 
@@ -89,6 +89,11 @@ A thing has one row, with its address, its provider, its type, its fields, what 
 
 - **WHEN** a thing has a field `secret("KEY")`, and the variable `KEY` holds `hidden`
 - **THEN** its row holds the name `KEY`, and no table of the schema holds `hidden`
+
+#### Scenario: A product that is shown and not sold
+
+- **WHEN** a run makes a product with `display: true` and `selling: false`
+- **THEN** a query of the database finds in the fields of its row `display` with `true` and `selling` with `false`, each as a boolean of JSON and not as a text
 
 ### Requirement: A migration that the records hold is the one of the folder
 
@@ -138,6 +143,16 @@ The records hold each target with the provider, the type and the fields with whi
 - **WHEN** the environment names `secret("NEW_APP")` where the records hold `APP`, and a run carries out a migration with things of that target
 - **THEN** the run goes on, and the records hold `NEW_APP`
 
+#### Scenario: A secret with another name, and a run without a step of its target
+
+- **WHEN** the environment names `secret("NEW_APP")` for the target `shop` where the records hold `APP`, and a run carries out a migration with things of another target alone
+- **THEN** the run ends well, and the records hold `APP` for `shop`
+
+#### Scenario: A `Bool` in a target
+
+- **WHEN** the records hold the target `shop` with a field `is_test` that is `false`, and the environment names `true` for it, and then `false` again
+- **THEN** the first is refused with a message that names `shop`, `is_test`, `false` and `true`, and the second is taken
+
 ### Requirement: Records that the migrations do not give are refused
 
 A row of a thing that no migration makes, a thing that the migrations of the records leave and that has no row, and a row that says otherwise than its migration whether its thing is there are told with the address. A row that this tool does not write so, such as one whose fields are a list, is told with its name and what is wrong. The fields of a row and what the service gave are not compared.
@@ -184,3 +199,13 @@ The table `pleand.kept` has one row for each value that a change wrote over, and
 
 - **WHEN** a product gets another price, is renamed, and gets another price again
 - **THEN** both values are found by the making of the product, the first with its old address and the second with the new one
+
+#### Scenario: Two deleted products, of which a person changed one
+
+- **WHEN** the tool wrote the `price` `12000` and `selling` `true` for two products, a person set `selling` to `false` for the second one in the service, and a run deletes both
+- **THEN** `pleand.kept` has one row for each deletion, which names no field, and the row of the first product says that the tool had written it, and the one of the second product that it had not
+
+#### Scenario: A sale that a person stopped, and a run that was cut
+
+- **WHEN** the tool wrote `selling` `true`, a person set it to `false` in the service, a run with `Revert` is cut after it wrote its change into the records and before the service got it, and the next run with `Revert` ends well
+- **THEN** the service has `true`, the row of the product holds `true`, and `pleand.kept` has one row of that product, with the field `selling` and the value `false`, a boolean of JSON, that the tool had not written

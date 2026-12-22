@@ -22,6 +22,7 @@ pub struct Assigned(pub BTreeMap<String, Part>);
 #[serde(untagged)]
 pub(crate) enum FieldInARow {
     Int(i64),
+    Bool(bool),
     Text(String),
     Secret { secret: String },
     Thing(Assigned),
@@ -31,6 +32,7 @@ pub(crate) enum FieldInARow {
 #[serde(untagged)]
 pub(crate) enum FieldOfATarget {
     Int(i64),
+    Bool(bool),
     Text(String),
     Secret { secret: String },
 }
@@ -101,6 +103,7 @@ impl From<Value> for FieldInARow {
     fn from(value: Value) -> Self {
         match value {
             Value::Int(number) => Self::Int(number),
+            Value::Bool(value) => Self::Bool(value),
             Value::Text(text) => Self::Text(text),
             Value::Secret(secret) => Self::Secret { secret },
             Value::Thing(assigned) => Self::Thing(assigned),
@@ -112,6 +115,7 @@ impl FieldOfATarget {
     pub(crate) fn of(field: &FieldOfAThing) -> Option<Self> {
         match field {
             FieldOfAThing::Int(number) => Some(Self::Int(*number)),
+            FieldOfAThing::Bool(value) => Some(Self::Bool(*value)),
             FieldOfAThing::Text(text) => Some(Self::Text(text.clone())),
             FieldOfAThing::Secret(name) => Some(Self::Secret {
                 secret: name.clone(),

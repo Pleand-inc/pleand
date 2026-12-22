@@ -1,7 +1,7 @@
 use super::Parser;
 use crate::fault::{Expected, Fault, Problem};
 use crate::snapshot::{WrittenAddress, WrittenField, WrittenThing, WrittenValue};
-use crate::token::{Kind, Sign};
+use crate::token::{Keyword, Kind, Sign};
 use crate::tree::{Name, Span};
 
 const FIRST_WORD: &str = "snapshot";
@@ -93,6 +93,12 @@ impl Parser {
     pub(super) fn written_value(&mut self) -> Result<WrittenValue, Fault> {
         if let Some(number) = self.int() {
             return Ok(WrittenValue::Int(number));
+        }
+        if self.eat_keyword(Keyword::True) {
+            return Ok(WrittenValue::Bool(true));
+        }
+        if self.eat_keyword(Keyword::False) {
+            return Ok(WrittenValue::Bool(false));
         }
         if self.is(&Kind::TextOpen) {
             return self.plain_text().map(WrittenValue::Text);

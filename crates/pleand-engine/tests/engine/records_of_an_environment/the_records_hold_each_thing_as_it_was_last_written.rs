@@ -1,4 +1,4 @@
-use crate::migrations::{Migrations, TOPS};
+use crate::migrations::{product, Migrations, TOPS};
 use crate::setting::Setting;
 
 #[test]
@@ -17,13 +17,12 @@ fn a_product_in_a_category() {
         ("jsonb_typeof(fields -> 'price')", "number"),
         ("fields ->> 'price'", "13000"),
         ("fields ->> 'category'", "{\"number\": 28}"),
-        ("jsonb_object_length(fields)::text", "4"),
+        (
+            "(select string_agg(name, ' ' order by name) from jsonb_object_keys(fields) name)",
+            "category code name price",
+        ),
     ];
     for (column, value) in columns {
-        let column = column.replace(
-            "jsonb_object_length(fields)",
-            "(select count(*) from jsonb_object_keys(fields))",
-        );
         let query = format!("select {column} from pleand.things where address = 'shop.shirt'");
         assert_eq!(setting.database.one(&query), value, "{column}");
     }
@@ -31,7 +30,6 @@ fn a_product_in_a_category() {
 
 #[test]
 fn a_thing_that_is_renamed_changed_and_deleted() {
-    let product = |name: &str, fields: &str| format!("shop.{name} cafe24::Product {{ {fields} }}");
     let first = Migrations::default().then("first", &[&product("old", "price: 1, stock: 5")]);
     let renamed = first.then_renamed(
         "renamed",
@@ -76,4 +74,20 @@ fn a_secret_in_a_field() {
             .one("select fields ->> 'key' from pleand.things"),
         "{\"secret\": \"KEY\"}"
     );
+}
+
+#[test]
+fn a_product_that_is_shown_and_not_sold() {
+    let migrations =
+        Migrations::default().then("first", &[&product("a", "display: true, selling: false")]);
+    let mut setting = Setting::new("shown_and_not_sold");
+
+    setting.carry_out(&migrations).unwrap();
+
+    for (field, value) in [("display", "true"), ("selling", "false")] {
+        let query = format!(
+            "select jsonb_typeof(fields -> '{field}') || ' ' || (fields ->> '{field}') from pleand.things"
+        );
+        assert_eq!(setting.database.one(&query), format!("boolean {value}"));
+    }
 }

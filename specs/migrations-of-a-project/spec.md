@@ -34,6 +34,11 @@ A field that the state before did not write, or that the written state leaves ou
 - **WHEN** the snapshot holds a product with the `price` `12000` and the `category` `shop.tops`, and the project writes the `price` `13000` and the `stock` `40` and no `category`
 - **THEN** the operation changes `price` from `12000` to `13000`, `category` from `shop.tops` to `unmanaged`, and `stock` from `unmanaged` to `40`, in that order
 
+#### Scenario: A sale state that is changed, one that starts to be managed and one that stops
+
+- **WHEN** the snapshot holds five products, one with `selling` `true`, one without `selling`, two with `selling` `false` and one with `display` `true`, and the project writes `selling: false` for the first two, no `selling` for the third, `selling: true` for the fourth and `display: false` for the fifth
+- **THEN** there are five changes and no other operation, of `selling` from `true` to `false`, from `unmanaged` to `false`, from `false` to `unmanaged` and from `false` to `true`, and of `display` from `true` to `false`
+
 ### Requirement: The operations stand in an order in which each can be carried out
 
 The renames come first, in the order of the addresses that are gone, and then what is made, what is changed and what is deleted. A thing is made after each thing that it refers to, and changed after each changed thing that it refers to, directly or through others. A thing is deleted after each thing that referred to it was deleted or changed. What is made and what is changed is found by going through the things of the project in the order of the entries, each right after those that it refers to. What is deleted is found by going through the things before in the order of their addresses, each right after those that referred to it. After every operation, each reference of a thing that is there names a thing that is there, and no thing refers to itself through others.
@@ -147,6 +152,11 @@ A block whose things are of another provider than its things in the snapshot giv
 
 - **WHEN** the snapshot holds no thing of the block `shop`, and the project manages a thing of `naver` in it
 - **THEN** there is no fault
+
+#### Scenario: Products of another provider at the addresses of the snapshot
+
+- **WHEN** the snapshot holds the `cafe24::Product` `shop.shirt` and the `cafe24::Product` `shop.tee`, and the project manages at each of the two addresses a `naver::Product` with the same `code`, `name` and `price`
+- **THEN** there is one fault, that names `shop`, `cafe24` and `naver`, and there are no operations
 
 ### Requirement: The operations are found for each project that the checks before accept
 

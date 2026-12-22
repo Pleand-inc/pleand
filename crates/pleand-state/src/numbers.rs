@@ -11,6 +11,7 @@ const NO_NUMBER: &str = "a thing was not numbered";
 enum Part {
     Text(usize),
     Int(i64),
+    Bool(bool),
     Secret(usize),
     Thing(usize),
 }
@@ -56,6 +57,7 @@ impl Numbers {
                     let part = match held {
                         Held::Text(text) => Part::Text(number(&mut texts, values.text(text))),
                         Held::Int(number) => Part::Int(number),
+                        Held::Bool(value) => Part::Bool(value),
                         Held::Secret(name) => Part::Secret(number(&mut texts, values.text(name))),
                         Held::Thing(thing) => Part::Thing(numbers.of(thing)?),
                     };

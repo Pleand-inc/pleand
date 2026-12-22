@@ -73,6 +73,7 @@ fn written_value(field: &FieldOfAThing) -> String {
     match field {
         FieldOfAThing::Text(text) => written_text(text),
         FieldOfAThing::Int(number) => number.to_string(),
+        FieldOfAThing::Bool(value) => value.to_string(),
         FieldOfAThing::Secret(name) => format!("secret({})", written_text(name)),
         FieldOfAThing::Reference(address) => address.to_string(),
     }

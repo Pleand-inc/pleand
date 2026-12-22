@@ -22,6 +22,7 @@ pub(crate) fn value_of(written: WrittenValue) -> FieldOfAThing {
     match written {
         WrittenValue::Text(text) => FieldOfAThing::Text(text),
         WrittenValue::Int(number) => FieldOfAThing::Int(number),
+        WrittenValue::Bool(value) => FieldOfAThing::Bool(value),
         WrittenValue::Secret(name) => FieldOfAThing::Secret(name),
         WrittenValue::Reference(address) => FieldOfAThing::Reference(address_of(&address)),
     }

@@ -93,6 +93,7 @@ impl References {
                 let field = match held {
                     Held::Text(text) => FieldOfAThing::Text(self.values.text(text).to_owned()),
                     Held::Int(number) => FieldOfAThing::Int(number),
+                    Held::Bool(value) => FieldOfAThing::Bool(value),
                     Held::Secret(secret) => {
                         FieldOfAThing::Secret(self.values.text(secret).to_owned())
                     }

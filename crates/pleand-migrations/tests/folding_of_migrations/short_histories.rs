@@ -28,7 +28,10 @@ pub struct History {
 fn parent_of(thing: &Thing) -> Option<&Address> {
     thing.fields.iter().find_map(|(_, field)| match field {
         FieldOfAThing::Reference(parent) => Some(parent),
-        FieldOfAThing::Text(_) | FieldOfAThing::Int(_) | FieldOfAThing::Secret(_) => None,
+        FieldOfAThing::Text(_)
+        | FieldOfAThing::Int(_)
+        | FieldOfAThing::Bool(_)
+        | FieldOfAThing::Secret(_) => None,
     })
 }
 
