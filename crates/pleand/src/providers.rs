@@ -54,6 +54,8 @@ fn types_of_cafe24() -> Vec<TypeOfAProvider> {
                 required("price", TypeOfAField::Int),
                 optional("category", TypeOfAField::OfTheProvider(CATEGORY.to_owned())),
                 optional("stock", TypeOfAField::Int),
+                optional("display", TypeOfAField::Bool),
+                optional("selling", TypeOfAField::Bool),
                 assigned("number", TypeOfAField::Int),
             ],
         },

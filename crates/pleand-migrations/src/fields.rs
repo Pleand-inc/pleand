@@ -12,7 +12,10 @@ pub(crate) struct FieldsOfTheTypes {
 pub(crate) fn references_of(thing: &Thing) -> impl Iterator<Item = &Address> {
     thing.fields.iter().filter_map(|(_, field)| match field {
         FieldOfAThing::Reference(address) => Some(address),
-        FieldOfAThing::Text(_) | FieldOfAThing::Int(_) | FieldOfAThing::Secret(_) => None,
+        FieldOfAThing::Text(_)
+        | FieldOfAThing::Int(_)
+        | FieldOfAThing::Bool(_)
+        | FieldOfAThing::Secret(_) => None,
     })
 }
 
@@ -26,9 +29,10 @@ pub(crate) fn with_each_reference(
         .map(|(name, field)| {
             let field = match field {
                 FieldOfAThing::Reference(address) => FieldOfAThing::Reference(address_of(address)?),
-                FieldOfAThing::Text(_) | FieldOfAThing::Int(_) | FieldOfAThing::Secret(_) => {
-                    field.clone()
-                }
+                FieldOfAThing::Text(_)
+                | FieldOfAThing::Int(_)
+                | FieldOfAThing::Bool(_)
+                | FieldOfAThing::Secret(_) => field.clone(),
             };
             Some((name.clone(), field))
         })

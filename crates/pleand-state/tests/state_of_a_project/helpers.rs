@@ -41,6 +41,7 @@ fn target(name: &str, field_of_its_account: &str) -> TypeOfAProvider {
             required(field_of_its_account, TypeOfAField::Text),
             field("key", TypeOfAField::Secret, Presence::Optional),
             field("place", TypeOfAField::Int, Presence::Optional),
+            field("is_test", TypeOfAField::Bool, Presence::Optional),
         ],
     }
 }
@@ -71,6 +72,7 @@ fn providers() -> Vec<Provider> {
                     "Banner",
                     vec![
                         required("width", TypeOfAField::Int),
+                        field("is_wide", TypeOfAField::Bool, Presence::Optional),
                         required("key", TypeOfAField::Secret),
                         required("title", TypeOfAField::Text),
                         required("note", TypeOfAField::Text),
@@ -84,6 +86,8 @@ fn providers() -> Vec<Provider> {
                         optional_thing("category", "Category"),
                         optional_thing("banner", "Banner"),
                         field("stock", TypeOfAField::Int, Presence::Optional),
+                        field("display", TypeOfAField::Bool, Presence::Optional),
+                        field("selling", TypeOfAField::Bool, Presence::Optional),
                     ],
                 ),
             ],
@@ -139,6 +143,7 @@ fn shown(thing: &Thing) -> String {
         .map(|(name, value)| match value {
             FieldOfAThing::Text(text) => format!("{name}: {text:?}"),
             FieldOfAThing::Int(number) => format!("{name}: {number}"),
+            FieldOfAThing::Bool(value) => format!("{name}: {value}"),
             FieldOfAThing::Secret(secret) => format!("{name}: secret({secret:?})"),
             FieldOfAThing::Reference(address) => format!("{name}: {address}"),
         })

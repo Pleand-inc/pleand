@@ -16,6 +16,7 @@ pub enum Kind {
 pub enum Value {
     Text(String),
     Int(i64),
+    Bool(bool),
     Secret(String),
     Thing(Assigned),
 }

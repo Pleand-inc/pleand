@@ -14,6 +14,7 @@ pub struct Origin {
 pub enum FieldOfAPlan {
     Text(String),
     Int(i64),
+    Bool(bool),
     Secret(String),
     Thing(Origin),
 }

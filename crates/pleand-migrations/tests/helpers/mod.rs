@@ -47,6 +47,9 @@ pub fn providers() -> Vec<Provider> {
                         field("price", TypeOfAField::Int),
                         reference("category", "Category"),
                         field("stock", TypeOfAField::Int),
+                        field("display", TypeOfAField::Bool),
+                        field("selling", TypeOfAField::Bool),
+                        field("key", TypeOfAField::Secret),
                     ],
                 ),
             ],
@@ -72,6 +75,7 @@ fn field_of(value: WrittenValue) -> FieldOfAThing {
     match value {
         WrittenValue::Text(text) => FieldOfAThing::Text(text),
         WrittenValue::Int(number) => FieldOfAThing::Int(number),
+        WrittenValue::Bool(value) => FieldOfAThing::Bool(value),
         WrittenValue::Secret(name) => FieldOfAThing::Secret(name),
         WrittenValue::Reference(address) => FieldOfAThing::Reference(address_of(&address)),
     }

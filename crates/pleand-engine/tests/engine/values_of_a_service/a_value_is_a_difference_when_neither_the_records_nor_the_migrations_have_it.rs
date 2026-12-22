@@ -75,6 +75,32 @@ fn the_ways_to_let_a_change_stand() {
 }
 
 #[test]
+fn what_is_not_compared_with_revert() {
+    let given_up = first().then("given_up", &[&product("a", "name: \"a\"")]);
+    let deleted = first().then("deleted", &[]);
+    let with_stock = first().then(
+        "stock",
+        &[&product("a", "name: \"a\", price: 12000, stock: 10")],
+    );
+    for (name, migrations, by_a_person, received) in [
+        ("given_up", given_up, ("price", 5), &[][..]),
+        ("deleted", deleted, ("price", 5), &["delete shop.a"]),
+        ("stock", with_stock, ("stock", 7), &["update shop.a"]),
+    ] {
+        let mut setting = Setting::with(&format!("not_compared_{name}"), OnDrift::Revert);
+        setting.carry_out(&first()).unwrap();
+        setting.service.forget_what_was_received();
+        let (field, value) = by_a_person;
+        setting.a_person_sets("shop.a", (field, Value::Int(value)));
+
+        setting.carry_out(&migrations).unwrap();
+
+        assert_eq!(setting.service.received_in_short(), received);
+        assert_eq!(setting.service.changes_of("price"), []);
+    }
+}
+
+#[test]
 fn a_product_that_was_moved_to_another_category() {
     let migrations = Migrations::default().then(
         "first",
@@ -101,4 +127,27 @@ fn a_product_that_was_moved_to_another_category() {
     assert_eq!(fails.1["category"], Value::Thing(numbered(30)));
     assert_eq!(reverts.0, Ok(()));
     assert_eq!(reverts.1["category"], Value::Thing(numbered(28)));
+}
+
+#[test]
+fn a_sale_that_a_person_stopped() {
+    let products = ["a", "b"].map(|name| product(name, "selling: true"));
+    let on_sale = Migrations::default().then("first", &products.each_ref().map(String::as_str));
+    let [fails, reverts] = BOTH.map(|(name, on_drift)| {
+        let mut setting = Setting::with(&format!("sale_{name}"), on_drift);
+        setting.carry_out(&on_sale).unwrap();
+        setting.a_person_sets("shop.b", ("selling", Value::Bool(false)));
+        setting.service.forget_what_was_received();
+        let end = setting.carry_out(&on_sale).map_err(|stop| stop.message());
+        (end, setting.service)
+    });
+
+    assert_eq!(
+        fails.0.unwrap_err(),
+        "the service is not as the tool left it:\n  shop.b selling: the tool wrote true, and the service has false"
+    );
+    assert_eq!(fails.1.received_in_short(), [""; 0]);
+    assert_eq!(reverts.0, Ok(()));
+    assert_eq!(reverts.1.received_in_short(), ["update shop.b"]);
+    assert_eq!(reverts.1.changes_of("selling"), [Value::Bool(true)]);
 }

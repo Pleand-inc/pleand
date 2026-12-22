@@ -172,9 +172,8 @@ impl fmt::Display for Expected {
             Self::TypeWithItsProvider => {
                 formatter.write_str("a type with its provider, such as `cafe24::Product`")
             }
-            Self::PlainValue => {
-                formatter.write_str("a text, a number, `secret(\"NAME\")` or an address")
-            }
+            Self::PlainValue => formatter
+                .write_str("a text, a number, `true`, `false`, `secret(\"NAME\")` or an address"),
             Self::Sign(sign) => write!(formatter, "`{sign}`"),
             Self::CommaOr(sign) => write!(formatter, "`,` or `{sign}`"),
         }

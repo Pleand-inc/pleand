@@ -12,7 +12,8 @@ fn a_migration_that_the_tool_did_not_write() {
     let first_line = "expected `migration` and the name of this migration";
     let second_line =
         "expected `after` and the name of the migration before this one, or `nothing`";
-    let plain_value = "expected a text, a number, `secret(\"NAME\")` or an address";
+    let plain_value =
+        "expected a text, a number, `true`, `false`, `secret(\"NAME\")` or an address";
     let with = |operation: &str| format!("{LINES}{operation}\n");
     let cases = [
         ("after 0001_first\n".to_owned(), "after", first_line),

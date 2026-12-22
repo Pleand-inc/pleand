@@ -34,6 +34,7 @@ pub struct WrittenField {
 pub enum WrittenValue {
     Text(String),
     Int(i64),
+    Bool(bool),
     Secret(String),
     Reference(WrittenAddress),
 }

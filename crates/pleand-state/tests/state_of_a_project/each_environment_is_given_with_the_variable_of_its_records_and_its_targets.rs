@@ -3,7 +3,7 @@ use pleand_state::{Environment, FieldOfAThing, OnDrift, Target};
 use crate::helpers::{found, TOPS};
 
 const PROJECT: &str = r#"environment develop { records: postgres(secret("DEVELOP_URL")), on_drift: Ignore, shop: cafe24::Shop { mall: "m" } }
-environment main { shop: cafe24::Shop { mall: "n" }, old: naver::Store { store: "o", key: secret("KEY"), place: 3 }, records: postgres(secret("MAIN_URL")) }"#;
+environment main { shop: cafe24::Shop { mall: "n" }, old: naver::Store { store: "o", key: secret("KEY"), place: 3, is_test: true }, records: postgres(secret("MAIN_URL")) }"#;
 
 fn target(name: &str, (provider, ty): (&str, &str), fields: &[(&str, FieldOfAThing)]) -> Target {
     Target {
@@ -47,6 +47,7 @@ fn two_environments() {
                             ("store", text("o")),
                             ("key", FieldOfAThing::Secret("KEY".to_owned())),
                             ("place", FieldOfAThing::Int(3)),
+                            ("is_test", FieldOfAThing::Bool(true)),
                         ]
                     ),
                 ],
