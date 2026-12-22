@@ -8,13 +8,10 @@ publish = false
 
 [dependencies]
 pleand-engine = { path = "../pleand-engine" }
-pleand-evaluation = { path = "../pleand-evaluation" }
 pleand-migrations = { path = "../pleand-migrations" }
-pleand-names = { path = "../pleand-names" }
-pleand-recursion = { path = "../pleand-recursion" }
+pleand-project = { path = "../pleand-project" }
 pleand-state = { path = "../pleand-state" }
 pleand-syntax = { path = "../pleand-syntax" }
-pleand-types = { path = "../pleand-types" }
 
 [dev-dependencies]
 postgres = "0.19.15"

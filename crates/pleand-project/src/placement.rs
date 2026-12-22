@@ -1,9 +1,8 @@
 use std::fmt;
-use std::path::Path;
 
 use pleand_syntax::{File, Item, Keyword, Span};
 
-use crate::project::{MAIN_FILE, PROJECT_FILE};
+use crate::paths::{MAIN_FILE, PROJECT_FILE};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Place {
@@ -13,10 +12,10 @@ pub enum Place {
 }
 
 impl Place {
-    pub fn of(relative: &Path) -> Self {
-        if relative == Path::new(MAIN_FILE) {
+    pub fn of(path: &str) -> Self {
+        if path == MAIN_FILE {
             Self::MainFile
-        } else if relative == Path::new(PROJECT_FILE) {
+        } else if path == PROJECT_FILE {
             Self::ProjectFile
         } else {
             Self::Module

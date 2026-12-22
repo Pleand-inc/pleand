@@ -3,15 +3,11 @@ use std::fs::{self, DirEntry};
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub const PROJECT_FILE: &str = "project.pleand";
+use pleand_project::{
+    is_a_file_of_the_state, is_a_folder_of_the_state, Fault, Texts, PROJECT_FILE,
+};
 
-pub const MAIN_FILE: &str = "main.pleand";
-
-pub const FOLDER_OF_MIGRATIONS: &str = "migrations";
-
-const ENDING_OF_A_FILE: &[u8] = b".pleand";
-
-const START_OF_A_HIDDEN_NAME: &[u8] = b".";
+use crate::not_done::NotDone;
 
 pub enum Failure {
     NoFolder(PathBuf),
@@ -31,44 +27,34 @@ impl fmt::Display for Failure {
     }
 }
 
-pub enum Found {
-    File,
-    FolderNotRead(io::Error),
-}
-
-pub struct Entry {
-    pub relative: PathBuf,
-    pub found: Found,
+struct Entry {
+    relative: PathBuf,
+    found: Result<(), NotDone>,
 }
 
 impl Entry {
     fn file(relative: &Path) -> Self {
         Self {
             relative: relative.to_owned(),
-            found: Found::File,
+            found: Ok(()),
         }
     }
 
     fn folder_not_read(relative: &Path, cause: io::Error) -> Self {
         Self {
             relative: relative.to_owned(),
-            found: Found::FolderNotRead(cause),
+            found: Err(NotDone::FolderNotRead(cause)),
         }
     }
 }
 
-fn is_skipped_folder(relative: &Path) -> bool {
-    relative == Path::new(FOLDER_OF_MIGRATIONS)
-        || relative
-            .file_name()
-            .is_some_and(|name| name.as_encoded_bytes().starts_with(START_OF_A_HIDDEN_NAME))
-}
-
-fn is_a_file_of_the_project(relative: &Path) -> bool {
-    relative
-        .as_os_str()
-        .as_encoded_bytes()
-        .ends_with(ENDING_OF_A_FILE)
+fn shown(relative: &Path) -> String {
+    let parts: Vec<_> = relative.iter().map(|part| part.to_string_lossy()).collect();
+    if parts.is_empty() {
+        String::from(".")
+    } else {
+        parts.join("/")
+    }
 }
 
 fn entries_at(project: &Path, relative: &Path, entry: &DirEntry) -> Vec<Entry> {
@@ -77,10 +63,10 @@ fn entries_at(project: &Path, relative: &Path, entry: &DirEntry) -> Vec<Entry> {
             relative.parent().unwrap_or(relative),
             cause,
         )],
-        Ok(kind) if kind.is_dir() && !is_skipped_folder(relative) => {
+        Ok(kind) if kind.is_dir() && is_a_folder_of_the_state(&shown(relative)) => {
             entries_below(project, relative)
         }
-        Ok(kind) if kind.is_file() && is_a_file_of_the_project(relative) => {
+        Ok(kind) if kind.is_file() && is_a_file_of_the_state(&shown(relative)) => {
             vec![Entry::file(relative)]
         }
         Ok(_) => Vec::new(),
@@ -99,24 +85,25 @@ fn entries_below(project: &Path, below: &Path) -> Vec<Entry> {
     }
 }
 
-pub fn entries_of(folder: &Path) -> Result<Vec<Entry>, Failure> {
+pub fn files_of(folder: &Path) -> Result<(Texts, Vec<Fault>), Failure> {
     if !folder.is_dir() {
         return Err(Failure::NoFolder(folder.to_owned()));
     }
     if !folder.join(PROJECT_FILE).is_file() {
         return Err(Failure::NoProjectFile(folder.to_owned()));
     }
-    let mut entries = entries_below(folder, Path::new(""));
-    entries.sort_by(|one, other| one.relative.cmp(&other.relative));
-    Ok(entries)
-}
-
-#[must_use]
-pub fn shown(relative: &Path) -> String {
-    let parts: Vec<_> = relative.iter().map(|part| part.to_string_lossy()).collect();
-    if parts.is_empty() {
-        String::from(".")
-    } else {
-        parts.join("/")
+    let mut texts = Texts::new();
+    let mut not_read = Vec::new();
+    for Entry { relative, found } in entries_below(folder, Path::new("")) {
+        let path = shown(&relative);
+        let bytes =
+            found.and_then(|()| fs::read(folder.join(&relative)).map_err(NotDone::FileNotRead));
+        match bytes {
+            Ok(bytes) => {
+                texts.insert(path, bytes);
+            }
+            Err(not_done) => not_read.push(Fault::of_a_file(&path, &not_done)),
+        }
     }
+    Ok((texts, not_read))
 }

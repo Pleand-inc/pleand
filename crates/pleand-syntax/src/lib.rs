@@ -14,7 +14,7 @@ pub use migration::{
     WrittenOperation,
 };
 pub use parser::is_the_name_of_a_value;
-pub use printed::{printed, Placed};
+pub use printed::{line_and_column_of, printed, LineAndColumn, Placed};
 pub use snapshot::{
     read_snapshot, Snapshot, WrittenAddress, WrittenField, WrittenThing, WrittenValue,
 };

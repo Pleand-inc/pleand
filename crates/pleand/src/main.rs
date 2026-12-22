@@ -1,14 +1,12 @@
 mod check;
 mod command_line;
 mod comparison;
-mod fault;
 mod generate;
 mod migrations;
-mod placement;
+mod not_done;
 mod plan;
 mod project;
-mod providers;
-mod state;
+mod stack;
 mod stop;
 
 use std::env;
@@ -19,7 +17,7 @@ use crate::check::checked;
 use crate::command_line::{command_of, Command};
 use crate::generate::generated;
 use crate::plan::planned;
-use crate::providers::providers;
+use crate::stack::on_the_stack_of_a_check;
 use crate::stop::Stop;
 
 const STATUS_OF_A_FAULT: u8 = 1;
@@ -33,6 +31,14 @@ fn status_of(stop: &Stop) -> u8 {
     }
 }
 
+fn result_of(command: &Command) -> Result<String, Stop> {
+    match command {
+        Command::Check(folder) => checked(folder),
+        Command::Generate(generate) => generated(generate),
+        Command::Plan(plan) => planned(plan),
+    }
+}
+
 fn main() -> ExitCode {
     let arguments: Vec<OsString> = env::args_os().skip(1).collect();
     let command = match command_of(&arguments) {
@@ -42,13 +48,8 @@ fn main() -> ExitCode {
             return ExitCode::from(STATUS_OF_A_COMMAND_LINE_THAT_DOES_NOTHING);
         }
     };
-    let providers = providers();
-    let result = match &command {
-        Command::Check(folder) => checked(folder, &providers),
-        Command::Generate(generate) => generated(generate, &providers),
-        Command::Plan(plan) => planned(plan, &providers),
-    };
-    match result {
+    let result = on_the_stack_of_a_check(|| result_of(&command));
+    match result.map_err(Stop::NotStarted).flatten() {
         Ok(line) => {
             println!("{line}");
             ExitCode::SUCCESS

@@ -193,7 +193,8 @@ impl Difference {
         self.after.at(address)
     }
 
-    pub(crate) fn things_after(&self) -> &[Thing] {
+    #[must_use]
+    pub fn things_after(&self) -> &[Thing] {
         &self.after.list
     }
 

@@ -1,8 +1,6 @@
 use std::path::Path;
 
-use pleand_types::Provider;
-
-use crate::comparison::comparison_without_changes;
+use crate::comparison::ComparisonOfAFolder;
 use crate::stop::Stop;
 
 fn result_line(files: usize, things: usize, migrations: usize) -> String {
@@ -20,11 +18,12 @@ fn result_line(files: usize, things: usize, migrations: usize) -> String {
     format!("checked {files} {of_files} {things} {of_things}, and {migrations} {of_migrations}")
 }
 
-pub fn checked(folder: &Path, providers: &[Provider]) -> Result<String, Stop> {
-    let comparison = comparison_without_changes(folder, providers)?;
+pub fn checked(folder: &Path) -> Result<String, Stop> {
+    let of_the_folder = ComparisonOfAFolder::read(folder)?;
+    let comparison = of_the_folder.without_changes()?;
     Ok(result_line(
-        comparison.files,
-        comparison.things,
-        comparison.history.count_of_the_migrations(),
+        of_the_folder.files,
+        comparison.things().len(),
+        comparison.count_of_the_migrations(),
     ))
 }

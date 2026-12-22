@@ -7,11 +7,10 @@ use pleand_engine::{
     authorities_of_the_web, AddressOfTheRecords, EnvironmentOfTheRecords, Kind, LastRun,
 };
 use pleand_migrations::{Operation, Past, Plan};
+use pleand_project::{plan_after, PlanAfterAMigration};
 use pleand_state::{Address, Environment};
-use pleand_types::Provider;
 
-use crate::comparison::comparison_without_changes;
-use crate::migrations::printed_fault;
+use crate::comparison::ComparisonOfAFolder;
 use crate::stop::Stop;
 
 const MOST_NAMES_IN_A_LINE: usize = 10;
@@ -166,23 +165,22 @@ fn no_such_migration(named: &str, last: Option<&str>) -> Stop {
     ))
 }
 
-pub fn planned(command: &PlanOf, providers: &[Provider]) -> Result<String, Stop> {
-    let comparison = comparison_without_changes(&command.folder, providers)?;
-    let past = Past::of(&comparison.folder, &comparison.history)
-        .map_err(|fault| printed_fault(&comparison.folder, &fault))?;
+pub fn planned(command: &PlanOf) -> Result<String, Stop> {
+    let of_the_folder = ComparisonOfAFolder::read(&command.folder)?;
+    let past = of_the_folder.past_without_changes()?;
     match &command.start {
         Start::AfterAMigration(after) => {
             let after = after.as_deref();
-            match past.standing_after(after) {
-                Some(standing) => Ok(shown(&past.plan_from(&standing), Vec::new())),
-                None => Err(no_such_migration(
+            match plan_after(&past, after) {
+                PlanAfterAMigration::Plan(plan) => Ok(shown(&plan, Vec::new())),
+                PlanAfterAMigration::NoSuchMigration { last } => Err(no_such_migration(
                     after.unwrap_or_default(),
-                    past.name_of_the_last(),
+                    last.as_deref(),
                 )),
             }
         }
         Start::OfAnEnvironment(name) => {
-            let mut environments = comparison.environments;
+            let mut environments = of_the_folder.comparison.environments;
             match environments.iter().position(|one| one.name == *name) {
                 Some(place) => {
                     let records = records_of(environments.swap_remove(place), past)?;

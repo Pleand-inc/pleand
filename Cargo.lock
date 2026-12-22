@@ -634,13 +634,10 @@ name = "pleand"
 version = "0.1.0"
 dependencies = [
  "pleand-engine",
- "pleand-evaluation",
  "pleand-migrations",
- "pleand-names",
- "pleand-recursion",
+ "pleand-project",
  "pleand-state",
  "pleand-syntax",
- "pleand-types",
  "postgres",
  "sha2",
 ]
@@ -687,6 +684,19 @@ name = "pleand-names"
 version = "0.1.0"
 dependencies = [
  "pleand-syntax",
+]
+
+[[package]]
+name = "pleand-project"
+version = "0.1.0"
+dependencies = [
+ "pleand-evaluation",
+ "pleand-migrations",
+ "pleand-names",
+ "pleand-recursion",
+ "pleand-state",
+ "pleand-syntax",
+ "pleand-types",
 ]
 
 [[package]]
