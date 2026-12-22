@@ -126,10 +126,20 @@ With `Fail` and `Revert` a run compares each managed field of each managed thing
 - **WHEN** a person changed a price in the service, and a migration stops managing that price, or deletes the product
 - **THEN** a run with `Fail` goes on in both cases, and after the deletion the price of the person is in the kept row
 
+#### Scenario: What is not compared, with `Revert`
+
+- **WHEN** a person changed a price in the service, and a migration stops managing that price, or deletes the product, or a migration begins to manage the `stock` with `10` where the service holds `7`
+- **THEN** a run with `Revert` writes no value back: it sends nothing in the first case, the deletion alone in the second one, and the change of the `stock` alone in the third one
+
 #### Scenario: A product that was moved to another category
 
 - **WHEN** a person moves a product to a category that the tool does not manage
 - **THEN** a run with `Revert` moves it back, and a run with `Fail` ends with that product, the field `category`, what the service gave to the category that the tool had written, and what it has now
+
+#### Scenario: A sale that a person stopped
+
+- **WHEN** the tool wrote `selling` `true` for two products, and a person set it to `false` for one of them in the service
+- **THEN** a run with `Fail` ends with that product, the field `selling`, `true` as the value that was last written and `false` as the one that the service has, and names no other product, and a run with `Revert` sends one change, that writes `true` back
 
 ### Requirement: With `Fail` a difference ends the run before it writes
 

@@ -28,12 +28,17 @@ What `pleand plan` takes, what it prints and how it ends.
 #### Scenario: Two steps, in the folder where it runs
 
 - **WHEN** `pleand plan --after 0001_first` runs in the folder of a project whose second migration deletes the product `shop.sale` and whose third one makes the category `shop.sale`
-- **THEN** it prints `2 operations -> 2 to send`, the deletion and then the making
+- **THEN** it prints `2 operations -> 2 to send`, the deletion, and on the line right after it the making
 
 #### Scenario: The files and the variables
 
 - **WHEN** `pleand plan --after nothing` runs in a project whose `project.pleand` names two secrets, once with their variables set and once without
 - **THEN** it prints the same, no line holds the value of a variable, and each file of the project is as it was
+
+#### Scenario: The sale of a product in two services
+
+- **WHEN** `main.pleand` manages the `cafe24::Product` `shop.shirt` and the `naver::Product` `store.shirt`, each with the price `12000` and `selling: true`, `pleand generate` writes this as `0001_first`, then with `selling: false` for both as `0002_stop`, and then with `selling: true` and the price `13000` for `store.shirt` as `0003_back`, and `pleand plan --after 0001_first` runs
+- **THEN** it prints `2 migrations to carry out (0002_stop, 0003_back)`, `3 operations -> 2 to send`, `  update shop.shirt { selling: true => false }` and `  update store.shirt { price: 12000 => 13000 }`, and ends with 0
 
 ### Requirement: An operation that the service does not see is told apart
 
