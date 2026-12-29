@@ -28,6 +28,7 @@ pub struct Field {
 pub enum TypeOfAField {
     Text,
     Int,
+    Bool,
     Secret,
     OfTheProvider(String),
 }

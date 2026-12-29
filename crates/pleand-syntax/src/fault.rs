@@ -56,6 +56,7 @@ pub enum Problem {
     ShortTupleOfTypes,
     ShortTupleOfPatterns,
     ExpressionInPattern,
+    ExpressionInAPlainText,
     AfterTheLastEntry,
     TwoComparisons,
     TooDeep,
@@ -99,6 +100,9 @@ impl fmt::Display for Problem {
             Self::ExpressionInPattern => {
                 formatter.write_str("a text in a pattern holds no expression")
             }
+            Self::ExpressionInAPlainText => {
+                formatter.write_str("a text of this file holds no expression")
+            }
             Self::AfterTheLastEntry => {
                 formatter.write_str("an entry that starts with `..` is the last entry")
             }
@@ -128,6 +132,13 @@ pub enum Expected {
     BlockOrIf,
     Else,
     Variant,
+    FirstLineOfASnapshot,
+    FirstLineOfAMigration,
+    SecondLineOfAMigration,
+    Operation,
+    Address,
+    TypeWithItsProvider,
+    PlainValue,
     Sign(Sign),
     CommaOr(Sign),
 }
@@ -148,6 +159,21 @@ impl fmt::Display for Expected {
             Self::BlockOrIf => formatter.write_str("a block or `if`"),
             Self::Else => formatter.write_str("`else`"),
             Self::Variant => formatter.write_str("a variant"),
+            Self::FirstLineOfASnapshot => {
+                formatter.write_str("`snapshot` and the name of the last migration")
+            }
+            Self::FirstLineOfAMigration => {
+                formatter.write_str("`migration` and the name of this migration")
+            }
+            Self::SecondLineOfAMigration => formatter
+                .write_str("`after` and the name of the migration before this one, or `nothing`"),
+            Self::Operation => formatter.write_str("`rename`, `create`, `update` or `delete`"),
+            Self::Address => formatter.write_str("an address, such as `shop.tops`"),
+            Self::TypeWithItsProvider => {
+                formatter.write_str("a type with its provider, such as `cafe24::Product`")
+            }
+            Self::PlainValue => formatter
+                .write_str("a text, a number, `true`, `false`, `secret(\"NAME\")` or an address"),
             Self::Sign(sign) => write!(formatter, "`{sign}`"),
             Self::CommaOr(sign) => write!(formatter, "`,` or `{sign}`"),
         }

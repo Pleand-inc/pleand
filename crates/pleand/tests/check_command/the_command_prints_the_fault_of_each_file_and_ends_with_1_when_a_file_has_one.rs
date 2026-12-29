@@ -388,3 +388,76 @@ fn a_fault_of_the_recursion_keeps_the_project_from_being_evaluated() {
     assert_eq!(run.err.matches(" --> ").count(), 1, "{run:?}");
     assert!(run.err.contains(" --> catalog/tees.pleand:1:23"), "{run:?}");
 }
+
+#[test]
+fn faults_of_the_references_and_of_the_environments() {
+    let folder = folder_of_the_test("faults_of_the_references_and_of_the_environments");
+    let project = r#"environment develop { shop: cafe24::Shop { mall: "m", app: secret("B") } }"#;
+    write(
+        &folder,
+        &[
+            ("project.pleand", project),
+            (
+                "main.pleand",
+                r#"let tops = cafe24::Category { name: "A" }
+fn tee(code: Text, category: Text) -> cafe24::Product { cafe24::Product { code: code, name: code, price: 1, category: cafe24::Category { name: category } } }
+manage shop {
+  tops,
+  one: tee("1", "B"),
+  more: tops,
+  two: tee("2", "C"),
+}
+"#,
+            ),
+        ],
+    );
+    assert_eq!(
+        run(&folder, &["check"]),
+        faults(&lines(&[
+            "error: the field `category` of `shop.one` holds `Category { name: \"B\" }`, and no entry of `shop` is equal to it",
+            " --> main.pleand:5:3",
+            "  one: tee(\"1\", \"B\"),",
+            "  ^^^",
+            "error: `shop.more` is equal to `shop.tops`, and a block holds a thing once",
+            " --> main.pleand:6:9",
+            "  more: tops,",
+            "        ^^^^",
+            "error: the field `category` of `shop.two` holds `Category { name: \"C\" }`, and no entry of `shop` is equal to it",
+            " --> main.pleand:7:3",
+            "  two: tee(\"2\", \"C\"),",
+            "  ^^^",
+            "error: the environment `develop` does not name `records`",
+            " --> project.pleand:1:13",
+            project,
+            "            ^^^^^^^",
+        ]))
+    );
+}
+
+#[test]
+fn a_fault_of_a_value_keeps_the_references_and_the_environments_from_being_checked() {
+    let folder = folder_of_the_test(
+        "a_fault_of_a_value_keeps_the_references_and_the_environments_from_being_checked",
+    );
+    write(
+        &folder,
+        &[
+            ("project.pleand", "environment develop { }\n"),
+            (
+                "main.pleand",
+                r#"let a = div(1, 0)
+manage shop { one: cafe24::Product { code: "1", name: "1", price: 1, category: cafe24::Category { name: "B" } } }
+"#,
+            ),
+        ],
+    );
+    assert_eq!(
+        run(&folder, &["check"]),
+        faults(&lines(&[
+            "error: `div(1, 0)` divides by zero",
+            " --> main.pleand:1:9",
+            "let a = div(1, 0)",
+            "        ^^^^^^^^^",
+        ]))
+    );
+}

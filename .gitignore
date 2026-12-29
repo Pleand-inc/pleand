@@ -2,3 +2,4 @@ node_modules/
 target/
 .session/
 mutants.out/
+/spec-units/

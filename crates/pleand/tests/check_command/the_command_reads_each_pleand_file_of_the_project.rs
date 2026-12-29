@@ -37,6 +37,7 @@ fn a_file_in_migrations_in_a_hidden_folder_and_behind_a_link() {
         &[
             ("shop/project.pleand", PROJECT),
             ("shop/migrations/old.pleand", FAULT_OF_THE_TEXT),
+            ("shop/migrations/old/sale.pleand", FAULT_OF_THE_TEXT),
             ("shop/.cache/copy.pleand", FAULT_OF_THE_TEXT),
             ("elsewhere/other.pleand", FAULT_OF_THE_TEXT),
         ],

@@ -43,7 +43,7 @@ impl Parser {
         })
     }
 
-    fn int(&mut self) -> Option<i64> {
+    pub(super) fn int(&mut self) -> Option<i64> {
         if let Kind::Int(value) = self.kind() {
             let value = *value;
             self.advance();
@@ -54,10 +54,14 @@ impl Parser {
     }
 
     fn text_pattern(&mut self) -> Result<String, Fault> {
+        self.text_without_an_expression(Problem::ExpressionInPattern)
+    }
+
+    pub(super) fn text_without_an_expression(&mut self, problem: Problem) -> Result<String, Fault> {
         self.advance();
         let chars = self.text_chars().unwrap_or_default();
         if self.is(&Kind::InterpolationOpen) {
-            return Err(self.fault(Problem::ExpressionInPattern));
+            return Err(self.fault(problem));
         }
         self.close_of_text()?;
         Ok(chars)

@@ -8,14 +8,30 @@ struct Lexer {
     chars: Vec<(usize, char)>,
     position: usize,
     length: usize,
+    signs: SignsOfNumbers,
     tokens: Vec<Token>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SignsOfNumbers {
+    Operators,
+    PartsOfTheNumber,
+}
+
 pub(crate) fn tokens_of(text: &str) -> Vec<Token> {
+    tokens_with(text, SignsOfNumbers::Operators)
+}
+
+pub(crate) fn tokens_of_plain_values(text: &str) -> Vec<Token> {
+    tokens_with(text, SignsOfNumbers::PartsOfTheNumber)
+}
+
+fn tokens_with(text: &str, signs: SignsOfNumbers) -> Vec<Token> {
     let mut lexer = Lexer {
         chars: text.char_indices().collect(),
         position: 0,
         length: text.len(),
+        signs,
         tokens: Vec::new(),
     };
     let last = match lexer.code() {
@@ -135,7 +151,7 @@ impl Lexer {
         if character.is_ascii_alphabetic() || character == '_' {
             self.name(start);
             Ok(())
-        } else if character.is_ascii_digit() {
+        } else if character.is_ascii_digit() || self.is_at_the_sign_of_a_number(character) {
             self.number(start)
         } else if character.is_alphanumeric() {
             self.step();
@@ -175,8 +191,22 @@ impl Lexer {
             .is_some_and(|(_, character)| character == wanted)
     }
 
+    fn is_at_the_sign_of_a_number(&self, character: char) -> bool {
+        self.signs == SignsOfNumbers::PartsOfTheNumber
+            && character == '-'
+            && self.following().is_some_and(|next| next.is_ascii_digit())
+    }
+
+    fn sign_of_the_number(&mut self) -> &'static str {
+        if self.is_at('-') {
+            self.step();
+            return "-";
+        }
+        ""
+    }
+
     fn number(&mut self, start: usize) -> Result<(), Token> {
-        let mut digits = self.digits();
+        let mut digits = format!("{}{}", self.sign_of_the_number(), self.digits());
         if !self.is_at('.') {
             return match digits.parse::<i64>() {
                 Ok(value) => {

@@ -1,0 +1,4 @@
+{
+  "extends": "./code-checks/tsconfig.json",
+  "include": ["crates/pleand-javascript/tests", "scripts"]
+}

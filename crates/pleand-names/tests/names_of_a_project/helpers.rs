@@ -3,11 +3,18 @@
 use pleand_names::{names_of, Fault, Meaning, Names, ProjectFile, Provider};
 use pleand_syntax::{read, Span};
 
-pub fn cafe24() -> Provider {
+fn provider(name: &str, types: &[&str]) -> Provider {
     Provider {
-        name: "cafe24".to_owned(),
-        types: ["Shop", "Category", "Product"].map(str::to_owned).to_vec(),
+        name: name.to_owned(),
+        types: types.iter().map(|ty| (*ty).to_owned()).collect(),
     }
+}
+
+fn providers() -> [Provider; 2] {
+    [
+        provider("cafe24", &["Shop", "Category", "Product"]),
+        provider("naver", &["Store", "Product"]),
+    ]
 }
 
 pub fn result_of(files: &[(&str, &str)]) -> Result<Names, Vec<Fault>> {
@@ -19,7 +26,7 @@ pub fn result_of(files: &[(&str, &str)]) -> Result<Names, Vec<Fault>> {
                 .unwrap_or_else(|fault| panic!("{path} gave the fault of its text {fault}")),
         })
         .collect();
-    names_of(&files, &[cafe24()])
+    names_of(&files, &providers())
 }
 
 pub fn names(files: &[(&str, &str)]) -> Names {
@@ -135,9 +142,17 @@ pub fn variant(file: &str, enumeration: &str, name: &str) -> Meaning {
     }
 }
 
-pub fn of_cafe24(name: &str) -> Meaning {
+fn type_of(provider: &str, name: &str) -> Meaning {
     Meaning::TypeOfAProvider {
-        provider: "cafe24".to_owned(),
+        provider: provider.to_owned(),
         name: name.to_owned(),
     }
+}
+
+pub fn of_cafe24(name: &str) -> Meaning {
+    type_of("cafe24", name)
+}
+
+pub fn of_naver(name: &str) -> Meaning {
+    type_of("naver", name)
 }

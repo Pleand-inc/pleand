@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::mem;
 
-use pleand_syntax::is_the_name_of_a_value;
+use pleand_syntax::{is_the_name_of_a_value, written_text, Span};
 
 use crate::fault::{Fault, Problem};
 use crate::machine::{Limits, Machine, Stop};
@@ -13,12 +13,16 @@ const ON_DRIFT: &str = "on_drift";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NamedValue {
     pub name: String,
+    pub span: Span,
+    pub span_of_the_value: Span,
     pub value: Value,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Block {
+    pub file: String,
     pub name: String,
+    pub span: Span,
     pub entries: Vec<NamedValue>,
 }
 
@@ -53,19 +57,6 @@ struct Evaluation {
 struct NamesOfABlock {
     block: String,
     given: HashSet<String>,
-}
-
-fn as_a_file_writes_it(text: &str) -> String {
-    let mut written = String::from("\"");
-    for character in text.chars() {
-        match character {
-            '\n' => written.push_str("\\n"),
-            '{' | '}' | '"' | '\\' => written.extend(['\\', character]),
-            other => written.push(other),
-        }
-    }
-    written.push('"');
-    written
 }
 
 impl NamesOfABlock {
@@ -127,13 +118,20 @@ impl Evaluation {
         let mut entries = Vec::new();
         for entry in &block.entries {
             match entry {
-                EntryOfABlock::Named { name, place, item } => {
+                EntryOfABlock::Named {
+                    name,
+                    place,
+                    place_of_the_value,
+                    item,
+                } => {
                     let given = names.give(name);
                     let value = self.value_of(*item);
                     match (value, given) {
                         (None, _) => {}
                         (Some(value), Ok(())) => entries.push(NamedValue {
                             name: name.clone(),
+                            span: place.span(),
+                            span_of_the_value: place_of_the_value.span(),
                             value,
                         }),
                         (Some(_), Err(problem)) => self.add_fault(*item, (*place, problem)),
@@ -144,20 +142,34 @@ impl Evaluation {
                         continue;
                     };
                     match self.pairs(value, &mut names) {
-                        Ok(pairs) => entries.extend(pairs),
+                        Ok(pairs) => {
+                            entries.extend(pairs.into_iter().map(|(name, value)| NamedValue {
+                                name,
+                                span: place.span(),
+                                span_of_the_value: place.span(),
+                                value,
+                            }));
+                        }
                         Err(Stop::Fault(problem)) => self.add_fault(*item, (*place, problem)),
                         Err(Stop::Followed) => {}
                     }
                 }
             }
         }
+        let files = &self.machine.program.files;
         Block {
+            file: files.get(block.place.file).cloned().unwrap_or_default(),
             name: block.name.clone(),
+            span: block.place.span(),
             entries,
         }
     }
 
-    fn pairs(&mut self, value: Value, names: &mut NamesOfABlock) -> Result<Vec<NamedValue>, Stop> {
+    fn pairs(
+        &mut self,
+        value: Value,
+        names: &mut NamesOfABlock,
+    ) -> Result<Vec<(String, Value)>, Stop> {
         let Value::List(list) = value else {
             return Err(Stop::mistake("`..` stands before a value that is no list"));
         };
@@ -167,15 +179,10 @@ impl Evaluation {
             self.machine.count(1 + name.length / BYTES_OF_A_VALUE)?;
             let name = self.machine.values.text(name);
             if !is_the_name_of_a_value(name) {
-                return Err(Stop::Fault(Problem::NoNameOfAnEntry(as_a_file_writes_it(
-                    name,
-                ))));
+                return Err(Stop::Fault(Problem::NoNameOfAnEntry(written_text(name))));
             }
             names.give(name).map_err(Stop::Fault)?;
-            pairs.push(NamedValue {
-                name: name.to_owned(),
-                value,
-            });
+            pairs.push((name.to_owned(), value));
         }
         Ok(pairs)
     }
@@ -195,6 +202,8 @@ impl Evaluation {
         if !found.entries.iter().any(|entry| entry.name == ON_DRIFT) {
             found.entries.push(NamedValue {
                 name: ON_DRIFT.to_owned(),
+                span: found.span,
+                span_of_the_value: found.span,
                 value: Value::FAIL,
             });
         }

@@ -83,6 +83,7 @@ impl Checker {
         match ty {
             TypeOfAField::Text => TEXT,
             TypeOfAField::Int => INT,
+            TypeOfAField::Bool => BOOL,
             TypeOfAField::Secret => SECRET,
             TypeOfAField::OfTheProvider(name) => self.named_type(provider, name),
         }

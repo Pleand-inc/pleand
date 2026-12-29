@@ -1,0 +1,16 @@
+[package]
+name = "pleand-state"
+version = "0.1.0"
+edition = "2021"
+description = "Finds the references between the things of a pleand project and checks its environments, and gives the things with their addresses, or the faults"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+pleand-evaluation = { path = "../pleand-evaluation" }
+pleand-syntax = { path = "../pleand-syntax" }
+
+[dev-dependencies]
+pleand-names = { path = "../pleand-names" }
+pleand-recursion = { path = "../pleand-recursion" }
+pleand-types = { path = "../pleand-types" }

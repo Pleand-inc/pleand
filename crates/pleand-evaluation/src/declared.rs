@@ -235,7 +235,8 @@ impl Compiler {
                 )
             })
             .collect();
-        self.add_step(Step::Manage(Self::block_of(&manage.target, entries)));
+        let block = self.block_of(&manage.target, entries);
+        self.add_step(Step::Manage(block));
     }
 
     fn entry(&mut self, entry: &Entry, shown: String) -> EntryOfABlock {
@@ -244,21 +245,29 @@ impl Compiler {
             EntryKind::Named(named) => self.value_of_an_item(&named.value),
             EntryKind::Spread(value) => self.value_of_an_item(value),
         };
-        let (name, span) = match &entry.kind {
-            EntryKind::Alone(name) => (Some(name.text.clone()), name.span),
-            EntryKind::Named(named) => (Some(named.name.text.clone()), named.name.span),
-            EntryKind::Spread(value) => (None, value.span),
-        };
         let whole = self.place(entry.span);
         let item = self.add_item(Item {
             start,
             place: whole,
             name: shown,
         });
-        let place = self.place(span);
-        match name {
-            Some(name) => EntryOfABlock::Named { name, place, item },
-            None => EntryOfABlock::Spread { place, item },
+        match &entry.kind {
+            EntryKind::Alone(name) => EntryOfABlock::Named {
+                name: name.text.clone(),
+                place: self.place(name.span),
+                place_of_the_value: self.place(name.span),
+                item,
+            },
+            EntryKind::Named(named) => EntryOfABlock::Named {
+                name: named.name.text.clone(),
+                place: self.place(named.name.span),
+                place_of_the_value: self.place(named.value.span),
+                item,
+            },
+            EntryKind::Spread(value) => EntryOfABlock::Spread {
+                place: self.place(value.span),
+                item,
+            },
         }
     }
 
@@ -268,10 +277,8 @@ impl Compiler {
             .iter()
             .map(|entry| self.entry_of_an_environment(environment, entry))
             .collect();
-        self.add_step(Step::Environment(Self::block_of(
-            &environment.name,
-            entries,
-        )));
+        let block = self.block_of(&environment.name, entries);
+        self.add_step(Step::Environment(block));
     }
 
     fn entry_of_an_environment(
@@ -294,6 +301,7 @@ impl Compiler {
         EntryOfABlock::Named {
             name: entry.name.text.clone(),
             place: self.place(entry.name.span),
+            place_of_the_value: self.place(entry.value.span),
             item,
         }
     }

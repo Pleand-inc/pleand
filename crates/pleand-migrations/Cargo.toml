@@ -1,0 +1,13 @@
+[package]
+name = "pleand-migrations"
+version = "0.1.0"
+edition = "2021"
+description = "Finds the operations that lead from the state after the last migration of a pleand project to the written one, and writes and checks the files of its migrations"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+pleand-state = { path = "../pleand-state" }
+pleand-syntax = { path = "../pleand-syntax" }
+pleand-types = { path = "../pleand-types" }
+sha2 = { version = "0.11.3", default-features = false }

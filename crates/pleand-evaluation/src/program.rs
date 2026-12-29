@@ -68,6 +68,7 @@ pub(crate) enum EntryOfABlock {
     Named {
         name: String,
         place: Place,
+        place_of_the_value: Place,
         item: usize,
     },
     Spread {
@@ -79,6 +80,7 @@ pub(crate) enum EntryOfABlock {
 #[derive(Debug, Clone)]
 pub(crate) struct BlockOfEntries {
     pub(crate) name: String,
+    pub(crate) place: Place,
     pub(crate) entries: Vec<EntryOfABlock>,
 }
 

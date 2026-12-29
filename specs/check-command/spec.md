@@ -32,7 +32,7 @@ What `pleand check` reads, what it prints and how it ends. In this spec the comm
 
 ### Requirement: The command reads each `.pleand` file of the project
 
-The command reads every file whose name ends with `.pleand` in the folder of the project and in the folders below it, in the order of their paths. Below the folder of the project it reads nothing in the folder `migrations` at the top, nothing in a folder whose name starts with `.`, and nothing through a symbolic link. The path by which the folder of the project was given does not count.
+The command reads every file whose name ends with `.pleand` in the folder of the project and in the folders below it, in the order of their paths. Below the folder of the project it reads no `.pleand` file in the folder `migrations` at the top or below that folder, nothing in a folder whose name starts with `.`, and nothing through a symbolic link. The path by which the folder of the project was given does not count.
 
 #### Scenario: Files at the top and in a folder
 
@@ -41,8 +41,8 @@ The command reads every file whose name ends with `.pleand` in the folder of the
 
 #### Scenario: A file in `migrations`, in a hidden folder, and behind a link
 
-- **WHEN** a project also holds `migrations/old.pleand`, `.cache/copy.pleand`, and a symbolic link `outside` to a folder that holds `other.pleand`, each of those files with a fault in its text
-- **THEN** the command reads none of the three and reports no fault of them
+- **WHEN** a project also holds `migrations/old.pleand`, `migrations/old/sale.pleand`, `.cache/copy.pleand`, and a symbolic link `outside` to a folder that holds `other.pleand`, each of those files with a fault in its text
+- **THEN** the command reads none of them and reports no fault of them
 
 #### Scenario: A project that is given by a path with a point
 
@@ -51,7 +51,7 @@ The command reads every file whose name ends with `.pleand` in the folder of the
 
 ### Requirement: The command prints the fault of each file and ends with 1 when a file has one
 
-For each file whose text has a fault, the command prints that fault on the error output, in the form that the spec `text-of-a-file` gives, with the path of the file from the folder of the project as its file. A file or a folder that cannot be read is a fault of its own, with the reason that the system gives. A fault of one file does not keep the others from being read. When no file has a fault of those kinds or of the place of an item, the command checks the names of the project as the spec `names-of-a-project` says, and prints each fault of a name in the same form: the files in the order of their paths, and in one file a fault without a place first and the others in the order of their places. When no name has a fault either, the command checks the types of the project as the specs `types-of-a-project` and `cases-of-a-match` say, and prints each fault of them in that form and that order. When no type has a fault either, the command checks the recursion of the project as the spec `recursion-of-a-project` says, and prints each fault of it in that form and that order. When the recursion has no fault either, the command evaluates the project as the spec `values-of-a-project` says, and prints each fault of it in that form and that order. When a file has a fault the command prints no line of result and ends with 1.
+For each file whose text has a fault, the command prints that fault on the error output, in the form that the spec `text-of-a-file` gives, with the path of the file from the folder of the project as its file. A file or a folder that cannot be read is a fault of its own, with the reason that the system gives. A fault of one file does not keep the others from being read. When no file has a fault of those kinds or of the place of an item, the command checks the names of the project as the spec `names-of-a-project` says, and prints each fault of a name in the same form: the files in the order of their paths, and in one file a fault without a place first and the others in the order of their places. When no name has a fault either, the command checks the types of the project as the specs `types-of-a-project` and `cases-of-a-match` say, and prints each fault of them in that form and that order. When no type has a fault either, the command checks the recursion of the project as the spec `recursion-of-a-project` says, and prints each fault of it in that form and that order. When the recursion has no fault either, the command evaluates the project as the spec `values-of-a-project` says, and prints each fault of it in that form and that order. When no value has a fault either, the command finds the references of the project as the spec `references-of-a-project` says and checks its environments as the spec `environments-of-a-project` says, and prints each fault of both in that form and that order. When a file has a fault the command prints no line of result and ends with 1.
 
 #### Scenario: Two files with a fault each
 
@@ -113,6 +113,16 @@ For each file whose text has a fault, the command prints that fault on the error
 - **WHEN** `catalog/tees.pleand` holds `fn f(n: Int) -> Int { f(n) }`, and `main.pleand` holds `let a = div(1, 0)`
 - **THEN** the command prints the one fault of `catalog/tees.pleand`, and none for `div(1, 0)`
 
+#### Scenario: Faults of the references and of the environments
+
+- **WHEN** the block of `main.pleand` holds on three lines an entry that refers to a thing that no entry holds, an entry that is equal to an earlier one, and an entry that refers to another thing that no entry holds, and an environment of `project.pleand` names no `records`
+- **THEN** the command prints four faults of four lines each, the three of `main.pleand` in the order of their lines and then the one of `project.pleand`, prints nothing on the standard output, and ends with 1
+
+#### Scenario: A fault of a value keeps the references and the environments from being checked
+
+- **WHEN** `main.pleand` holds `let a = div(1, 0)` and an entry that refers to a thing that no entry holds, and `project.pleand` holds `environment develop { }`
+- **THEN** the command prints the one fault at `div(1, 0)`
+
 ### Requirement: A `manage` block stands in `main.pleand`, and an `environment` block in `project.pleand`
 
 In a file whose text has no fault, the command gives one fault, at the first item that stands in the wrong file: a `manage` block in a file other than `main.pleand` at the top of the project, an `environment` block in a file other than `project.pleand` at the top of the project, or an item of that `project.pleand` that is no `environment` block. The fault stands at the first word of the item. A `manage` block in that `project.pleand` gets the fault of an item that is no `environment` block.
@@ -149,26 +159,26 @@ In a file whose text has no fault, the command gives one fault, at the first ite
 
 ### Requirement: Without a fault the command says what it checked and ends with 0
 
-When no file has a fault, the command prints one line on the standard output with the count of the files that it read, the words that their text, their names, their types, their recursion and their values were checked, the count of the things that their `manage` blocks hold together, and that their references and their environments were not checked. It ends with 0.
+When nothing has a fault, the command prints one line on the standard output with the count of the files that it read, the count of the things that their `manage` blocks hold together, and the count of the migrations. It ends with 0.
 
 #### Scenario: The example project
 
 - **WHEN** `pleand check examples/shop` runs in the repository
-- **THEN** the command prints `checked the text, the names, the types, the recursion and the values of 2 files, which manage 5 things; their references and their environments were not checked`, prints nothing on the error output, and ends with 0
+- **THEN** the command prints `checked 2 files, which manage 5 things, and 2 migrations`, prints nothing on the error output, and ends with 0
 
 #### Scenario: One file and one thing, and two blocks
 
-- **WHEN** `pleand check` runs in a project that holds `project.pleand` alone, in one whose `main.pleand` manages one thing, and in one whose `main.pleand` holds two `manage` blocks of one thing each
-- **THEN** the line of result holds `of 1 file, which manages 0 things`, `of 2 files, which manage 1 thing` and `of 2 files, which manage 2 things`
+- **WHEN** `pleand check` runs in a project that holds `project.pleand` alone, with an environment that names `records`, in one whose `main.pleand` manages one thing that one migration makes, and in one whose `main.pleand` holds two `manage` blocks of one thing each that two migrations make, where the environment names each target
+- **THEN** the line of result is `checked 1 file, which manages 0 things, and 0 migrations`, `checked 2 files, which manage 1 thing, and 1 migration` and `checked 2 files, which manage 2 things, and 2 migrations`
 
 ### Requirement: Another command line prints the usage and ends with 2
 
-`pleand` without a command, with a command that it does not know, with more than one argument after `check`, or with an argument after `check` that starts with `-`, prints on the error output the commands that it has, and ends with 2.
+`pleand` without a command, with a command that it does not know, with more than one argument after `check`, or with an argument after `check` that starts with `-`, prints on the error output the commands that it has, and ends with 2. What `generate` refuses is in the spec `generate-command`, and what `plan` refuses in the spec `plan-command`.
 
 #### Scenario: No command
 
 - **WHEN** `pleand` runs without an argument
-- **THEN** it prints the usage on the error output and ends with 2
+- **THEN** it prints the usage on the error output, which names `check`, `generate` and `plan`, and ends with 2
 
 #### Scenario: An unknown command
 
@@ -231,3 +241,31 @@ No value, however deep it is or however large it would be, and no recursion make
 
 - **WHEN** `main.pleand` holds `struct Link { next: Option<Link> }`, `let chain = range(0, 1000000).fold(Link { }, |link, n| Link { next: Some(link) })`, and one of two: `let other = range(0, 1000000).fold(Link { }, |link, n| Link { next: Some(link) })` and `let same = chain == other`; or `fn depth(link: Link) -> Int { match link.next { None => 0, Some(next) => 1 + depth(next) } }` and `let deep = depth(chain)`
 - **THEN** the command prints its line of result and ends with 0
+
+### Requirement: The command checks the folder `migrations` of a project whose state has no fault
+
+When neither the references nor the environments have a fault, the command checks the folder `migrations` as the spec `files-of-migrations` says. It prints the fault in the form of the others, without a line when it has no place, and ends with 1.
+
+#### Scenario: A migration that was changed by hand
+
+- **WHEN** `pleand check shop` runs in a copy of the example project in which a price in `migrations/0002_tees.migration` was changed
+- **THEN** the command prints one fault of two lines, the second of which is ` --> migrations/0002_tees.migration`, prints nothing on the standard output, and ends with 1
+
+#### Scenario: A fault of a reference or of an environment keeps the migrations from being checked
+
+- **WHEN** a migration was changed by hand, and `main.pleand` holds an entry that refers to a thing that no entry holds, or an environment lacks the target of a block
+- **THEN** the command prints that one fault, and none of the migration
+
+### Requirement: The command refuses a state that no migration holds
+
+When the folder `migrations` has no fault, the command compares the state with the snapshot as the spec `migrations-of-a-project` says. It prints each fault of that comparison, as a fault of `main.pleand` without a line. When there is none and the state differs from the snapshot, it prints one fault of the file `migrations/snapshot`, that names `pleand generate`. A question that `pleand generate` would have is no fault of its own. The command ends with 1.
+
+#### Scenario: A state that no migration holds
+
+- **WHEN** `pleand check shop` runs in a copy of the example project in which the price of `shirt` was changed and `tops` is named `top_wear` in the block, and in one without the folder `migrations`
+- **THEN** each prints one fault of two lines, with ` --> migrations/snapshot`, that names `pleand generate`, and ends with 1
+
+#### Scenario: A thing of another type at an address
+
+- **WHEN** the snapshot of a project holds the product `shop.sale`, and `main.pleand` manages the category `shop.sale`
+- **THEN** the command prints the one fault that names `shop.sale`, `Product` and `Category`, with ` --> main.pleand`, and ends with 1
