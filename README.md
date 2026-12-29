@@ -82,6 +82,8 @@ pnpm run javascript:scripts:check
 
 `pnpm run check` runs them all in this order. The last two need the target `wasm32-unknown-unknown` of Rust. The last one tries the scripts that build and check the module, in a copy of the repository, and takes several minutes.
 
+`pnpm run specs:check` downloads the release of `spec-units` that `released-tools.json` names into the cache folder of the user.
+
 The tests of `pnpm run tests:check` need a PostgreSQL 18, Java 21 and the packages of `pnpm install`.
 
 - They start the PostgreSQL by themselves with Docker, as the container `pleand-tests`, and leave it for the next run. `docker rm --force pleand-tests` takes it away.

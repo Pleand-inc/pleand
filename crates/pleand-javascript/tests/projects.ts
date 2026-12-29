@@ -70,7 +70,8 @@ export function shopWith(...entries: string[]) {
 
 export function categories(names: Texts) {
   return Object.entries(names).map(
-    ([entry, name]) => `${entry}: cafe24::Category { name: "${name}" }`,
+    ([entry, name]) =>
+      `${entry}: cafe24::Category { name: "${name}" }` as const,
   );
 }
 
