@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type Kind, kindOf, plain } from "code-checks/values/kind";
-import { type Place, place } from "code-checks/values/places";
-import { count } from "code-checks/values/sets";
 import { migrationsByHand } from "pleand/crates/pleand-javascript/tests/migrations-by-hand";
 import {
   example,
@@ -17,16 +14,8 @@ import {
   things,
 } from "pleand/crates/pleand-javascript/tests/the-module";
 
-const lineCount = kindOf(["lineCount"], count);
-const levelCount = kindOf(["levelCount"], count);
-const price = kindOf(["price"], count);
-
-type LineCount = Kind<typeof lineCount>;
-type LevelCount = Kind<typeof levelCount>;
-type Price = Kind<typeof price>;
-
 const PARTS = 200_000;
-const ITEMS = lineCount.of(10_000);
+const ITEMS = 10_000;
 const PRODUCTS = 100_000;
 const MIGRATIONS = 10_000;
 
@@ -37,11 +26,10 @@ const CHAIN =
 
 const thingsOfTheExample = things(example);
 
-function lines(length: LineCount, line: (here: Place, next: Place) => string) {
-  return Array.from(
-    { length: plain(length) },
-    (_, index) => `${line(place.of(index), place.of(index + 1))}\n`,
-  ).join("");
+function lines(count: number, line: (place: number) => string) {
+  return Array.from({ length: count }, (_, place) => `${line(place)}\n`).join(
+    "",
+  );
 }
 
 function assertTheNextCallAnswers() {
@@ -102,8 +90,8 @@ test("a file that is long and not deep", () => {
 
 test("a type that doubles with each line", () => {
   const doublings = lines(
-    lineCount.of(100),
-    (here, next) => `let a${plain(next)} = (a${plain(here)}, a${plain(here)})`,
+    100,
+    (place) => `let a${place + 1} = (a${place}, a${place})`,
   );
   assertNoFaultOfEachFunction(
     `let a0 = (1, 1)\n${doublings}let same = a100 == a100\n`,
@@ -111,17 +99,14 @@ test("a type that doubles with each line", () => {
 });
 
 test("10,000 items that each name the next", () => {
-  const items = lines(
-    ITEMS,
-    (here, next) => `let a${plain(here)} = a${plain(next)}`,
-  );
+  const items = lines(ITEMS, (place) => `let a${place} = a${place + 1}`);
   assertNoFaultOfEachFunction(`${items}let a10000 = 1\n`);
 });
 
 test("10,000 types that each hold the next", () => {
   const types = lines(
     ITEMS,
-    (here, next) => `struct A${plain(here)} { next: A${plain(next)} }`,
+    (place) => `struct A${place} { next: A${place + 1} }`,
   );
   assertNoFaultOfEachFunction(
     `${types}struct A10000 { last: Int }\nfn same(one: A0, other: A0) -> Bool { one == other }\n`,
@@ -152,41 +137,37 @@ for (const [name, rest] of [
   });
 }
 
-function nested(levels: LevelCount) {
-  const depth = plain(levels);
-  return state(`let a = ${"(".repeat(depth)}1${")".repeat(depth)}\n`);
+function nested(levels: number) {
+  return state(`let a = ${"(".repeat(levels)}1${")".repeat(levels)}\n`);
 }
 
 test("a text at the deepest level", () => {
-  assert.deepEqual(things(nested(levelCount.of(256))), {
-    kind: "things",
-    things: {},
-  });
-  assertOneFault(things(nested(levelCount.of(257))), TOO_DEEP);
+  assert.deepEqual(things(nested(256)), { kind: "things", things: {} });
+  assertOneFault(things(nested(257)), TOO_DEEP);
 });
 
-function product(code: string, cost: Price) {
-  return `{ code: "${code}", name: "${code}", price: ${plain(cost)} }`;
+function product(code: string, price: number) {
+  return `{ code: "${code}", name: "${code}", price: ${price} }`;
 }
 
-function entryOf(where: Place) {
-  return `p${String(plain(where)).padStart(6, "0")}`;
+function entryOf(place: number) {
+  return `p${String(place).padStart(6, "0")}`;
 }
 
 test("a migration of 100,000 changed prices", () => {
-  const entries = Array.from({ length: PRODUCTS }, (_, index) =>
-    entryOf(place.of(index)),
+  const entries = Array.from({ length: PRODUCTS }, (_, place) =>
+    entryOf(place),
   );
   const makings = entries.map(
-    (entry) => `create shop.${entry} Product ${product(entry, price.of(1))}`,
+    (entry) => `create shop.${entry} Product ${product(entry, 1)}`,
   );
   const before = entries.map(
-    (entry) => `shop.${entry} cafe24::Product ${product(entry, price.of(1))}\n`,
+    (entry) => `shop.${entry} cafe24::Product ${product(entry, 1)}\n`,
   );
   const files = {
     ...shopWith(
       ...entries.map(
-        (entry) => `${entry}: cafe24::Product ${product(entry, price.of(2))}`,
+        (entry) => `${entry}: cafe24::Product ${product(entry, 2)}`,
       ),
     ),
     ...migrationsByHand(
@@ -201,24 +182,23 @@ test("a migration of 100,000 changed prices", () => {
   assertTheNextCallAnswers();
 });
 
-function migrationOfThePrice(cost: Price) {
-  const amount = plain(cost);
+function migrationOfThePrice(price: number) {
   return {
-    name: `${String(amount + 1).padStart(4, "0")}_price`,
+    name: `${String(price + 1).padStart(4, "0")}_price`,
     operations:
-      amount === 0
-        ? `create shop.a Product ${product("A", cost)}`
-        : `update shop.a { price: ${amount - 1} => ${amount} }`,
+      price === 0
+        ? `create shop.a Product ${product("A", 0)}`
+        : `update shop.a { price: ${price - 1} => ${price} }`,
   };
 }
 
 test("a plan over 10,000 migrations", () => {
-  const last = product("A", price.of(MIGRATIONS - 1));
+  const last = product("A", MIGRATIONS - 1);
   const files = {
     ...shopWith(`a: cafe24::Product ${last}`),
     ...migrationsByHand(
-      Array.from({ length: MIGRATIONS }, (_, index) =>
-        migrationOfThePrice(price.of(index)),
+      Array.from({ length: MIGRATIONS }, (_, price) =>
+        migrationOfThePrice(price),
       ),
       `shop.a cafe24::Product ${last}\n`,
     ),

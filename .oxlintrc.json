@@ -1,5 +1,13 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": ["./code-checks/oxlintrc.json"],
-  "ignorePatterns": ["code-checks/**", "commitlint.config.ts", "spec-units/**"]
+  "ignorePatterns": ["code-checks/**", "commitlint.config.ts", "spec-units/**"],
+  "overrides": [
+    {
+      "files": [
+        "crates/pleand-javascript/tests/module-for-javascript/no-text-of-a-project-ends-the-module.test.ts"
+      ],
+      "rules": { "code-checks/no-bare-number": "off" }
+    }
+  ]
 }
